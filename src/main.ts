@@ -141,6 +141,7 @@ import { StatisticsWorker } from "./workers/statisticsClient";
 import { ContinuityInspectorModal } from "./ui/continuityInspectorModal";
 import { NoteContext, resolveNoteProperties } from "./ui/noteContext";
 import type { NoteProperties } from "./ui/noteContext";
+import { TabIcons } from "./ui/tabIcons";
 
 /**
  * Obsidian's command palette lists matching commands shortest name first
@@ -205,6 +206,7 @@ export default class BrassPlugin extends Plugin {
   private statusBarItem: HTMLElement | null = null;
   /** Threads ("[&name]"): the vault index and going between places. */
   threads!: ThreadNavigator;
+  readonly tabIcons = new TabIcons(this);
   private refreshTimer: number | null = null;
   private readonly noteContext = new NoteContext<TFile, MarkdownView>();
   /** Set up and not unloaded yet (see claimLiveInstance). */
@@ -310,6 +312,7 @@ export default class BrassPlugin extends Plugin {
       }),
     );
     this.app.workspace.onLayoutReady(() => this.quietCompletrIfOn());
+    this.app.workspace.onLayoutReady(() => this.tabIcons.refresh());
     this.register(() => this.restoreCompletr());
     this.app.workspace.onLayoutReady(() => this.followLinkOnThreads());
     registerFountainCodeBlockProcessor(this);
@@ -850,12 +853,16 @@ export default class BrassPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("file-open", (file) => {
         this.noteContext.opened(file);
+        this.tabIcons.refresh();
         this.activeMarkdownView();
         this.scheduleRefresh();
       }),
     );
     this.registerEvent(
-      this.app.workspace.on("layout-change", () => this.scheduleRefresh()),
+      this.app.workspace.on("layout-change", () => {
+        this.scheduleRefresh();
+        this.tabIcons.refresh();
+      }),
     );
     this.registerEvent(
       this.app.workspace.on("editor-change", () => this.scheduleRefresh()),
@@ -864,6 +871,7 @@ export default class BrassPlugin extends Plugin {
       this.app.metadataCache.on("changed", (file) => {
         // A note's properties can make it a script or change its outline.
         this.scriptForNoteCache.clear();
+        this.tabIcons.refresh();
         if (this.scenesOpen() || file === this.activeFile())
           this.scheduleRefresh();
       }),
@@ -875,6 +883,7 @@ export default class BrassPlugin extends Plugin {
     // Notes coming, going or moving change which script a note belongs with.
     const onFolderChange = () => {
       this.scriptForNoteCache.clear();
+      this.tabIcons.refresh();
       onVaultChange();
     };
     this.registerEvent(this.app.vault.on("modify", onVaultChange));
@@ -925,6 +934,7 @@ export default class BrassPlugin extends Plugin {
     const holder = window as unknown as Record<symbol, unknown>;
     if (holder[LIVE_INSTANCE] === this) delete holder[LIVE_INSTANCE];
     applyScreenplayFont(null);
+    this.tabIcons.clear();
     this.statisticsWorker.dispose();
     applyLineCommentColor("");
     if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);

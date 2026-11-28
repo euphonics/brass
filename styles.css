@@ -1110,3 +1110,8 @@ body {
 .markdown-source-view.mod-cm6 .cm-em .brass-not-emphasis {
   font-style: normal !important;
 }
+
+/* Tab icons (#364): a script, its outline and its boneyard. */
+.workspace-tab-header-inner-title[data-brass-tab-icon]::before {
+  content: attr(data-brass-tab-icon) " ";
+}

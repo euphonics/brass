@@ -166,6 +166,8 @@ export interface BrassSettings {
   phoneButtonLabels: "words" | "emoji";
   /** Off: synopsis lines ("= ...") fold away until the cursor is on them (#352). */
   showSynopses: boolean;
+  /** Icons on the tabs of a script, its outline and its boneyard (#364). */
+  tabIcons: boolean;
   sceneTypeMinimumLetters: number;
   sceneTypeMatchCase: boolean;
   characterMatchCase: boolean;
@@ -462,6 +464,7 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   phoneButtonItems: DEFAULT_PHONE_BUTTONS.map((item) => ({ ...item })),
   phoneButtonLabels: "emoji",
   showSynopses: true,
+  tabIcons: true,
   sceneTypeMinimumLetters: 2,
   sceneTypeMatchCase: false,
   characterMatchCase: true,
@@ -821,6 +824,7 @@ export const SETTING_SECTIONS: {
       "lineCommentColor",
       "threadColor",
       "showSynopses",
+      "tabIcons",
     ],
   },
   {
@@ -2255,6 +2259,15 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
+        name: "Show icons on tabs",
+        desc: "Tabs show 🎞️ before a script, 📄 before its outline and 🦴 before its boneyard, so you can tell them apart when the names are cut off.",
+        control: {
+          type: "toggle",
+          key: "tabIcons",
+          defaultValue: DEFAULT_SETTINGS.tabIcons,
+        },
+      },
+      {
         name: "Show fountain code blocks as a script",
         desc: "In any note, a code block marked fountain shows with screenplay formatting. When off, it shows as plain code. Reopen notes after changing this.",
         control: {
@@ -2779,6 +2792,7 @@ export class BrassSettingTab extends PluginSettingTab {
     ) {
       this.app.workspace.updateOptions();
     }
+    if (key === "tabIcons") this.plugin.tabIcons.refresh();
     if (key === "phoneButtons" || key === "phoneButtonLabels") {
       this.plugin.phoneToolbarChanged();
     }
@@ -2824,6 +2838,7 @@ export class BrassSettingTab extends PluginSettingTab {
       case "lockBlankLinesPlain":
       case "renderFountainCodeBlocks":
       case "showSynopses":
+      case "tabIcons":
       case "sceneTypeMatchCase":
       case "characterMatchCase":
       case "namesInAction":

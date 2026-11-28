@@ -35,6 +35,16 @@ export function scriptByOutline(
   file: TFile,
   isScript: (file: TFile) => boolean,
 ): TFile | null {
+  return noteByProperty(app, file, "outline", isScript);
+}
+
+/** A note (one `isSource` accepts) whose `key` property links to `file`. */
+export function noteByProperty(
+  app: App,
+  file: TFile,
+  key: string,
+  isSource: (file: TFile) => boolean,
+): TFile | null {
   const backlinks = (
     app.metadataCache as unknown as {
       getBacklinksForFile?: (file: TFile) => { keys?: () => Iterable<string> };
@@ -43,12 +53,12 @@ export function scriptByOutline(
   const sources = backlinks?.keys ? [...backlinks.keys()] : [];
   for (const path of sources) {
     const source = app.vault.getAbstractFileByPath(path);
-    if (!(source instanceof TFile) || !isScript(source)) continue;
+    if (!(source instanceof TFile) || !isSource(source)) continue;
     const links =
       app.metadataCache.getFileCache(source)?.frontmatterLinks ?? [];
     const linked = links.some(
       (link) =>
-        link.key === "outline" &&
+        link.key === key &&
         app.metadataCache.getFirstLinkpathDest(link.link, source.path)?.path ===
           file.path,
     );

@@ -7,6 +7,10 @@ project follows
 
 ## [Unreleased]
 
+### Added
+
+- **Icons on tabs.** A script's tab shows 🎞️, its outline's 📄 and its boneyard's 🦴, so you can find them when tab names are cut off. Setting: **Show icons on tabs** (Look of the page, on by default).
+
 ### Changed
 
 - **Threads reach the whole project folder.** Typing `[&` lists threads from every note in the project folder and its subfolders, not only the note, its parts and linked notes. The Threads panel and Alt+click reach the same notes.
