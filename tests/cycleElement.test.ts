@@ -16,7 +16,11 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { forceElementPlan, nextCycleKind } from "../src/editor/forceElement";
+import {
+  dialogueText,
+  forceElementPlan,
+  nextCycleKind,
+} from "../src/editor/forceElement";
 
 describe("Cycle button (#360)", () => {
   it("steps slugline, action, character, transition, and round", () => {
@@ -42,5 +46,13 @@ describe("Cycle button (#360)", () => {
     expect(forceElementPlan("()", "character")?.text).toBe("");
     expect(forceElementPlan("> ", "action")?.text).toBe("");
     expect(forceElementPlan("", "action")).toBeNull();
+  });
+});
+
+describe("dialogueText (#365)", () => {
+  it("keeps dialogue text and drops a wryly's brackets", () => {
+    expect(dialogueText("Nah, feels nice.")).toBe("Nah, feels nice.");
+    expect(dialogueText("  (Nah, feels nice.) ")).toBe("Nah, feels nice.");
+    expect(dialogueText("(beat) Nah.")).toBe("(beat) Nah.");
   });
 });

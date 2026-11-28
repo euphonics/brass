@@ -19,7 +19,7 @@ import { createDualDialogueExtension } from "./editor/dualDialogueView";
 import { EditorView } from "@codemirror/view";
 import type { Extension } from "@codemirror/state";
 import { pressTab } from "./editor/pressTab";
-import { cycleElement } from "./editor/cycleElement";
+import { cycleElement, setLineToDialogue } from "./editor/cycleElement";
 import { stripObsidianFrontmatter } from "./export/fountain";
 import type { ScreenplayStatistics } from "./screenplay/model";
 import {
@@ -532,6 +532,21 @@ export default class BrassPlugin extends Plugin {
       ["transition", "set-line-transition", "Set line to transition"],
       ["centered", "set-line-centered", "Set line to centered text"],
     ];
+    // Dialogue depends on the cue above, so it isn't a forced element
+    // (#365): it sets the line's column, after wryly in the palette.
+    this.addCommand({
+      id: "screenplay-set-line-dialogue",
+      name: paletteOrdered("Screenplay: Set line to dialogue", 3),
+      editorCheckCallback: (checking, editor, context) => {
+        if (!this.isScreenplayFile(context.file)) return false;
+        const cm = (editor as { cm?: unknown }).cm;
+        if (!(cm instanceof EditorView)) return false;
+        if (!checking && !setLineToDialogue(cm)) {
+          new Notice("Dialogue goes right under a character or wryly.");
+        }
+        return true;
+      },
+    });
     forceCommands.forEach(([element, id, name], rank) => {
       this.addCommand({
         id: `screenplay-${id}`,

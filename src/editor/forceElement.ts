@@ -170,3 +170,11 @@ export function nextCycleKind(
   const at = found < 0 ? STANDALONE.indexOf("action") : found;
   return STANDALONE[(at + 1) % STANDALONE.length] ?? "action";
 }
+
+/** A line's text as dialogue: trimmed, a wryly's brackets gone (#360, #365). */
+export function dialogueText(source: string): string {
+  return source
+    .trim()
+    .replace(/^\((.*)\)$/u, "$1")
+    .trim();
+}

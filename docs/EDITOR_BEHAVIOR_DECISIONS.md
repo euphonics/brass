@@ -652,6 +652,17 @@ Test cases:
 - A line holding only an element's start (`> `, `()`, `.`) counts as empty:
   it starts over as the new element (#360). `> ` set to slugline is an empty
   slugline line with the scene types open, not a lone `.`.
+- **Set line to dialogue** (#365) puts a line in a speech (right under a
+  character, wryly or dialogue) in the dialogue column, keeping its text;
+  a wryly loses its brackets. It fixes a line shown in the wrong column.
+  Elsewhere it changes nothing and says "Dialogue goes right under a
+  character or wryly." No hotkey by default; assign one in Obsidian's
+  Hotkeys.
+  - [ ] `BLAKE` / `(rubs a rope)` / `Nah, feels| nice.` shown at the wryly
+        column, Set line to dialogue: same text, dialogue column.
+  - [ ] `BLAKE` / `(rubs a rope)` / `(Nah, feels nice.)|`, Set line to
+        dialogue: `Nah, feels nice.|`, dialogue column.
+  - [ ] `She waits.|` after a blank line: no change, the notice.
 
 ### Cycle button on the phone toolbar (#360)
 

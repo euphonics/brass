@@ -9,6 +9,7 @@ project follows
 
 ### Added
 
+- **Set line to dialogue** command: puts a line under a character or wryly in the dialogue column, for a line shown in the wrong column. Assign it a hotkey in Obsidian's Hotkeys.
 - **Icons on tabs.** A script's tab shows 🎞️, its outline's 📄 and its boneyard's 🦴, so you can find them when tab names are cut off. Setting: **Show icons on tabs** (Look of the page, on by default).
 
 ### Changed

@@ -21,7 +21,7 @@ import type { EditorView } from "@codemirror/view";
 import type { LineKind } from "../screenplay/lines";
 import { forceElement } from "./completion";
 import { docLineKinds } from "./docLines";
-import { nextCycleKind } from "./forceElement";
+import { dialogueText, nextCycleKind } from "./forceElement";
 import { setLineKind } from "./lineKindOverride";
 
 /** The element `number`'s line shows as (1-based), as laid out on screen. */
@@ -75,26 +75,55 @@ function cycleFrom(
   line: { from: number; to: number; number: number; text: string },
   source: string,
 ): void {
-  const { state } = view;
-  const above = line.number > 1 ? state.doc.line(line.number - 1) : null;
-  const aboveKind =
-    above && above.text.trim() !== "" ? shownKind(view, line.number - 1) : null;
-  const inSpeech =
-    aboveKind === "character" ||
-    aboveKind === "parenthetical" ||
-    aboveKind === "dialogue";
-  const next = nextCycleKind(shownKind(view, line.number), inSpeech);
+  const next = nextCycleKind(
+    shownKind(view, line.number),
+    inSpeechAt(view, line),
+  );
   if (next !== "dialogue") {
     forceElement(view, next, source);
     return;
   }
+  makeDialogue(view, line, source);
+}
+
+/**
+ * Whether the cursor's line is in a speech: the line right above has text
+ * and shows as a character, wryly or dialogue.
+ */
+function inSpeechAt(view: EditorView, line: { number: number }): boolean {
+  const { doc } = view.state;
+  if (line.number <= 1) return false;
+  if (doc.line(line.number - 1).text.trim() === "") return false;
+  const kind = shownKind(view, line.number - 1);
+  return (
+    kind === "character" || kind === "parenthetical" || kind === "dialogue"
+  );
+}
+
+/**
+ * "Set line to dialogue" (#365): the cursor's line in a speech lays out in
+ * the dialogue column, its text kept (a wryly's brackets go). It fixes a
+ * line shown in the wrong column. False when the line isn't under a
+ * character, wryly or dialogue, where dialogue can't be.
+ */
+export function setLineToDialogue(view: EditorView): boolean {
+  const { state } = view;
+  const line = state.doc.lineAt(state.selection.main.head);
+  if (!inSpeechAt(view, line)) return false;
+  runs.delete(view);
+  makeDialogue(view, line, line.text);
+  return true;
+}
+
+function makeDialogue(
+  view: EditorView,
+  line: { from: number; to: number; text: string },
+  source: string,
+): void {
   // A wryly becomes dialogue: its brackets go, the line lays out as
   // dialogue. ("Set line to" has no dialogue: it depends on the cue above.)
   closeCompletion(view);
-  const text = source
-    .trim()
-    .replace(/^\((.*)\)$/u, "$1")
-    .trim();
+  const text = dialogueText(source);
   view.dispatch({
     changes:
       text === line.text
