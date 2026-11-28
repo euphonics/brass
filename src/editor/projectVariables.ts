@@ -41,6 +41,29 @@ export function variablesFolder(app: App, file: TFile): TFolder | null {
   return project?.file.parent ?? file.parent ?? null;
 }
 
+/**
+ * The Markdown and Fountain notes in `folder` and its subfolders, at most
+ * `MAX_NOTES`, leaving out `skip`.
+ */
+export function notesInFolder(folder: TFolder, skip?: string): TFile[] {
+  const notes: TFile[] = [];
+  const walk = (at: TFolder): void => {
+    for (const child of at.children) {
+      if (notes.length >= MAX_NOTES) return;
+      if (child instanceof TFolder) walk(child);
+      else if (
+        child instanceof TFile &&
+        child.path !== skip &&
+        (child.extension === "md" || child.extension === "fountain")
+      ) {
+        notes.push(child);
+      }
+    }
+  };
+  walk(folder);
+  return notes;
+}
+
 export class ProjectVariables {
   private readonly cache = new Map<
     string,
@@ -63,21 +86,7 @@ export class ProjectVariables {
   ): Promise<NoteVariables[]> {
     const folder = variablesFolder(this.app, sharedWith ?? file);
     if (folder === null) return [];
-    const notes: TFile[] = [];
-    const walk = (at: TFolder): void => {
-      for (const child of at.children) {
-        if (notes.length >= MAX_NOTES) return;
-        if (child instanceof TFolder) walk(child);
-        else if (
-          child instanceof TFile &&
-          child.path !== file.path &&
-          (child.extension === "md" || child.extension === "fountain")
-        ) {
-          notes.push(child);
-        }
-      }
-    };
-    walk(folder);
+    const notes = notesInFolder(folder, file.path);
     const result: NoteVariables[] = [];
     for (const note of notes) {
       const cached = this.cache.get(note.path);

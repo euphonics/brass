@@ -31,6 +31,7 @@ import {
 import { EditorView } from "@codemirror/view";
 import type BrassPlugin from "../main";
 import { projectForFile } from "../projects/vault";
+import { notesInFolder } from "../editor/projectVariables";
 import { resolveCharacterFolder } from "../projects/model";
 import { characterPagesForScope } from "../characters/vault";
 import {
@@ -44,7 +45,8 @@ import {
  * The notes a thread can reach from `file`, without searching the vault:
  * the screenplay project's note and parts (or the note alone), its
  * character pages, and every note linked to or from those (an outline that
- * links the script). A note outside any project (an outline) reaches the
+ * links the script), and every note in the project folder and its
+ * subfolders. A note outside any project (an outline) reaches the
  * projects of the screenplays it links to, or that link to it.
  * `firstPaths` are the project's parts, which come first when cycling.
  */
@@ -101,6 +103,14 @@ export function threadScope(
   for (const core of cores) {
     add(core);
     for (const near of linked(core)) add(near);
+  }
+  // Every note in the project folder and its subfolders (#362), as the "$"
+  // list reads them: the screenplay's folder, or the note's own. Never the
+  // whole vault, for a note at its top.
+  const home = projects.find((project) => project !== null);
+  const folder = home ? home.file.parent : file.parent;
+  if (folder && !folder.isRoot()) {
+    for (const note of notesInFolder(folder)) add(note);
   }
   return { files: [...files.values()], firstPaths };
 }

@@ -194,7 +194,8 @@ flowchart TD
   (faded) so the name can be read or edited.
 - Click: the next place in this note, wrapping at the end. Shift+click:
   the previous one. Alt+click: the next place across the project's parts
-  (in order), its character pages and notes linked to or from them.
+  (in order), its character pages, notes linked to or from them, and every
+  note in the project folder and its subfolders (#362).
 - Obsidian's **Follow link** hotkey (Alt+Enter by default) with the cursor
   on, in or right next to a thread (`|[&x]`, `[&x|]`, `[&x]|`) does what a
   click does. Elsewhere it follows links as usual.
@@ -208,7 +209,13 @@ flowchart TD
   closed; the one you Ctrl/Cmd+clicked opens, is highlighted and scrolled
   into view, and the others stay as you left them, also while you type.
   Click a line to go there (Ctrl/Cmd: new tab).
-- Typing `[&` lists the thread names already used, most used first.
+- Typing `[&` lists the thread names already used, most used first, in
+  every note the thread can reach: the project folder and its subfolders
+  (the screenplay's folder, or the note's own; never the whole vault for a
+  note at its top), the project's parts, character pages and linked notes
+  (#362). The Threads panel and Alt+click reach the same notes.
+  - [ ] `Scene notes/Gun.md` (in the script's folder) has `[&the gun]`;
+        in the script, `[&th|` lists `🧵 the gun`.
 - **With text** (#289): `[&gun|the pistol]` shows as 🧵 then `the pistol`,
   at the script's size; with the cursor in it, the raw text shows. It is
   the same thread as `[&gun]`. The text is part of the script: the
