@@ -20,6 +20,7 @@ project follows
 
 ### Fixed
 
+- **Shift+Enter splits a name from its dialogue.** `BLAKE|So what do you think?` then Shift+Enter gives BLAKE over `So what do you think?` as dialogue; before, the dialogue became a second name in capitals.
 - **Delete no longer glues list lines together.** Delete at the end of a task or bullet line with a blank line below removes only the blank line; before, the next item joined onto the same line.
 
 ## [0.3.0] - 2026-11-27

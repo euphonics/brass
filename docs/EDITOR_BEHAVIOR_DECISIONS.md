@@ -339,8 +339,13 @@ Test cases:
 - **Shift+Enter** is a plain line break, and the new line is the same
   element as the line the cursor was on: after dialogue the cursor stays in
   the dialogue column. Strict on or off, Smart Enter on or off. The
-  element is read after the split, from the part left above:
-  `CHARACTER|Test.` gives a cue and `TEST.` on a new cue line.
+  element is read after the split, from the part left above. Text split
+  off a cue is its dialogue, as typed (#366, writer's choice 2026-11-28;
+  it used to become a second cue line in capitals):
+  - [ ] `BLAKE|So what do you think?`, Shift+Enter: `BLAKE` /
+        `|So what do you think?` in the dialogue column.
+  - [ ] `BLAKE|` (nothing after), Shift+Enter: an empty line in the cue
+        column, as before.
 - **Enter at the end of a line in the middle of a speech** (a cue, wryly or
   dialogue line with more of the speech right below): with strict on,
   no line is added. A new block there would cut the speech in two. After

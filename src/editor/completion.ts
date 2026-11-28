@@ -1854,10 +1854,14 @@ export function createScreenplayCompletionExtension(
     });
     if (state.selection.ranges.length !== 1) return true;
     const next = view.state.doc.lineAt(view.state.selection.main.head);
-    const kind =
+    const above =
       chosen ??
       docLineKinds(view.state.doc, next.number - 2)[next.number - 2] ??
       null;
+    // Text split off a cue is its dialogue, as typed (#366): "BLAKE|So
+    // what?" gives BLAKE over "So what?", not a second name in capitals.
+    const kind =
+      above === "character" && next.text.trim() !== "" ? "dialogue" : above;
     if (kind === null) return true;
     // A new cue line holds a name: in capitals, like typing in that column.
     const upper = next.text.toLocaleUpperCase();
