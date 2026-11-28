@@ -591,6 +591,14 @@ Test cases:
   - `Test. Test.` / blank / `|[&black widow Fiona]`, Backspace:
     `Test. Test. |[&black widow Fiona]`.
   - A line holding only a comment (`// note`) doesn't join this way.
+  - A Markdown list item on either side (`- [ ] task`, `- note`,
+    `1. step`) doesn't join (#363): only the blank line goes, so each item
+    keeps its own line. Delete leaves the cursor at the end of the item
+    above; Backspace at the start of the line below.
+    - [ ] `- [ ] one.|` / blank / `- [ ] two. [&Phones]`, Delete:
+          `- [ ] one.|` / `- [ ] two. [&Phones]`.
+    - [ ] `She waits.|` / blank / `Then goes.`, Delete: `She waits. |Then
+goes.` (unchanged).
 - Backspace at the start of a block goes to the end of the block above,
   and Delete at the end of a block does nothing: the single blank line
   between two blocks can't be deleted this way (it would merge them). An

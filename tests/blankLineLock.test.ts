@@ -386,3 +386,41 @@ describe("actionBlocksJoin with a thread on its own line (#350)", () => {
     expect(join("Test.\n\n// a note")).toBeNull();
   });
 });
+
+describe("actionBlocksJoin with list items (#363)", () => {
+  const apply = (text: string, forward: boolean) => {
+    const doc = Text.of(text.split("\n"));
+    const upper = doc.line(1);
+    const lower = doc.line(3);
+    // Delete at the end of line 1, or Backspace at the start of line 3.
+    const merge = forward
+      ? actionBlocksJoin(doc, upper.to, upper.to + 1, true)
+      : actionBlocksJoin(doc, lower.from - 1, lower.from);
+    if (merge === null) return null;
+    const out = text.slice(0, merge.from) + merge.insert + text.slice(merge.to);
+    const cursor = merge.cursor ?? merge.from + merge.insert.length;
+    return out.slice(0, cursor) + "|" + out.slice(cursor);
+  };
+
+  it("Delete removes only the blank line between tasks", () => {
+    expect(apply("- [ ] one.\n\n- [ ] two. [&Phones]", true)).toBe(
+      "- [ ] one.|\n- [ ] two. [&Phones]",
+    );
+  });
+
+  it("Backspace removes only the blank line, cursor on the item below", () => {
+    expect(apply("- [ ] one.\n\n- [ ] two.", false)).toBe(
+      "- [ ] one.\n|- [ ] two.",
+    );
+  });
+
+  it("keeps a list item below action on its own line", () => {
+    expect(apply("She waits.\n\n1. step", true)).toBe("She waits.|\n1. step");
+  });
+
+  it("still joins plain action", () => {
+    expect(apply("She waits.\n\nThen goes.", true)).toBe(
+      "She waits. |Then goes.",
+    );
+  });
+});

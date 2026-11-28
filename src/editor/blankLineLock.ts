@@ -111,6 +111,9 @@ export function separatorRemoved(
   return null;
 }
 
+/** A Markdown list item: a bullet, task or numbered line. */
+const LIST_ITEM = /^\s*(?:[-*+]\s|\d+[.)]\s)/u;
+
 /**
  * When deleting `from`..`to` removes the blank line between two action
  * blocks: the change that joins them into one paragraph instead (the line
@@ -120,7 +123,8 @@ export function actionBlocksJoin(
   doc: Text,
   from: number,
   to: number,
-): { from: number; to: number; insert: string } | null {
+  forward = false,
+): { from: number; to: number; insert: string; cursor?: number } | null {
   const above = doc.lineAt(from);
   const below = doc.lineAt(to);
   if (below.number !== above.number + 1) return null;
@@ -147,6 +151,26 @@ export function actionBlocksJoin(
     !joinsAsAction(blank, textBelow.text)
   ) {
     return null;
+  }
+  // A Markdown list item (`- [ ] task`, `- note`, `1. step`) on either
+  // side: only the blank line goes, so each item keeps its own line
+  // (#363). Delete leaves the cursor at the end of the item above,
+  // Backspace at the start of the line below.
+  if (LIST_ITEM.test(textAbove.text) || LIST_ITEM.test(textBelow.text)) {
+    const blankLine = doc.line(blank);
+    return forward
+      ? {
+          from: textAbove.to,
+          to: blankLine.to,
+          insert: "",
+          cursor: textAbove.to,
+        }
+      : {
+          from: blankLine.from,
+          to: textBelow.from,
+          insert: "",
+          cursor: blankLine.from,
+        };
   }
   const trimmedEnd = textAbove.from + textAbove.text.trimEnd().length;
   const startBelow =
@@ -346,7 +370,12 @@ function elementJoin(
   if (separator !== null) {
     const cue = cueGetsDialogue(start.doc, from, to);
     if (cue !== null) return { aboveEnd: separator, merge: cue };
-    const merge = actionBlocksJoin(start.doc, from, to);
+    const merge = actionBlocksJoin(
+      start.doc,
+      from,
+      to,
+      tr.isUserEvent("delete.forward"),
+    );
     return merge ? { aboveEnd: separator, merge } : { aboveEnd: separator };
   }
   const cursorLine = start.doc.lineAt(start.selection.main.head).number - 1;
