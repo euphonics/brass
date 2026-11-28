@@ -18,29 +18,10 @@
 import { closeCompletion } from "@codemirror/autocomplete";
 import type { Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import type { LineKind } from "../screenplay/lines";
 import { forceElement } from "./completion";
-import { docLineKinds } from "./docLines";
 import { dialogueText, nextCycleKind } from "./forceElement";
 import { setLineKind } from "./lineKindOverride";
-
-/** The element `number`'s line shows as (1-based), as laid out on screen. */
-function shownKind(view: EditorView, number: number): LineKind | null {
-  const { doc } = view.state;
-  const line = doc.line(number);
-  try {
-    const { node } = view.domAtPos(line.from);
-    const el = node instanceof HTMLElement ? node : node.parentElement;
-    const match = /\bbrass-sp-([a-z-]+)/u.exec(
-      el?.closest(".cm-line")?.className ?? "",
-    );
-    if (match?.[1]) return match[1] as LineKind;
-  } catch {
-    // Not drawn: read it from the text below.
-  }
-  const cursor = doc.lineAt(view.state.selection.main.head).number - 1;
-  return docLineKinds(doc, cursor)[number - 1] ?? null;
-}
+import { shownKind } from "./shownKind";
 
 /**
  * Cycle the cursor's line to the next element. On an empty line, that's

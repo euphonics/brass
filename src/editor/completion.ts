@@ -31,7 +31,12 @@ import {
   setDismissedCueLine,
   setLineKind,
 } from "./lineKindOverride";
-import { forceElementPlan, type ForcedElement } from "./forceElement";
+import {
+  addsActionMark,
+  forceElementPlan,
+  type ForcedElement,
+} from "./forceElement";
+import { shownKind } from "./shownKind";
 import { menuLineKind } from "./layoutClassifier";
 import { docLineKinds, docLines } from "./docLines";
 import { inCodeFence } from "./codeFence";
@@ -261,6 +266,25 @@ export function forceElement(
   // Whatever list is open belongs to the old element: close it. The new
   // element's own list (if it has one) opens below.
   closeCompletion(view);
+  // Set line to action on text that reads as another element (#367): the
+  // first press only moves the line to the action margin, since alone it
+  // often reads as action anyway (`// MERGE` with nothing under it). Once
+  // it shows as action, the next press adds the `!` that forces it.
+  if (
+    element === "action" &&
+    source === undefined &&
+    plan !== null &&
+    addsActionMark(from, plan.text) &&
+    shownKind(view, line.number) !== "action"
+  ) {
+    view.dispatch({
+      effects: [
+        setForcedList.of(null),
+        setLineKind.of({ from: line.from, kind: "action" }),
+      ],
+    });
+    return;
+  }
   // Also lay the line out as the element right away, so the cursor moves
   // to its column (a slugline at the left margin), even on a blank line or
   // one that was set to another element before.

@@ -178,3 +178,8 @@ export function dialogueText(source: string): string {
     .replace(/^\((.*)\)$/u, "$1")
     .trim();
 }
+
+/** Whether Set line to action turned `from` into `to` by adding the `!` (#367). */
+export function addsActionMark(from: string, to: string): boolean {
+  return to.trimStart().startsWith("!") && !from.trimStart().startsWith("!");
+}

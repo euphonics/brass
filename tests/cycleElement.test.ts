@@ -17,6 +17,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  addsActionMark,
   dialogueText,
   forceElementPlan,
   nextCycleKind,
@@ -54,5 +55,13 @@ describe("dialogueText (#365)", () => {
     expect(dialogueText("Nah, feels nice.")).toBe("Nah, feels nice.");
     expect(dialogueText("  (Nah, feels nice.) ")).toBe("Nah, feels nice.");
     expect(dialogueText("(beat) Nah.")).toBe("(beat) Nah.");
+  });
+});
+
+describe("addsActionMark (#367)", () => {
+  it("is true only when Set line to action adds the !", () => {
+    expect(addsActionMark("// MERGE", "!// MERGE")).toBe(true);
+    expect(addsActionMark("!// MERGE", "!// MERGE")).toBe(false);
+    expect(addsActionMark("(beat)", "beat")).toBe(false);
   });
 });

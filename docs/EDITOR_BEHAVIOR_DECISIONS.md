@@ -646,7 +646,18 @@ Test cases:
 - Every command moves the line to the new element's column at once, even if
   the line already has text or was set to something else before.
 - **Set line to action** on a wryly removes the brackets: `(text)` becomes
-  `text`. On capitals that would read as a character, it adds `!`.
+  `text`. On text that would read as another element (capitals that look
+  like a character, a slugline, a transition) it takes two presses (#367,
+  writer's choice 2026-11-28): the first only moves the line to the action
+  margin, since alone it often reads as action anyway; once the line shows
+  as action, the next press adds the `!` that forces it. The first press
+  only changes the view: a real cue with dialogue under it shows as a cue
+  again when the cursor leaves. The phone Cycle button still converts in
+  one tap.
+  - [ ] `// MERGE|` shown in the character column, Set line to action:
+        `// MERGE|` at the action margin; again: `!// MERGE|`.
+  - [ ] `BLAKE|` over `It came back!`, Set line to action: `BLAKE|` at the
+        action margin; again: `!BLAKE|`.
 - **Set line to slugline** on a wryly gives `.(TEXT)` at the left margin. A
   forced slugline is a `.` followed by anything except another `.` (an
   ellipsis) or a space.
