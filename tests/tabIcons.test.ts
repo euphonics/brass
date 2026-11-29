@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("obsidian", () => ({
@@ -36,19 +37,24 @@ const { TAB_ICONS, tabRole } = await import("../src/ui/tabIcons");
 const { migrateSettings } = await import("../src/settings/settings");
 
 describe("tab icons (#364)", () => {
-  it("gives each role its icon, a boneyard before a script", () => {
-    const none = { script: false, outline: false, boneyard: false };
-    expect(tabRole(none)).toBeNull();
-    expect(tabRole({ ...none, outline: true })).toBe("outline");
-    expect(tabRole({ ...none, boneyard: true })).toBe("boneyard");
-    expect(tabRole({ ...none, script: true, outline: true })).toBe("script");
+  it("goes by the note's own properties (#376)", () => {
+    expect(tabRole(null, false)).toBeNull();
+    expect(tabRole(null, true)).toBe("script");
+    expect(tabRole("outline", false)).toBe("outline");
     // A boneyard in screenplay format (#372).
-    expect(tabRole({ ...none, script: true, boneyard: true })).toBe("boneyard");
+    expect(tabRole("boneyard", true)).toBe("boneyard");
     expect(TAB_ICONS).toEqual({
       script: "🎞️",
       outline: "📄",
       boneyard: "🦴",
     });
+  });
+
+  it("never looks for the notes that link to a note (#376)", () => {
+    const source = readFileSync("src/ui/tabIcons.ts", "utf8");
+    expect(source).not.toMatch(
+      /getBacklinksForFile|noteByProperty|scriptByOutline|scriptForNote/u,
+    );
   });
 
   it("is on by default", () => {

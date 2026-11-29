@@ -2271,7 +2271,7 @@ export class BrassSettingTab extends PluginSettingTab {
       },
       {
         name: "Show icons on tabs",
-        desc: "Tabs show 🎞️ before a script, 📄 before its outline and 🦴 before its boneyard, so you can tell them apart when the names are cut off.",
+        desc: "Tabs show 🎞️ before a script, 📄 before an outline and 🦴 before a boneyard, so you can tell them apart when the names are cut off. A note is an outline or boneyard when its properties have brass: outline or brass: boneyard.",
         control: {
           type: "toggle",
           key: "tabIcons",

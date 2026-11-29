@@ -58,8 +58,8 @@ export type NoteType = "boneyard" | "outline";
 
 /**
  * What a note says it is (#374): `brass: boneyard` or `brass: outline`, in
- * any capitals; null for anything else. This wins over what other notes'
- * `boneyard` and `outline` links say about it.
+ * any capitals; null for anything else. Other notes' `boneyard` and
+ * `outline` links say whose it is, never what it is (#376).
  */
 export function noteType(
   frontmatter: Record<string, unknown> | undefined,

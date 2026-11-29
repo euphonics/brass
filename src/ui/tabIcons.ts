@@ -17,15 +17,18 @@
 
 import { FileView, type TFile, type WorkspaceLeaf } from "obsidian";
 import type BrassPlugin from "../main";
-import { noteType } from "../characters/catalogue";
-import { noteByProperty, scriptByOutline } from "../projects/relatedNotes";
+import { noteType, type NoteType } from "../characters/catalogue";
 
 /*
- * Tab icons (#364): a script's tab shows 🎞️, its outline's 📄 and its
+ * Tab icons (#364): a script's tab shows 🎞️, an outline's 📄 and a
  * boneyard's 🦴, so the note is easy to spot when tab names are cut off.
  * The icon is drawn by CSS from an attribute on the tab's title, so the
- * note's name and Obsidian's own title are never changed. Worked out only
- * for open tabs, when tabs or properties change, never while typing.
+ * note's name and Obsidian's own title are never changed.
+ *
+ * Speed (#376): this runs for every open tab each time any note's
+ * properties are read again, so it may only look at the note's own
+ * properties. Never look for the notes that link to it: Obsidian goes
+ * through every link in the vault for that.
  */
 
 export type TabRole = "script" | "outline" | "boneyard";
@@ -39,18 +42,15 @@ export const TAB_ICONS: Record<TabRole, string> = {
 const ATTRIBUTE = "data-brass-tab-icon";
 
 /**
- * The role a note plays, given what's known about it. A boneyard in
- * screenplay format is still a boneyard (#372); otherwise a script wins.
+ * A note's role, from its own properties: what it says it is in its `brass`
+ * property (#374), even in screenplay format, or else a script if it's a
+ * screenplay.
  */
-export function tabRole(facts: {
-  script: boolean;
-  outline: boolean;
-  boneyard: boolean;
-}): TabRole | null {
-  if (facts.script) return facts.boneyard ? "boneyard" : "script";
-  if (facts.outline) return "outline";
-  if (facts.boneyard) return "boneyard";
-  return null;
+export function tabRole(
+  type: NoteType | null,
+  isScript: boolean,
+): TabRole | null {
+  return type ?? (isScript ? "script" : null);
 }
 
 export class TabIcons {
@@ -90,25 +90,10 @@ export class TabIcons {
 
   private role(file: TFile): TabRole | null {
     const { plugin } = this;
-    // What the note says it is (#374), or else what links to it say.
-    const type = noteType(
-      plugin.app.metadataCache.getFileCache(file)?.frontmatter,
+    return tabRole(
+      noteType(plugin.app.metadataCache.getFileCache(file)?.frontmatter),
+      plugin.isScreenplayFile(file),
     );
-    if (type !== null) return type;
-    const script = plugin.isScreenplayFile(file);
-    const isScript = (other: TFile) => plugin.isScreenplayFile(other);
-    return tabRole({
-      script,
-      outline: !script && scriptByOutline(plugin.app, file, isScript) !== null,
-      // A script or an outline (#300) names its boneyard note.
-      boneyard:
-        noteByProperty(
-          plugin.app,
-          file,
-          "boneyard",
-          (source) => source !== file,
-        ) !== null,
-    });
   }
 }
 

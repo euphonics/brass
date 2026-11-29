@@ -101,10 +101,10 @@ A note is a boneyard (🦴) or an outline (📄) when its own properties say so:
 brass: boneyard
 ```
 
-Use `brass: outline` for an outline. Without either, Brass goes by the script's
-`boneyard` and `outline` properties, which link to those notes. Keep the links
-either way: they say which script a note belongs to. `screenplay: true` only sets
-the format, so a boneyard in screenplay format has both properties.
+Use `brass: outline` for an outline. Only this property counts, not the notes
+that link to it. Keep the script's `boneyard` and `outline` links too: they say
+which script a note belongs to, and where Brass moves text. `screenplay: true`
+only sets the format, so a boneyard in screenplay format has both properties.
 
 Groups look like folders but never move a note. They are in Settings → Project
 notes, one per line: a name, a colon, then tags, folders or both:

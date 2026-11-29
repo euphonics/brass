@@ -228,8 +228,11 @@ describe("the current project (#371)", () => {
 
   it("lists the notes, with roles, linked notes and vault folders", () => {
     add("P/Night.fountain", links("outline", "Plans/Outline.md"));
-    add("Plans/Outline.md", links("boneyard", "Plans/Bones.md"));
-    add("Plans/Bones.md");
+    add("Plans/Outline.md", {
+      ...links("boneyard", "Plans/Bones.md"),
+      frontmatter: { brass: "outline" },
+    });
+    add("Plans/Bones.md", { frontmatter: { brass: "boneyard" } });
     add("Plans/Unrelated.md");
     add("P/Amy.md", { frontmatter: { brass: "character" } });
     add("P/cover.png");
@@ -303,7 +306,7 @@ describe("the current project (#371)", () => {
     expect(mainScript(app, folder("Empty"), null, tests)).toBeNull();
   });
 
-  it("takes a boneyard in screenplay format for a boneyard (#372)", () => {
+  it("never shows a boneyard's scenes for the project (#372)", () => {
     const script = add(
       "P/Night.fountain",
       links("boneyard", "P/Bones.fountain"),
@@ -312,8 +315,25 @@ describe("the current project (#371)", () => {
       "P/Bones.fountain",
       links("boneyard", "P/Bones.fountain"),
     );
-    // A note that names itself isn't a boneyard for that.
-    add("P/Own.fountain", links("boneyard", "P/Own.fountain"));
+    bones.stat.mtime = 9;
+    script.stat.mtime = 5;
+    expect(mainScript(app, folder("P"), null, tests)).toBe(script);
+    expect(mainScript(app, folder("P"), bones.path, tests)).toBe(script);
+  });
+
+  it("goes by what a note says it is, never by links (#374, #376)", () => {
+    const script = add(
+      "P/Night.fountain",
+      links("boneyard", "P/Really an outline.md"),
+    );
+    add("P/More.fountain", links("outline", "P/Only linked.md"));
+    add("P/Only linked.md");
+    const bones = add("P/Bones.fountain", {
+      frontmatter: { brass: "Boneyard" },
+    });
+    add("P/Plan.md", { frontmatter: { brass: "outline" } });
+    add("P/Really an outline.md", { frontmatter: { brass: "outline" } });
+    add("P/Amy.md", { frontmatter: { brass: "character" } });
     bones.stat.mtime = 9;
     script.stat.mtime = 5;
     expect(
@@ -323,32 +343,8 @@ describe("the current project (#371)", () => {
       ]),
     ).toEqual([
       ["Night", "script"],
-      ["Bones", "boneyard"],
-      ["Own", "script"],
-    ]);
-    expect(mainScript(app, folder("P"), null, tests)).toBe(script);
-    expect(mainScript(app, folder("P"), bones.path, tests)).toBe(script);
-  });
-
-  it("goes by what a note says it is, then by links (#374)", () => {
-    const script = add(
-      "P/Night.fountain",
-      links("boneyard", "P/Really an outline.md"),
-    );
-    const bones = add("P/Bones.fountain", {
-      frontmatter: { brass: "Boneyard" },
-    });
-    add("P/Plan.md", { frontmatter: { brass: "outline" } });
-    add("P/Really an outline.md", { frontmatter: { brass: "outline" } });
-    add("P/Amy.md", { frontmatter: { brass: "character" } });
-    bones.stat.mtime = 9;
-    expect(
-      projectNotes(app, folder("P"), [], tests).map(({ name, role }) => [
-        name,
-        role,
-      ]),
-    ).toEqual([
-      ["Night", "script"],
+      ["More", "script"],
+      ["Only linked", null],
       ["Bones", "boneyard"],
       ["Plan", "outline"],
       ["Really an outline", "outline"],

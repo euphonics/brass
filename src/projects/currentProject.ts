@@ -182,31 +182,23 @@ export function projectNotes(
     files.set(file.path, file);
 
   const roles = new Map<string, NoteRole>();
-  // What a note says it is wins (#374). Otherwise it keeps its first role,
-  // except that a boneyard in screenplay format is a boneyard, not a
-  // script (#372).
-  const addRole = (file: TFile, linked: NoteRole): void => {
-    const type = typeOf(app, file);
-    const role = type ?? linked;
-    const known = roles.get(file.path);
-    if (known === undefined || (known === "script" && role === "boneyard"))
-      roles.set(file.path, role);
+  // Only a note's own properties say what it is (#376). The links to
+  // outlines and boneyards only add notes kept outside the folder.
+  const addRole = (file: TFile): void => {
+    const role = tests.isProject(file)
+      ? "project"
+      : (typeOf(app, file) ?? (tests.isScript(file) ? "script" : null));
+    if (role !== null) roles.set(file.path, role);
   };
-  for (const file of files.values()) {
-    if (tests.isProject(file)) addRole(file, "project");
-    else if (tests.isScript(file)) addRole(file, "script");
-    else {
-      const type = typeOf(app, file);
-      if (type !== null) addRole(file, type);
-    }
-  }
+  for (const file of files.values()) addRole(file);
   // Outlines first: an outline can name its own boneyard (#300).
   for (const key of ["outline", "boneyard"] as const) {
     for (const file of [...files.values()]) {
       if (key === "outline" && roles.get(file.path) !== "script") continue;
       for (const target of notesNamed(app, file, key)) {
+        if (files.has(target.path)) continue;
         files.set(target.path, target);
-        addRole(target, key);
+        addRole(target);
       }
     }
   }
