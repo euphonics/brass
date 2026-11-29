@@ -25,10 +25,13 @@ Act 1 synopsis
 - Click a row to go to its line. Click the arrow beside a heading to open or
   close it. From the keyboard, use Enter, and the left and right arrow keys.
 - The **…** button on a row, or a right-click, opens its options.
-- The icons at the top collapse or expand everything, and show or hide the
-  search, the filters (part, character, location, time) and the buttons below.
-  That second icon changes color while a search or filter is on. A search or
-  filter keeps the headings above what it finds.
+- The **search** icon shows a search field, as in Obsidian's outline. It looks in
+  sluglines, headings and synopses, and keeps the headings above what it finds.
+  Click the icon again, or press Escape in the field, to end the search.
+- The other icons collapse or expand everything, and show or hide the filters
+  (part, character, location, time) and the buttons below. The filter icon
+  changes color while a filter is on.
+- The icons and the search field stay in view while the outline scrolls.
 - The row the cursor is in is highlighted, or the closed heading it's inside.
 
 The outline shows the open script, or the script of the open note (its outline,
@@ -125,7 +128,7 @@ a new build. Open `Scene Workspace Demo/Project`, then open the Scenes panel.
 1. Confirm four scenes in part order, under a row for each part. Click each
    slugline; check its original
    source, including the repeated station heading and Japanese heading.
-2. Open the search and filters with the icon at the top. Search `train`, then
+2. Search `train` with the search icon. Open the filters with their icon, then
    try each filter and Clear filters. Narrow the sidebar;
    confirm headings, buttons and controls remain readable and keyboard-accessible.
 3. Edit a synopsis. Check `= ...` source lines; confirm synopsis text is absent

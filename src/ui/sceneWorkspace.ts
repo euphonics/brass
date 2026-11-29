@@ -15,7 +15,15 @@
  * limitations under the License.
  */
 
-import { MarkdownView, Menu, Modal, Notice, Setting, setIcon } from "obsidian";
+import {
+  MarkdownView,
+  Menu,
+  Modal,
+  Notice,
+  SearchComponent,
+  Setting,
+  setIcon,
+} from "obsidian";
 import type BrassPlugin from "../main";
 import {
   sceneFile,
@@ -90,7 +98,9 @@ function action(
 /** What the panel remembers while it's open. */
 export interface ScenePanelState {
   filters: SceneFilters;
-  /** Whether the search, filters and buttons are shown. */
+  /** Whether the search field is shown. */
+  searchOpen: boolean;
+  /** Whether the filters and buttons are shown. */
   toolsOpen: boolean;
   /** The keys of the closed rows (see OutlineNode). */
   collapsed: Set<string>;
@@ -99,6 +109,7 @@ export interface ScenePanelState {
 export function newScenePanelState(): ScenePanelState {
   return {
     filters: { ...EMPTY_SCENE_FILTERS },
+    searchOpen: false,
     toolsOpen: false,
     collapsed: new Set(),
   };
@@ -177,20 +188,29 @@ function iconButton(
   return button;
 }
 
-/** The title row, and the search, filters and buttons its icon opens. */
+/**
+ * The title row, the place for the search field, and the filters and
+ * buttons the row's icon opens.
+ */
 function panelHeader(
   container: HTMLElement,
   state: ScenePanelState,
   title = "Scene outline",
-): { icons: HTMLElement; tools: HTMLElement; markFiltered: () => void } {
+): {
+  icons: HTMLElement;
+  searchBox: HTMLElement;
+  tools: HTMLElement;
+  markFiltered: () => void;
+} {
   const header = container.createDiv({ cls: "brass-threads-header" });
   header.createDiv({ cls: "brass-threads-title", text: title });
   const icons = header.createDiv({ cls: "brass-threads-buttons" });
+  const searchBox = container.createDiv({ cls: "brass-outline-search" });
   const tools = container.createDiv({ cls: "brass-outline-tools" });
   const toggle = iconButton(
     icons,
     "sliders-horizontal",
-    "Search, filters and more",
+    "Filters and more",
     () => {
       state.toolsOpen = !state.toolsOpen;
       show();
@@ -202,11 +222,14 @@ function panelHeader(
   };
   // With the filters put away, the icon still says some are on.
   const markFiltered = (): void => {
-    toggle.toggleClass("is-active", isFiltered(state.filters));
+    toggle.toggleClass(
+      "is-active",
+      isFiltered({ ...state.filters, query: "" }),
+    );
   };
   show();
   markFiltered();
-  return { icons, tools, markFiltered };
+  return { icons, searchBox, tools, markFiltered };
 }
 
 export async function renderSceneWorkspace(
@@ -264,9 +287,14 @@ export async function renderSceneWorkspace(
   const { filters, collapsed } = state;
   const all = loaded.files.flatMap((file) => file.scenes);
   const writeIssue = loaded.issues[0] ?? null;
-  const scroll = container.scrollTop;
+  const oldList = container.querySelector(".brass-outline");
+  const scroll = oldList?.scrollTop ?? 0;
+  // Redrawn while the writer is searching: keep the cursor in the field.
+  const searching = container.querySelector(
+    ".brass-outline-search input:focus",
+  );
   container.empty();
-  const { icons, tools, markFiltered } = panelHeader(
+  const { icons, searchBox, tools, markFiltered } = panelHeader(
     container,
     state,
     // Another note is open: say whose scenes these are.
@@ -312,16 +340,6 @@ export async function renderSceneWorkspace(
   );
 
   const controls = tools.createDiv({ cls: "brass-scene-filters" });
-  const search = controls.createEl("input", {
-    type: "search",
-    placeholder: "Find scenes, headings or synopses",
-  });
-  search.value = filters.query;
-  search.setAttribute("aria-label", "Find scenes, headings or synopses");
-  search.addEventListener("input", () => {
-    filters.query = search.value;
-    renderList();
-  });
   const selects: {
     key: "part" | "character" | "location" | "time";
     label: string;
@@ -365,7 +383,7 @@ export async function renderSceneWorkspace(
   }
   const clearFilters = (): void => {
     Object.assign(filters, EMPTY_SCENE_FILTERS);
-    search.value = "";
+    search.setValue("");
     for (const select of menus) select.value = "";
     renderList();
   };
@@ -620,7 +638,7 @@ export async function renderSceneWorkspace(
   };
 
   const renderList = (): void => {
-    const top = container.scrollTop;
+    const top = list.scrollTop;
     list.empty();
     rows.length = 0;
     markFiltered();
@@ -643,8 +661,54 @@ export async function renderSceneWorkspace(
       });
     for (const node of nodes) renderNode(list, node, -1, filtered);
     markActive();
-    container.scrollTop = top;
+    list.scrollTop = top;
   };
+
+  // The search field, as in Obsidian's outline: its icon shows and hides
+  // it, and hiding it ends the search, so nothing stays filtered unseen.
+  const search = new SearchComponent(searchBox)
+    .setPlaceholder("Search...")
+    .setValue(filters.query)
+    .onChange((value) => {
+      filters.query = value;
+      renderList();
+    });
+  search.inputEl.setAttribute(
+    "aria-label",
+    "Search scenes, headings and synopses",
+  );
+  const showSearch = (open: boolean): void => {
+    state.searchOpen = open;
+    searchBox.toggleClass("is-hidden", !open);
+    searchToggle.toggleClass("is-active", open);
+    searchToggle.setAttribute("aria-expanded", String(open));
+    searchToggle.setAttribute(
+      "aria-label",
+      open ? "Hide search" : "Show search",
+    );
+  };
+  const closeSearch = (): void => {
+    showSearch(false);
+    if (filters.query === "") return;
+    filters.query = "";
+    search.setValue("");
+    renderList();
+  };
+  const searchToggle = iconButton(icons, "search", "Show search", () => {
+    if (state.searchOpen) closeSearch();
+    else {
+      showSearch(true);
+      search.inputEl.focus();
+    }
+  });
+  search.inputEl.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeSearch();
+    searchToggle.focus();
+  });
+  showSearch(state.searchOpen);
 
   const foldAll = iconButton(
     icons,
@@ -662,9 +726,10 @@ export async function renderSceneWorkspace(
       renderList();
     },
   );
-  icons.prepend(foldAll);
+  icons.prepend(searchToggle, foldAll);
   renderList();
-  container.scrollTop = scroll;
+  list.scrollTop = scroll;
+  if (searching !== null) search.inputEl.focus();
   renderedOutlines.set(container, { key, current, markActive });
 }
 

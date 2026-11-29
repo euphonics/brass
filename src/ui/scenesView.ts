@@ -52,7 +52,7 @@ export class ScenesView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
-    this.contentEl.addClass("brass-scenes");
+    this.contentEl.addClass("brass-scenes", "brass-scene-outline");
     this.refresh();
   }
 

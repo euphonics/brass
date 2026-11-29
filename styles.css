@@ -324,8 +324,31 @@ body {
   border-block-end: var(--border-width) solid var(--background-modifier-border);
   margin-block-end: var(--size-4-2);
 }
-.brass-outline-tools.is-hidden {
+.brass-outline-tools.is-hidden,
+.brass-outline-search.is-hidden {
   display: none;
+}
+/* Only the list scrolls: the icons and the search field stay in view. */
+.view-content.brass-scene-outline {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.brass-scene-outline > * {
+  flex: 0 0 auto;
+}
+.brass-scene-outline > .brass-outline {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.brass-scene-outline > .brass-outline-tools {
+  flex-shrink: 1;
+  max-height: 60%;
+  overflow-y: auto;
+}
+.brass-outline-search {
+  margin-block-end: var(--size-4-2);
 }
 .brass-outline-filtered {
   display: flex;

@@ -43,7 +43,8 @@ parts without the command palette.
 Click the clapperboard icon or run **Show scene outline** with Cmd/Ctrl+P.
 The panel outlines your headings and sluglines, which open and close, with their
 `= Synopsis` notes and approximate page positions. Click one to go to it. The icon
-at the top shows the search and the filters (part, character, location, time).
+for search is at the top, beside the one for filters (part, character, location,
+time).
 
 ![Scene workspace with source part and portable synopsis](images/scene-workspace.png)
 
