@@ -20,11 +20,14 @@ import type {
   ScreenplayIndex,
   ScreenplayStatistics,
 } from "../screenplay/model";
+import type { SceneRow } from "../scenes/outline";
 import {
   computeCurrentPage,
   computeIndex,
+  computeOutline,
   computeStatistics,
   type IndexRequest,
+  type OutlineRequest,
   type PageRequest,
   type StatisticsRequest,
 } from "./statisticsCompute";
@@ -58,8 +61,12 @@ export class StatisticsWorker {
     return this.run("index", request, () => computeIndex(request));
   }
 
+  outline(request: OutlineRequest): Promise<SceneRow[]> {
+    return this.run("outline", request, () => computeOutline(request));
+  }
+
   private run<T>(
-    kind: "statistics" | "page" | "index",
+    kind: "statistics" | "page" | "index" | "outline",
     request: object,
     fallback: () => T,
   ): Promise<T> {

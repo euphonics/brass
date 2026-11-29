@@ -27,6 +27,8 @@ import type {
 import { parseFountain } from "../screenplay/parser";
 import { calculateStatistics } from "../screenplay/statistics";
 import { buildScreenplayIndex } from "../screenplay/indexer";
+import { sceneFile } from "../scenes/model";
+import { sceneRows, type SceneRow } from "../scenes/outline";
 
 export interface StatisticsRequest {
   source: string;
@@ -81,6 +83,17 @@ export function computeCurrentPage(request: PageRequest): number {
     },
   );
   return estimateCurrentPage(before, before.length, request.pageSize);
+}
+
+export interface OutlineRequest {
+  /** The whole note, with its properties. */
+  source: string;
+  pageSize: PageSize;
+}
+
+/** The headings and scenes of a script, with pages and synopses. */
+export function computeOutline(request: OutlineRequest): SceneRow[] {
+  return sceneRows(sceneFile("", request.source, request.pageSize));
 }
 
 export interface IndexRequest {

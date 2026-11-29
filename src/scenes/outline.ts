@@ -183,6 +183,46 @@ export function buildOutline(
   return prune(root);
 }
 
+/** A heading or slugline, for Obsidian's Outline (#377). */
+export interface SceneRow {
+  kind: "heading" | "scene";
+  /** 0 for a scene. */
+  level: number;
+  line: number;
+  start: number;
+  /** The line as written. */
+  text: string;
+  title: string;
+  synopsis: string;
+  page: number;
+}
+
+/** The headings and sluglines of `file`, in order. */
+export function sceneRows(file: SceneFile): SceneRow[] {
+  return [
+    ...file.sections.map((item): SceneRow => ({
+      kind: "heading",
+      level: item.level,
+      line: item.line,
+      start: item.start,
+      text: item.heading,
+      title: headingTitle(item.heading),
+      synopsis: synopsisText(item.synopsis),
+      page: item.page,
+    })),
+    ...file.scenes.map((item): SceneRow => ({
+      kind: "scene",
+      level: 0,
+      line: item.line,
+      start: item.start,
+      text: item.heading,
+      title: sluglineTitle(item.heading),
+      synopsis: synopsisText(item.synopsis),
+      page: item.page,
+    })),
+  ].sort((a, b) => a.start - b.start);
+}
+
 /** Every node of `nodes`, in order from top to bottom. */
 export function flattenOutline(nodes: readonly OutlineNode[]): OutlineNode[] {
   return nodes.flatMap((node) => [node, ...flattenOutline(node.children)]);

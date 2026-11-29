@@ -169,6 +169,8 @@ export interface BrassSettings {
   showSynopses: boolean;
   /** Icons on the tabs of a script, its outline and its boneyard (#364). */
   tabIcons: boolean;
+  /** Sluglines, pages and synopses in Obsidian's own Outline (#377). */
+  outlineScenes: boolean;
   /** The Project notes panel's groups, one per line (see noteGroups). */
   projectNoteGroups: string;
   sceneTypeMinimumLetters: number;
@@ -468,6 +470,7 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   phoneButtonLabels: "emoji",
   showSynopses: true,
   tabIcons: true,
+  outlineScenes: true,
   projectNoteGroups: DEFAULT_NOTE_GROUPS,
   sceneTypeMinimumLetters: 2,
   sceneTypeMatchCase: false,
@@ -906,7 +909,7 @@ export const SETTING_SECTIONS: {
   },
   {
     heading: "Outline",
-    keys: ["outlineLinkPlacement"],
+    keys: ["outlineScenes", "outlineLinkPlacement"],
   },
   {
     heading: "Project notes",
@@ -2290,6 +2293,15 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
+        name: "Show scenes in Obsidian's outline",
+        desc: "For scripts only, Obsidian's own outline also shows sluglines, page numbers and synopses. It updates when the script is saved and you pause. Other notes don't change. If an Obsidian update stops this from working, its normal outline comes back, and you can use Show scene outline instead.",
+        control: {
+          type: "toggle",
+          key: "outlineScenes",
+          defaultValue: DEFAULT_SETTINGS.outlineScenes,
+        },
+      },
+      {
         name: "Show fountain code blocks as a script",
         desc: "In any note, a code block marked fountain shows with screenplay formatting. When off, it shows as plain code. Reopen notes after changing this.",
         control: {
@@ -2819,6 +2831,8 @@ export class BrassSettingTab extends PluginSettingTab {
       this.app.workspace.updateOptions();
     }
     if (key === "tabIcons") this.plugin.tabIcons.refresh();
+    if (key === "outlineScenes") this.plugin.obsidianOutline.refresh();
+    if (key === "pageSize") this.plugin.obsidianOutline.pageSizeChanged();
     if (key === "projectNoteGroups") this.plugin.refreshProjectNotes();
     if (key === "phoneButtons" || key === "phoneButtonLabels") {
       this.plugin.phoneToolbarChanged();
@@ -2866,6 +2880,7 @@ export class BrassSettingTab extends PluginSettingTab {
       case "renderFountainCodeBlocks":
       case "showSynopses":
       case "tabIcons":
+      case "outlineScenes":
       case "sceneTypeMatchCase":
       case "characterMatchCase":
       case "namesInAction":

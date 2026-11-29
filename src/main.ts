@@ -140,6 +140,7 @@ import {
   type BrassSettings,
 } from "./settings/settings";
 import { PickerModal } from "./ui/pickers";
+import { ObsidianOutline } from "./integrations/obsidianOutline";
 import { NoteChanges } from "./projects/noteChanges";
 import { SCENES_VIEW_TYPE, ScenesView } from "./ui/scenesView";
 import {
@@ -915,6 +916,7 @@ export default class BrassPlugin extends Plugin {
         this.activeMarkdownView();
         this.scheduleRefresh();
         this.scheduleProjectNotes();
+        this.obsidianOutline.refresh();
       }),
     );
     this.registerEvent(
@@ -935,10 +937,14 @@ export default class BrassPlugin extends Plugin {
       this.app.workspace.on("layout-change", () => {
         this.scheduleRefresh();
         this.tabIcons.refresh();
+        this.obsidianOutline.refresh();
       }),
     );
     this.registerEvent(
-      this.app.workspace.on("editor-change", () => this.scheduleRefresh()),
+      this.app.workspace.on("editor-change", () => {
+        this.obsidianOutline.edited();
+        this.scheduleRefresh();
+      }),
     );
     this.registerEvent(
       this.app.metadataCache.on("changed", (file, _data, cache) => {
@@ -950,6 +956,7 @@ export default class BrassPlugin extends Plugin {
           this.tabIcons.refresh();
         }
         if (changed.project || changed.tags) this.scheduleProjectNotes(true);
+        this.obsidianOutline.refresh();
         if (this.scenesOpen() || file === this.activeFile())
           this.scheduleRefresh();
       }),
@@ -977,7 +984,14 @@ export default class BrassPlugin extends Plugin {
         this.scheduleProjectNotes(true);
       }),
     );
-    this.registerEvent(this.app.vault.on("modify", onVaultChange));
+    this.registerEvent(
+      this.app.vault.on("modify", (file) => {
+        onVaultChange();
+        // Obsidian doesn't read .fountain files: no "changed" event comes.
+        if (file instanceof TFile && file.extension === "fountain")
+          this.obsidianOutline.refresh();
+      }),
+    );
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
         if (file instanceof TFolder)
@@ -1000,6 +1014,7 @@ export default class BrassPlugin extends Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.scheduleRefresh();
       this.scheduleProjectNotes();
+      this.obsidianOutline.refresh();
     });
   }
 
@@ -1035,6 +1050,7 @@ export default class BrassPlugin extends Plugin {
     if (holder[LIVE_INSTANCE] === this) delete holder[LIVE_INSTANCE];
     applyScreenplayFont(null);
     this.tabIcons.clear();
+    this.obsidianOutline.detachAll();
     this.statisticsWorker.dispose();
     applyLineCommentColor("");
     if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
@@ -1573,6 +1589,7 @@ export default class BrassPlugin extends Plugin {
 
   /** Background thread for statistics, the current page and the suggestion index. */
   readonly statisticsWorker = new StatisticsWorker();
+  readonly obsidianOutline = new ObsidianOutline(this);
 
   private statisticsCache: {
     key: string;

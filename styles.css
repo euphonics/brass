@@ -402,6 +402,10 @@ body {
 .brass-outline-row .brass-outline-options:is(:hover, :focus-visible) {
   color: var(--text-normal);
 }
+/* Pages and synopses in Obsidian's own Outline (#377). */
+.brass-outline-extra .brass-outline-page {
+  margin-inline-start: var(--size-4-1);
+}
 /* Project notes panel (#371). */
 .brass-project-notes .brass-threads-title {
   overflow-wrap: anywhere;

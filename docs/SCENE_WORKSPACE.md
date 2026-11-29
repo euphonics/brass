@@ -1,5 +1,19 @@
 # Scene outline and Project notes
 
+## Scenes in Obsidian's outline
+
+For scripts, Obsidian's own **Outline** also shows sluglines under their
+headings, with approximate page numbers and synopses. Click one to go to it. It
+updates when the script is saved and you pause for a second. Its search finds
+sluglines and headings, but not synopses. Headings inside a boneyard or note are
+left out. Other notes don't change, including boneyards and outlines.
+
+Turn it off in Settings → Outline → **Show scenes in Obsidian's outline**. It uses
+parts of Obsidian that other plugins aren't promised. If an Obsidian update
+changes them, Brass tells you and brings back the normal Outline. Use the Scene
+outline below to move scenes, edit synopses, see a script in several files as one
+outline, or stay on a set project.
+
 ## Scene outline
 
 Open a screenplay or its project note, then click the clapperboard icon in the

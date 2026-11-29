@@ -24,8 +24,10 @@
 import {
   computeCurrentPage,
   computeIndex,
+  computeOutline,
   computeStatistics,
   type IndexRequest,
+  type OutlineRequest,
   type PageRequest,
   type StatisticsRequest,
 } from "./statisticsCompute";
@@ -33,7 +35,8 @@ import {
 type Message =
   | ({ id: number; kind: "statistics" } & StatisticsRequest)
   | ({ id: number; kind: "page" } & PageRequest)
-  | ({ id: number; kind: "index" } & IndexRequest);
+  | ({ id: number; kind: "index" } & IndexRequest)
+  | ({ id: number; kind: "outline" } & OutlineRequest);
 
 interface WorkerScope {
   onmessage: ((event: { data: Message }) => void) | null;
@@ -50,7 +53,9 @@ scope.onmessage = (event) => {
         ? computeCurrentPage(message)
         : message.kind === "index"
           ? computeIndex(message)
-          : computeStatistics(message);
+          : message.kind === "outline"
+            ? computeOutline(message)
+            : computeStatistics(message);
     scope.postMessage({ id: message.id, result });
   } catch (error) {
     scope.postMessage({ id: message.id, error: String(error) });

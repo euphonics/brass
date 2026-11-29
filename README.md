@@ -120,6 +120,8 @@ and examples of the Fountain format.
 
 **Organizing a script**
 
+- **Scenes in Obsidian's own Outline**, for scripts: sluglines, page numbers
+  and synopses.
 - A **Scene outline** panel in the sidebar: an outline of your headings and scenes,
   with synopses and page numbers. Jump to a scene, add a synopsis, and move
   scenes around. Click the clapperboard icon or run
