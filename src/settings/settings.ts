@@ -23,7 +23,11 @@ import {
 } from "../editor/screenplayFont";
 import { Modal, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 import { triggerProblem } from "../editor/triggers";
-import { DEFAULT_NOTE_GROUPS, parseNoteGroups } from "../projects/noteGroups";
+import {
+  DEFAULT_EXCLUDED_TAGS,
+  DEFAULT_NOTE_GROUPS,
+  parseNoteGroups,
+} from "../projects/noteGroups";
 import {
   DEFAULT_SLUG_SUGGESTION_ORDER,
   slugOrder,
@@ -173,6 +177,8 @@ export interface BrassSettings {
   outlineScenes: boolean;
   /** The Project notes panel's groups, one per line (see noteGroups). */
   projectNoteGroups: string;
+  /** Tags that keep notes out of those groups, like "#Archive, #Exclude". */
+  projectNoteExcludedTags: string;
   sceneTypeMinimumLetters: number;
   sceneTypeMatchCase: boolean;
   characterMatchCase: boolean;
@@ -472,6 +478,7 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   tabIcons: true,
   outlineScenes: true,
   projectNoteGroups: DEFAULT_NOTE_GROUPS,
+  projectNoteExcludedTags: DEFAULT_EXCLUDED_TAGS,
   sceneTypeMinimumLetters: 2,
   sceneTypeMatchCase: false,
   characterMatchCase: true,
@@ -629,6 +636,9 @@ export function migrateSettings(
   }
   if (typeof rest.projectNoteGroups !== "string") {
     settings.projectNoteGroups = DEFAULT_NOTE_GROUPS;
+  }
+  if (typeof rest.projectNoteExcludedTags !== "string") {
+    settings.projectNoteExcludedTags = DEFAULT_EXCLUDED_TAGS;
   }
   if (
     rest.outlineLinkPlacement !== "heading" &&
@@ -913,7 +923,7 @@ export const SETTING_SECTIONS: {
   },
   {
     heading: "Project notes",
-    keys: ["projectNoteGroups"],
+    keys: ["projectNoteGroups", "projectNoteExcludedTags"],
   },
   {
     heading: "Threads",
@@ -2283,13 +2293,23 @@ export class BrassSettingTab extends PluginSettingTab {
       },
       {
         name: "Groups",
-        desc: "The Project notes panel sorts a project's notes into these groups, without moving them. One per line: a name, a colon, then tags, folders or both, with commas between them. For example, Places: #Location, Sets. Folders start from the project's folder; start with / to start from the top of your vault. Brass's character pages count as #Character.",
+        desc: "The Project notes panel sorts a project's notes into these groups, without moving them. One per line: a name, a colon, then tags, folders or both, with commas between them. A note needs only one of them to be in the group. For example, Scenes: #Scene, #Fragments or Places: #Location, Sets. Folders start from the project's folder; start with / to start from the top of your vault. Brass's character pages count as #Character.",
         control: {
           type: "textarea",
           key: "projectNoteGroups",
           rows: 4,
           defaultValue: DEFAULT_SETTINGS.projectNoteGroups,
           validate: (value) => parseNoteGroups(value).problem ?? undefined,
+        },
+      },
+      {
+        name: "Exclude files with tags",
+        desc: "Notes with any of these tags are left out of every group in the Project notes panel, and out of Other notes. Separate tags with commas. The project note, scripts, outlines and boneyards at the top always show. Leave empty to show every note.",
+        control: {
+          type: "text",
+          key: "projectNoteExcludedTags",
+          placeholder: "#Archive, #Exclude",
+          defaultValue: DEFAULT_SETTINGS.projectNoteExcludedTags,
         },
       },
       {
@@ -2747,6 +2767,9 @@ export class BrassSettingTab extends PluginSettingTab {
       if (typeof value !== "string") return;
       if (parseNoteGroups(value).problem !== null) return;
       this.plugin.settings.projectNoteGroups = value;
+    } else if (key === "projectNoteExcludedTags") {
+      if (typeof value !== "string") return;
+      this.plugin.settings.projectNoteExcludedTags = value.trim();
     } else if (key === "threadColor") {
       if (typeof value !== "string") return;
       this.plugin.settings.threadColor = value.trim();
@@ -2833,7 +2856,8 @@ export class BrassSettingTab extends PluginSettingTab {
     if (key === "tabIcons") this.plugin.tabIcons.refresh();
     if (key === "outlineScenes") this.plugin.obsidianOutline.refresh();
     if (key === "pageSize") this.plugin.obsidianOutline.pageSizeChanged();
-    if (key === "projectNoteGroups") this.plugin.refreshProjectNotes();
+    if (key === "projectNoteGroups" || key === "projectNoteExcludedTags")
+      this.plugin.refreshProjectNotes();
     if (key === "phoneButtons" || key === "phoneButtonLabels") {
       this.plugin.phoneToolbarChanged();
     }

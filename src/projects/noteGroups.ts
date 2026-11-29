@@ -23,6 +23,21 @@
 
 export const DEFAULT_NOTE_GROUPS = "Character: #Character\nResearch: #Research";
 
+/** Notes with these tags are left out of the groups (#380). */
+export const DEFAULT_EXCLUDED_TAGS = "#Archive, #Exclude";
+
+/**
+ * The tags in "#Archive, #Exclude", without the "#". Commas, spaces, new
+ * lines and brackets ("[ #Archive ]") all separate them, since a tag can't
+ * have any of those; the "#" can be left out.
+ */
+export function parseTags(text: string): string[] {
+  return text
+    .split(/[\s,[\]]+/u)
+    .map((tag) => tag.replace(/^#+/u, "").replace(/\/+$/u, ""))
+    .filter(Boolean);
+}
+
 export interface NoteGroup {
   name: string;
   /** As written, without the "#"; capitals don't matter. */
@@ -104,11 +119,16 @@ function hasTag(note: ProjectNote, tag: string): boolean {
   });
 }
 
-/** Sort `notes` into their groups. A note can be in several groups. */
+/**
+ * Sort `notes` into their groups. A note can be in several groups. Notes
+ * with an `excluded` tag are in none, nor in the others; the main notes
+ * always show.
+ */
 export function groupNotes<T extends ProjectNote>(
   notes: readonly T[],
   groups: readonly NoteGroup[],
   project: string,
+  excluded: readonly string[] = [],
 ): GroupedNotes<T> {
   const byName = (a: T, b: T): number =>
     a.name.localeCompare(b.name, undefined, { numeric: true }) ||
@@ -120,7 +140,12 @@ export function groupNotes<T extends ProjectNote>(
         ROLE_ORDER.indexOf(a.role ?? "boneyard") -
           ROLE_ORDER.indexOf(b.role ?? "boneyard") || byName(a, b),
     );
-  const rest = notes.filter((note) => note.role === null).sort(byName);
+  const rest = notes
+    .filter(
+      (note) =>
+        note.role === null && !excluded.some((tag) => hasTag(note, tag)),
+    )
+    .sort(byName);
   const grouped = new Set<T>();
   const result = groups.map((group) => {
     const folders = group.folders.map((folder) =>

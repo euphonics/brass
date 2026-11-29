@@ -22,6 +22,7 @@ import { MAX_PROJECT_NOTES, projectNotes } from "../projects/currentProject";
 import {
   groupNotes,
   parseNoteGroups,
+  parseTags,
   type NoteGroup,
   type ProjectNote,
 } from "../projects/noteGroups";
@@ -95,6 +96,7 @@ export class ProjectNotesView extends ItemView {
     }
     this.listed = listed;
     const { groups } = parseNoteGroups(plugin.settings.projectNoteGroups);
+    const excluded = parseTags(plugin.settings.projectNoteExcludedTags);
     const notes =
       folder === null
         ? []
@@ -103,6 +105,7 @@ export class ProjectNotesView extends ItemView {
       folder?.path ?? null,
       set !== null,
       groups,
+      excluded,
       notes.map(({ path, role, tags }) => [path, role, tags]),
     ]);
     // Only redraw when something changed, so the list doesn't flicker.
@@ -112,7 +115,7 @@ export class ProjectNotesView extends ItemView {
       this.contentEl.empty();
       this.rows = [];
       this.renderHeader(folder, set !== null);
-      if (folder !== null) this.renderNotes(folder, notes, groups);
+      if (folder !== null) this.renderNotes(folder, notes, groups, excluded);
       this.contentEl.scrollTop = scroll;
     }
     this.markOpen();
@@ -168,9 +171,10 @@ export class ProjectNotesView extends ItemView {
     folder: TFolder,
     notes: Note[],
     groups: NoteGroup[],
+    excluded: string[],
   ): void {
     const list = this.contentEl.createDiv({ cls: "brass-outline" });
-    const sorted = groupNotes(notes, groups, folder.path);
+    const sorted = groupNotes(notes, groups, folder.path, excluded);
     for (const note of sorted.main) this.renderNote(list, note);
     for (const { group, notes: found } of sorted.groups)
       this.renderGroup(list, group.name, `group:${group.name}`, found, () =>

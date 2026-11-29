@@ -126,12 +126,18 @@ notes, one per line: a name, a colon, then tags, folders or both:
 ```
 Character: #Character
 Research: #Research
+Scenes: #Scene, #Fragments
 Places: #Location, Sets
 Maps: /World/Maps
 ```
 
 Folders start from the project's folder, or from the top of the vault with a `/`
-first. A note can be in several groups.
+first. A note needs only one of a group's tags or folders, and can be in several
+groups.
+
+**Exclude files with tags** (`#Archive, #Exclude` to start) leaves notes with any
+of those tags out of every group, and out of Other notes. The notes at the top
+(project note, scripts, outlines and boneyards) always show.
 
 ### The current project
 

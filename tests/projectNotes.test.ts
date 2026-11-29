@@ -51,8 +51,13 @@ vi.mock("obsidian", () => {
 });
 
 const { TFile, TFolder } = await import("obsidian");
-const { groupNotes, groupFolderPath, parseNoteGroups, DEFAULT_NOTE_GROUPS } =
-  await import("../src/projects/noteGroups");
+const {
+  groupNotes,
+  groupFolderPath,
+  parseNoteGroups,
+  parseTags,
+  DEFAULT_NOTE_GROUPS,
+} = await import("../src/projects/noteGroups");
 const {
   CurrentProject,
   isInFolder,
@@ -79,6 +84,78 @@ describe("project note groups (#371)", () => {
     ).toEqual([
       { name: "Places", tags: ["Location"], folders: ["Sets", "/World/Maps"] },
     ]);
+  });
+
+  it("puts a note with any one of a group's tags in it (#380)", () => {
+    const { groups, problem } = parseNoteGroups(
+      "Character: #Character\nResearch: #Research\nScenes: #Scene, #Fragments",
+    );
+    expect(problem).toBeNull();
+    const note = (name: string, tags: string[]) => ({
+      path: `P/${name}`,
+      name,
+      role: null,
+      tags,
+    });
+    const sorted = groupNotes(
+      [
+        note("Scene only", ["#Scene"]),
+        note("Fragment only", ["#fragments"]),
+        note("Both", ["#Scene", "#Fragments"]),
+        note("Neither", ["#Scenery"]),
+      ],
+      groups,
+      "P",
+    );
+    expect(sorted.groups[2]?.notes.map(({ name }) => name)).toEqual([
+      "Both",
+      "Fragment only",
+      "Scene only",
+    ]);
+    expect(sorted.other.map(({ name }) => name)).toEqual(["Neither"]);
+  });
+
+  it("reads excluded tags however they're separated (#380)", () => {
+    expect(parseTags("#Archive, #Exclude")).toEqual(["Archive", "Exclude"]);
+    expect(parseTags("[ #Archive, #Exclude ]")).toEqual(["Archive", "Exclude"]);
+    expect(parseTags("Archive #Old/Drafts/\n,,#")).toEqual([
+      "Archive",
+      "Old/Drafts",
+    ]);
+    expect(parseTags(" [] ")).toEqual([]);
+  });
+
+  it("leaves excluded notes out of every group, not the main notes (#380)", () => {
+    const note = (
+      name: string,
+      tags: string[],
+      role: "script" | null = null,
+    ) => ({ path: `P/Sets/${name}`, name, role, tags });
+    const notes = [
+      note("Script", ["#Archive"], "script"),
+      note("Amy", ["#Character"]),
+      note("Old Amy", ["#Character", "#archive/2024"]),
+      note("Skipped", ["#Exclude"]),
+      note("Archived", ["#Archived"]),
+    ];
+    const names = (found: { name: string }[]): string[] =>
+      found.map(({ name }) => name);
+    const { groups } = parseNoteGroups("Character: #Character\nSets: Sets");
+    const sorted = groupNotes(
+      notes,
+      groups,
+      "P",
+      parseTags("#Archive, #Exclude"),
+    );
+    expect(names(sorted.main)).toEqual(["Script"]);
+    expect(sorted.groups.map((group) => names(group.notes))).toEqual([
+      ["Amy"],
+      ["Amy", "Archived"],
+    ]);
+    expect(
+      names(groupNotes(notes, [], "P", parseTags("#Archive")).other),
+    ).toEqual(["Amy", "Archived", "Skipped"]);
+    expect(names(groupNotes(notes, [], "P").other)).toHaveLength(4);
   });
 
   it.each(["Places", "Places:", ": #x", "A: #", "A: /", "A: #x\na: #y"])(
