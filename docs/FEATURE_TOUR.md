@@ -41,9 +41,9 @@ parts without the command palette.
 ## Plan and navigate scenes
 
 Click the clapperboard icon or run **Open scenes** with Cmd/Ctrl+P.
-Scene cards show headings, source parts, characters, portable `= Synopsis` notes
-and approximate page positions. Search or filter by part, character, location or
-time; click a heading to return to the original text.
+The panel outlines your headings and sluglines, which open and close, with their
+`= Synopsis` notes and approximate page positions. Click one to go to it. The icon
+at the top shows the search and the filters (part, character, location, time).
 
 ![Scene workspace with source part and portable synopsis](images/scene-workspace.png)
 

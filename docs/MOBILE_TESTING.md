@@ -80,8 +80,8 @@ Tapping Smart Tab does exactly what pressing Tab does on a computer.
 - Create and open a character dossier.
 - Open a multi-part screenplay project and navigate between parts.
 - View project statistics and character checks.
-- Open the Scenes panel and check narrow cards, filters, scene
-  editing and cross-part move/restore on disposable notes.
+- Open the Scenes panel and check narrow rows, the **…** menus, filters,
+  scene editing and cross-part move/restore on disposable notes.
 - In a build containing the continuity inspector, check scrolling/wrapped
   evidence, source navigation, Refresh and stale-report warnings.
 - Preview a standalone screenplay and a multi-part project in both portrait

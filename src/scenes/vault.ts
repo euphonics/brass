@@ -109,7 +109,7 @@ export async function loadSceneWorkspace(
 export async function jumpToScene(
   plugin: BrassPlugin,
   file: SceneFile,
-  scene: Scene,
+  scene: Pick<Scene, "line" | "heading">,
 ): Promise<void> {
   if ((await sourceFor(plugin, file.path)) !== file.source)
     throw new Error("This scene list is stale. Refresh before jumping.");

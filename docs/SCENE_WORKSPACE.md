@@ -4,21 +4,44 @@ Open a screenplay or its project note, then click the clapperboard icon in the
 ribbon, or use Cmd/Ctrl+P and search **Open scenes**. The panel opens in the
 right sidebar.
 
-Each card shows its source heading and part, synopsis, characters and approximate
-page position. Click its heading to open the original note. Search headings and
-synopses, or filter by part, character, location and time. Page positions are
-estimates, not exact pagination. Project order comes from `parts`; the plugin
-does not scan your vault or create new chapter files.
+The panel is an outline of your headings (`# Act 1`, `## Sequence`) and
+sluglines. A heading holds the headings below its level and its scenes; a
+slugline is always one level under the heading it follows. Each row shows its
+title, the approximate page it starts on, and its synopsis:
+
+```
+Act 1  ~p. 1
+Act 1 synopsis
+  The First Sequence  ~p. 1.1
+  First sequence synopsis
+    INT. HOUSE - DAY  ~p. 1.1
+    Scene synopsis
+    Subheading in first sequence  ~p. 2.7
+      EXT. FIELD - DAY  ~p. 2.7
+```
+
+- Click a row to go to its line. Click the arrow beside a heading to open or
+  close it. From the keyboard, use Enter, and the left and right arrow keys.
+- The **…** button on a row, or a right-click, opens its options.
+- The icons at the top collapse or expand everything, and show or hide the
+  search, the filters (part, character, location, time) and the buttons below.
+  That second icon changes color while a search or filter is on. A search or
+  filter keeps the headings above what it finds.
+- The row the cursor is in is highlighted, or the closed heading it's inside.
+
+Page positions are estimates, not exact pagination. A script in several files
+has a row for each file; their order comes from `parts`. The plugin does not
+scan your vault or create new chapter files.
 
 ## Create and describe
 
-**New scene** lets you choose a part, destination and before/after position, or
+**New scene** (behind the icon at the top) lets you choose a part, destination and before/after position, or
 the end of the part. Suggestions reuse preferred scene types/times and existing
 locations; the full heading remains editable. Saving inserts only your heading
 and optional synopsis, then places the cursor below them for writing.
 
-**Synopsis** edits contiguous Fountain synopsis lines immediately beneath the
-heading:
+**Edit synopsis** or **Add synopsis** (in a row's **…** menu) edits the Fountain
+synopsis lines under a slugline or heading. Blank lines may come before them:
 
 ```fountain
 INT. STATION - DAY
@@ -31,8 +54,8 @@ Synopses stay in Fountain source/export but are omitted from statistics and prev
 
 ## Rearrange safely
 
-**Up/Down** moves a complete scene within its part. Clear filters first; otherwise
-use **Move…** with an explicit destination. Destination choices include scene
+**Move up** and **Move down**, in a scene's **…** menu, move a complete scene within
+its part. Clear filters first; otherwise use **Move to…** with an explicit destination. Destination choices include scene
 numbers to distinguish repeated headings. A scene includes all text up to the
 next heading or end of file; frontmatter, title metadata and pre-scene text stay
 in place. Single-file changes use an editor transaction and normal undo.
@@ -44,7 +67,7 @@ attempts rollback only where content still matches this operation; outside edits
 are never overwritten. Cross-file writes are not atomic and are not a single
 editor-undo action.
 
-**Restore last move** previews the affected pre-move files and asks for
+**Restore last move** (behind the icon at the top) previews the affected pre-move files and asks for
 confirmation. It stops if either file has later edits, is missing or was renamed.
 For a conflict, manually reconcile using the retained recovery copy; do not
 discard later writing to force a restore. Each confirmed cross-file move replaces
@@ -61,17 +84,19 @@ Refresh a stale workspace before retrying.
 Use only the isolated **Brass Test Vault**. Reload the plugin after installing
 a new build. Open `Scene Workspace Demo/Project`, then open the Scenes panel.
 
-1. Confirm four scenes in part order. Click each heading; check its original
+1. Confirm four scenes in part order, under a row for each part. Click each
+   slugline; check its original
    source, including the repeated station heading and Japanese heading.
-2. Search `train`, then try each filter and Clear filters. Narrow the sidebar;
+2. Open the search and filters with the icon at the top. Search `train`, then
+   try each filter and Clear filters. Narrow the sidebar;
    confirm headings, buttons and controls remain readable and keyboard-accessible.
 3. Edit a synopsis. Check `= ...` source lines; confirm synopsis text is absent
    from preview and statistics.
 4. Create a scene before an existing scene and at the end of the other part.
    Immediately type action: it should not replace the heading. Undo in the editor.
-5. Move a scene Up/Down, then undo. Check complete dialogue and comments travel
+5. Move a scene with Move up and Move down, then undo. Check complete dialogue and comments travel
    with it; metadata and `FADE IN:` stay in place.
-6. Save both parts. Use Move… to place a scene in the other part, then Restore
+6. Save both parts. Use Move to… to place a scene in the other part, then Restore
    last move. Check both original contents are restored.
 7. Move again, edit either affected file, and attempt restore: it must stop and
    preserve your edit. The recovery preview must remain available for reconciliation.

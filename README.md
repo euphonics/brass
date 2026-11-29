@@ -120,8 +120,9 @@ and examples of the Fountain format.
 
 **Organizing a script**
 
-- A **Scenes** panel in the sidebar to see every scene, jump to it, add a
-  synopsis, and move scenes around. Click the clapperboard icon or run
+- A **Scenes** panel in the sidebar: an outline of your headings and scenes,
+  with synopses and page numbers. Jump to a scene, add a synopsis, and move
+  scenes around. Click the clapperboard icon or run
   **Open scenes**.
 - **Longer scripts** can be split across several files and treated as one
   screenplay (see [Screenplay projects](#screenplay-projects)).

@@ -14,6 +14,7 @@ project follows
 
 ### Changed
 
+- **The Scenes panel is now an outline.** Headings, with their scenes and subheadings inside them, open and close like Obsidian's outline. Each heading and slugline shows its approximate page and its synopsis, and a **…** button for its options: edit the synopsis, move the scene, or expand or collapse everything inside a heading. Right-click works too. Search, filters, **New scene** and the other buttons are behind one icon at the top, which changes color while a search or filter is on. Headings can have synopses, and the cursor's row is highlighted (#369).
 - **Set line to action takes two presses on capitals.** The first press moves a line like `// MERGE` or `BLAKE` to the action margin without changing the text; the second adds the `!` that forces action.
 - **Threads reach the whole project folder.** Typing `[&` lists threads from every note in the project folder and its subfolders, not only the note, its parts and linked notes. The Threads panel and Alt+click reach the same notes.
 - **On phones, Enter at the start of a line adds a line above.** With the cursor at the start of a slugline, character or any element after a blank line (the first element under the frontmatter included), Enter moves it down and leaves an empty line above to type in, as in Fade In. Before, Enter did nothing there, so nothing could go above the first element. Setting: **On phones, Enter at the start of a line adds a line above** (Typing helpers, on by default).
@@ -21,6 +22,8 @@ project follows
 
 ### Fixed
 
+- **Synopses after a blank line.** The Scenes panel now shows a synopsis with a blank line between it and its slugline, and editing it changes that line; before, it added a second synopsis (#369).
+- **Page numbers in the Scenes panel count all the text,** including what comes before the first slugline or between a heading and its first slugline. Rounding no longer adds up over many short scenes (#369).
 - **No fold arrow on script lines.** A dialogue or action line followed by indented lines (say ` - [ ] task`) no longer shows Obsidian's fold arrow, as if it were a heading. Headings and list items keep theirs (#368).
 - **Shift+Enter splits a name from its dialogue.** `BLAKE|So what do you think?` then Shift+Enter gives BLAKE over `So what do you think?` as dialogue; before, the dialogue became a second name in capitals.
 - **Delete no longer glues list lines together.** Delete at the end of a task or bullet line with a blank line below removes only the blank line; before, the next item joined onto the same line.

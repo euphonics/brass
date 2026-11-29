@@ -19,16 +19,18 @@ import { ItemView } from "obsidian";
 import type { IconName, WorkspaceLeaf } from "obsidian";
 import type BrassPlugin from "../main";
 import { BRASS_ICON } from "./brassIcon";
-import { renderSceneWorkspace } from "./sceneWorkspace";
-import { EMPTY_SCENE_FILTERS } from "../scenes/model";
+import { newScenePanelState, renderSceneWorkspace } from "./sceneWorkspace";
 
 /** Kept from the old palette so sidebars saved with it still open. */
 export const SCENES_VIEW_TYPE = "brass-palette";
 
-/** The sidebar scene list: jump to, filter, add, edit and move scenes. */
+/**
+ * The sidebar outline (#369): headings, scenes, synopses and pages. Jump to,
+ * find, add, describe and move scenes.
+ */
 export class ScenesView extends ItemView {
   private renderGeneration = 0;
-  private sceneFilters = { ...EMPTY_SCENE_FILTERS };
+  private readonly panelState = newScenePanelState();
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -50,7 +52,7 @@ export class ScenesView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
-    this.contentEl.addClass("brass-palette");
+    this.contentEl.addClass("brass-scenes");
     this.refresh();
   }
 
@@ -63,7 +65,7 @@ export class ScenesView extends ItemView {
     void renderSceneWorkspace(
       this.plugin,
       this.contentEl,
-      this.sceneFilters,
+      this.panelState,
       () => generation === this.renderGeneration,
       () => this.refresh(),
     );

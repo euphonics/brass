@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { isSceneHeading } from "../screenplay/lines";
+import { isMarkdownHeading, isSceneHeading } from "../screenplay/lines";
+import { linesPerPage, estimateScreenplayPages } from "../screenplay/estimator";
 import { parseFountain } from "../screenplay/parser";
 import { parseSceneHeadingParts } from "../screenplay/indexer";
 import { calculateStatistics } from "../screenplay/statistics";
@@ -34,10 +35,23 @@ export interface Scene {
   time: string;
   page: number;
 }
+/** A heading ("# Act 1") and the text up to the next heading or slugline. */
+export interface Section {
+  path: string;
+  start: number;
+  end: number;
+  line: number;
+  heading: string;
+  level: number;
+  text: string;
+  synopsis: string;
+  page: number;
+}
 export interface SceneFile {
   path: string;
   source: string;
   scenes: Scene[];
+  sections: Section[];
   issue: string | null;
   pages: number;
 }
@@ -89,6 +103,37 @@ export function scanMarkers(
   return { comment, note };
 }
 
+/**
+ * The synopsis lines under a block's first line, as line numbers in the
+ * block (`to` is past the last one). Blank lines may come before or between
+ * them; any other line ends the search. Null when there are none.
+ */
+function synopsisLines(
+  lines: readonly string[],
+): { from: number; to: number } | null {
+  let from = -1;
+  let to = -1;
+  for (let at = 1; at < lines.length; at += 1) {
+    const line = lines[at] ?? "";
+    if (/^\s*=(?!=)/u.test(line)) {
+      if (from < 0) from = at;
+      to = at + 1;
+    } else if (line.trim() !== "") break;
+  }
+  return from < 0 ? null : { from, to };
+}
+
+function synopsisOf(text: string): string {
+  const lines = text.split("\n");
+  const found = synopsisLines(lines);
+  if (found === null) return "";
+  return lines
+    .slice(found.from, found.to)
+    .filter((line) => line.trim() !== "")
+    .map((line) => line.trim().slice(1).trim())
+    .join("\n");
+}
+
 export function sceneFile(
   path: string,
   source: string,
@@ -107,6 +152,7 @@ export function sceneFile(
         path,
         source,
         scenes: [],
+        sections: [],
         pages: 0,
         issue: "Unclosed frontmatter: scene changes are disabled.",
       };
@@ -120,7 +166,7 @@ export function sceneFile(
   const starts: { start: number; line: number; heading: string }[] = [];
   // Section lines ("# Act One", Markdown headings): a scene ends before the
   // next one, so moving or editing a scene never carries a section along.
-  const sections: number[] = [];
+  const sections: { start: number; line: number; heading: string }[] = [];
   let offset = 0;
   let comment = false;
   let note = false;
@@ -137,7 +183,8 @@ export function sceneFile(
       if (outside && /^(?:```|~~~)/u.test(text)) fence = !fence;
       else if (outside && !fence && isSceneHeading(text))
         starts.push({ start: offset, line: index, heading: text });
-      else if (outside && !fence && /^#/u.test(text)) sections.push(offset);
+      else if (outside && !fence && /^#/u.test(text))
+        sections.push({ start: offset, line: index, heading: text });
       if (!fence) ({ comment, note } = scanMarkers(text, comment, note));
     }
     offset += line.length + (index < raw.length - 1 ? 1 : 0);
@@ -146,47 +193,62 @@ export function sceneFile(
   if (comment || note)
     issue =
       "A boneyard (/*) or note ([[) is never closed; moving and adding scenes is off until it is.";
-  let page = pageOffset + 1;
-  const scenes = starts.map((item, index): Scene => {
-    const next = starts[index + 1]?.start ?? source.length;
-    const section = sections.find((at) => at > item.start);
-    const end = section !== undefined && section < next ? section : next;
+  // Every part of the text counts toward the pages, also what comes before
+  // the first slugline or between a heading and its first slugline. Each
+  // part is read once, and rounded only when shown.
+  const perPage = linesPerPage(pageSize);
+  // The line break that ends a part isn't a blank line of its own.
+  const parse = (text: string) => parseFountain(text.replace(/\r?\n$/u, ""));
+  const pagesIn = (document: ReturnType<typeof parseFountain>): number =>
+    estimateScreenplayPages(document, pageSize).formattedLines / perPage;
+  const blocks = [
+    ...starts.map((item) => ({ ...item, scene: true })),
+    ...sections.map((item) => ({ ...item, scene: false })),
+  ].sort((a, b) => a.start - b.start);
+  const opening = source.slice(0, blocks[0]?.start ?? 0);
+  let page = pageOffset + 1 + (opening ? pagesIn(parse(opening)) : 0);
+  const scenes: Scene[] = [];
+  const headings: Section[] = [];
+  for (const [index, { scene, ...item }] of blocks.entries()) {
+    const end = blocks[index + 1]?.start ?? source.length;
     const text = source.slice(item.start, end);
-    const lines = text.split("\n");
-    const synopsis: string[] = [];
-    for (const line of lines.slice(1)) {
-      if (/^\s*=(?!=)/u.test(line)) synopsis.push(line.trim().slice(1).trim());
-      else break;
-    }
-    const document = parseFountain(text);
-    const parts = parseSceneHeadingParts(item.heading);
-    const result: Scene = {
+    const document = parse(text);
+    const block = {
       ...item,
       path,
       end,
       text,
-      synopsis: synopsis.join("\n"),
-      characters: [
-        ...new Set(
-          document.elements
-            .filter((element) => element.type === "character")
-            .map((element) => element.text),
-        ),
-      ],
-      location: parts?.location ?? "",
-      time: parts?.timeOfDay ?? "",
+      synopsis: synopsisOf(text),
       page,
     };
-    page += calculateStatistics(document, {
-      pageSize,
-      minutesPerPage: 1,
-    }).estimatedPages;
-    return result;
-  });
+    if (scene) {
+      const parts = parseSceneHeadingParts(item.heading);
+      scenes.push({
+        ...block,
+        characters: [
+          ...new Set(
+            document.elements
+              .filter((element) => element.type === "character")
+              .map((element) => element.text),
+          ),
+        ],
+        location: parts?.location ?? "",
+        time: parts?.timeOfDay ?? "",
+      });
+    } else if (isMarkdownHeading(item.heading)) {
+      // Other "#" lines (a "#tag") end a scene but aren't headings.
+      headings.push({
+        ...block,
+        level: /^#+/u.exec(item.heading)?.[0].length ?? 1,
+      });
+    }
+    page += pagesIn(document);
+  }
   return {
     path,
     source,
     scenes,
+    sections: headings,
     issue,
     pages: calculateStatistics(parseFountain(source), {
       pageSize,
@@ -249,21 +311,32 @@ export function filterScenes(
   );
 }
 
+/** Whether any search or filter is on. */
+export function isFiltered(filters: SceneFilters): boolean {
+  return Boolean(
+    filters.query.trim() ||
+    filters.part ||
+    filters.character ||
+    filters.location ||
+    filters.time,
+  );
+}
+
 /**
- * Throw unless `scene` is still exactly where `file` says. `ignoreIssue`
- * skips the file's issue (an unclosed boneyard or note), for edits that
- * only touch the lines right under a heading Brass found.
+ * Throw unless `scene` (or a heading) is still exactly where `file` says.
+ * `ignoreIssue` skips the file's issue (an unclosed boneyard or note), for
+ * edits that only touch the lines right under a heading Brass found.
  */
 export function assertScene(
   file: SceneFile,
-  scene: Scene,
+  scene: Scene | Section,
   ignoreIssue = false,
 ): void {
   if (file.issue && !ignoreIssue) throw new Error(file.issue);
   if (
     file.path !== scene.path ||
     file.source.slice(scene.start, scene.end) !== scene.text ||
-    !file.scenes.some(
+    ![...file.scenes, ...file.sections].some(
       (current) =>
         current.start === scene.start &&
         current.end === scene.end &&
@@ -381,7 +454,7 @@ export function createScene(
 
 export function editSynopsis(
   file: SceneFile,
-  scene: Scene,
+  scene: Scene | Section,
   synopsis: string,
 ): SceneChange {
   // A synopsis goes right under the heading, and a heading Brass found is
@@ -394,9 +467,6 @@ export function editSynopsis(
     );
   const eol = scene.text.includes("\r\n") ? "\r\n" : "\n";
   const lines = scene.text.split("\n");
-  let end = 1;
-  // Only replace contiguous synopsis lines immediately beneath the heading.
-  while (/^\s*=(?!=)/u.test(lines[end] ?? "")) end++;
   const replacement = synopsis.trim()
     ? synopsis
         .trim()
@@ -404,16 +474,25 @@ export function editSynopsis(
         .map((line) => `= ${line}${eol}`)
         .join("")
     : "";
-  const headingEnd = scene.text.indexOf("\n");
-  const bodyOffset = lines
-    .slice(0, end)
-    .reduce((sum, line) => sum + line.length + 1, 0);
-  const text =
-    headingEnd < 0
-      ? scene.text + eol + replacement
-      : scene.text.slice(0, headingEnd + 1) +
-        replacement +
-        scene.text.slice(Math.min(bodyOffset, scene.text.length));
+  // Replace the synopsis where it is, or add one right under the heading.
+  const { from, to } = synopsisLines(lines) ?? { from: 1, to: 1 };
+  // Removing one between two blank lines leaves one blank line.
+  const isBlank = (at: number): boolean =>
+    at < lines.length - 1 && (lines[at] ?? "").trim() === "";
+  const after =
+    replacement === "" && to > from && isBlank(from - 1) && isBlank(to)
+      ? to + 1
+      : to;
+  const offsetOf = (line: number): number =>
+    Math.min(
+      lines.slice(0, line).reduce((sum, item) => sum + item.length + 1, 0),
+      scene.text.length,
+    );
+  const text = scene.text.includes("\n")
+    ? scene.text.slice(0, offsetOf(from)) +
+      replacement +
+      scene.text.slice(offsetOf(after))
+    : scene.text + eol + replacement;
   return {
     path: file.path,
     before: file.source,

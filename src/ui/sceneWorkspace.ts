@@ -15,16 +15,17 @@
  * limitations under the License.
  */
 
-import { MarkdownView, Modal, Notice, Setting } from "obsidian";
+import { MarkdownView, Menu, Modal, Notice, Setting, setIcon } from "obsidian";
 import type BrassPlugin from "../main";
 import {
   sceneFile,
-  filterScenes,
+  isFiltered,
   EMPTY_SCENE_FILTERS,
   createScene,
   editSynopsis,
   moveScene,
   type Scene,
+  type Section,
   type SceneFile,
   type SceneFilters,
 } from "../scenes/model";
@@ -36,6 +37,12 @@ import {
   restoreLastSceneMove,
   type SceneWorkspace,
 } from "../scenes/vault";
+import {
+  buildOutline,
+  flattenOutline,
+  pageLabel,
+  type OutlineNode,
+} from "../scenes/outline";
 import type { SceneRecovery } from "../scenes/transactions";
 import { parseSceneHeadingParts } from "../screenplay/indexer";
 
@@ -80,61 +87,123 @@ function action(
   return button;
 }
 
-/** Whether the cursor (workspace.activePath/activeLine) is in `scene`. */
-function isActiveScene(
+/** What the panel remembers while it's open. */
+export interface ScenePanelState {
+  filters: SceneFilters;
+  /** Whether the search, filters and buttons are shown. */
+  toolsOpen: boolean;
+  /** The keys of the closed rows (see OutlineNode). */
+  collapsed: Set<string>;
+}
+
+export function newScenePanelState(): ScenePanelState {
+  return {
+    filters: { ...EMPTY_SCENE_FILTERS },
+    toolsOpen: false,
+    collapsed: new Set(),
+  };
+}
+
+/** The heading or scene `node` stands for, in `workspace`. */
+function blockOf(
   workspace: SceneWorkspace,
-  file: SceneFile,
-  scene: Scene,
-): boolean {
-  if (scene.path !== workspace.activePath) return false;
-  if (workspace.activeLine < scene.line) return false;
-  const next = file.scenes.find((item) => item.start > scene.start);
-  return next === undefined || workspace.activeLine < next.line;
+  node: OutlineNode,
+): Scene | Section | undefined {
+  const file = workspace.files[node.file];
+  return node.kind === "scene"
+    ? file?.scenes[node.index]
+    : node.kind === "heading"
+      ? file?.sections[node.index]
+      : undefined;
 }
 
 /**
- * Everything the list shows, apart from which scene the cursor is in. When
+ * Everything the panel shows, apart from which row the cursor is in. When
  * it hasn't changed, the panel keeps its elements and only moves the
- * highlight, instead of rebuilding on every keystroke.
+ * highlight, instead of rebuilding on every keystroke. Line numbers aren't
+ * shown: rows look theirs up in the latest data when used.
  */
-function sceneListKey(
-  workspace: SceneWorkspace,
-  filters: SceneFilters,
-): string {
+function outlineKey(workspace: SceneWorkspace, nodes: OutlineNode[]): string {
   return JSON.stringify({
     issues: workspace.issues,
     activePath: workspace.activePath,
-    filters,
-    files: workspace.files.map((file) => ({
-      path: file.path,
-      issue: file.issue,
-      scenes: file.scenes.map((scene) => [
-        scene.heading,
-        scene.line,
-        scene.page.toFixed(1),
-        scene.synopsis,
+    files: workspace.files.map((file) => [
+      file.path,
+      file.issue,
+      file.scenes.map((scene) => [
         scene.characters,
-        // Searching also looks at the scene text.
-        filters.query ? scene.text : "",
+        scene.location,
+        scene.time,
       ]),
-    })),
+    ]),
+    rows: flattenOutline(nodes).map((node) => [
+      node.kind,
+      node.key,
+      node.index,
+      node.synopsis,
+      node.page === null ? "" : pageLabel(node.page),
+    ]),
   });
 }
 
-interface RenderedSceneList {
+interface RenderedOutline {
   key: string;
-  /** The latest data; buttons read it when clicked, so it is never stale. */
+  /** The latest data; rows read it when used, so it is never stale. */
   current: { workspace: SceneWorkspace };
-  /** Move the highlight to the scene the cursor is in. */
+  /** Move the highlight to the row the cursor is in. */
   markActive: () => void;
 }
 
-const renderedLists = new WeakMap<HTMLElement, RenderedSceneList>();
+const renderedOutlines = new WeakMap<HTMLElement, RenderedOutline>();
+
+function iconButton(
+  container: HTMLElement,
+  icon: string,
+  label: string,
+  run: (event: MouseEvent) => void,
+): HTMLButtonElement {
+  const button = container.createEl("button", { cls: "clickable-icon" });
+  setIcon(button, icon);
+  button.setAttribute("aria-label", label);
+  button.addEventListener("click", run);
+  return button;
+}
+
+/** The title row, and the search, filters and buttons its icon opens. */
+function panelHeader(
+  container: HTMLElement,
+  state: ScenePanelState,
+): { icons: HTMLElement; tools: HTMLElement; markFiltered: () => void } {
+  const header = container.createDiv({ cls: "brass-threads-header" });
+  header.createDiv({ cls: "brass-threads-title", text: "Scenes" });
+  const icons = header.createDiv({ cls: "brass-threads-buttons" });
+  const tools = container.createDiv({ cls: "brass-outline-tools" });
+  const toggle = iconButton(
+    icons,
+    "sliders-horizontal",
+    "Search, filters and more",
+    () => {
+      state.toolsOpen = !state.toolsOpen;
+      show();
+    },
+  );
+  const show = (): void => {
+    tools.toggleClass("is-hidden", !state.toolsOpen);
+    toggle.setAttribute("aria-expanded", String(state.toolsOpen));
+  };
+  // With the filters put away, the icon still says some are on.
+  const markFiltered = (): void => {
+    toggle.toggleClass("is-active", isFiltered(state.filters));
+  };
+  show();
+  markFiltered();
+  return { icons, tools, markFiltered };
+}
 
 export async function renderSceneWorkspace(
   plugin: BrassPlugin,
   container: HTMLElement,
-  filters: SceneFilters,
+  state: ScenePanelState,
   isCurrent: () => boolean,
   refresh: () => void,
 ): Promise<void> {
@@ -143,10 +212,10 @@ export async function renderSceneWorkspace(
     loaded = await loadSceneWorkspace(plugin);
   } catch (error) {
     if (!isCurrent()) return;
-    renderedLists.delete(container);
+    renderedOutlines.delete(container);
     container.empty();
-    container.createEl("h2", { text: "Scenes" });
-    const bar = container.createDiv({ cls: "brass-scene-actions" });
+    const { tools } = panelHeader(container, state);
+    const bar = tools.createDiv({ cls: "brass-scene-actions" });
     action(bar, "Refresh", refresh);
     action(bar, "Inspect continuity", () => plugin.openContinuityInspector());
     container.createEl("p", {
@@ -155,8 +224,26 @@ export async function renderSceneWorkspace(
     return;
   }
   if (!isCurrent()) return;
-  const key = sceneListKey(loaded, filters);
-  const rendered = renderedLists.get(container);
+  const rendered = renderedOutlines.get(container);
+  // The cursor only moved: the files are the same objects as last time
+  // (see cachedSceneFile), so there's nothing to compare.
+  const shown = rendered?.current.workspace;
+  if (
+    rendered !== undefined &&
+    shown !== undefined &&
+    shown.activePath === loaded.activePath &&
+    shown.issues.join("\n") === loaded.issues.join("\n") &&
+    shown.files.length === loaded.files.length &&
+    shown.files.every((file, at) => file === loaded.files[at])
+  ) {
+    rendered.current.workspace = loaded;
+    rendered.markActive();
+    return;
+  }
+  const key = outlineKey(
+    loaded,
+    buildOutline(loaded.files, EMPTY_SCENE_FILTERS),
+  );
   if (rendered !== undefined && rendered.key === key) {
     rendered.current.workspace = loaded;
     rendered.markActive();
@@ -164,256 +251,403 @@ export async function renderSceneWorkspace(
   }
 
   const current = { workspace: loaded };
-  const workspace = loaded;
+  const { filters, collapsed } = state;
+  const all = loaded.files.flatMap((file) => file.scenes);
+  const writeIssue = loaded.issues[0] ?? null;
+  const scroll = container.scrollTop;
   container.empty();
-  container.createEl("h2", { text: "Scenes" });
-  const bar = container.createDiv({ cls: "brass-scene-actions" });
+  const { icons, tools, markFiltered } = panelHeader(container, state);
+
+  const bar = tools.createDiv({ cls: "brass-scene-actions" });
+  action(
+    bar,
+    "New scene",
+    () =>
+      new SceneEditModal(
+        plugin,
+        current.workspace,
+        null,
+        "create",
+        refresh,
+      ).open(),
+    writeIssue ??
+      (loaded.files.some((file) => !file.issue)
+        ? false
+        : (loaded.files[0]?.issue ?? true)),
+  );
   action(bar, "Refresh", refresh);
   action(bar, "Inspect continuity", () => plugin.openContinuityInspector());
-  {
-    const all = workspace.files.flatMap((file) => file.scenes);
-    const issues = [
-      ...workspace.issues,
-      ...workspace.files.flatMap((file) =>
-        file.issue ? [`${file.path}: ${file.issue}`] : [],
+  action(
+    bar,
+    "Restore last move",
+    () =>
+      void report(
+        async () => {
+          const record = await readSceneRecovery(plugin);
+          if (!record) {
+            new Notice("No scene move recovery copy is available.");
+            return;
+          }
+          new RecoveryModal(plugin, record, refresh).open();
+        },
+        () => {},
       ),
-    ];
-    if (issues.length)
-      container.createEl("p", {
-        cls: "brass-scene-warning",
-        text: issues.join("\n"),
+  );
+
+  const controls = tools.createDiv({ cls: "brass-scene-filters" });
+  const search = controls.createEl("input", {
+    type: "search",
+    placeholder: "Find scenes, headings or synopses",
+  });
+  search.value = filters.query;
+  search.setAttribute("aria-label", "Find scenes, headings or synopses");
+  search.addEventListener("input", () => {
+    filters.query = search.value;
+    renderList();
+  });
+  const selects: {
+    key: "part" | "character" | "location" | "time";
+    label: string;
+    values: string[];
+  }[] = [
+    {
+      key: "part",
+      label: "All parts",
+      values: loaded.files.map((file) => file.path),
+    },
+    {
+      key: "character",
+      label: "All characters",
+      values: all.flatMap((scene) => scene.characters),
+    },
+    {
+      key: "location",
+      label: "All locations",
+      values: all.map((scene) => scene.location),
+    },
+    {
+      key: "time",
+      label: "All times",
+      values: all.map((scene) => scene.time),
+    },
+  ];
+  const menus: HTMLSelectElement[] = [];
+  for (const { key: name, label, values } of selects) {
+    const select = controls.createEl("select", { cls: "dropdown" });
+    select.setAttribute("aria-label", label);
+    select.createEl("option", { value: "", text: label });
+    for (const value of [...new Set(values)].filter(Boolean))
+      select.createEl("option", { value, text: value });
+    if (!values.includes(filters[name])) filters[name] = "";
+    select.value = filters[name];
+    select.addEventListener("change", () => {
+      filters[name] = select.value;
+      renderList();
+    });
+    menus.push(select);
+  }
+  const clearFilters = (): void => {
+    Object.assign(filters, EMPTY_SCENE_FILTERS);
+    search.value = "";
+    for (const select of menus) select.value = "";
+    renderList();
+  };
+  action(controls, "Clear filters", clearFilters);
+
+  const issues = [
+    ...loaded.issues,
+    ...loaded.files.flatMap((file) =>
+      file.issue ? [`${file.path}: ${file.issue}`] : [],
+    ),
+  ];
+  if (issues.length)
+    container.createEl("p", {
+      cls: "brass-scene-warning",
+      text: issues.join("\n"),
+    });
+
+  const list = container.createDiv({ cls: "brass-outline" });
+  // Every row on screen, top to bottom, with its parent row.
+  const rows: {
+    node: OutlineNode;
+    row: HTMLElement;
+    item: HTMLElement;
+    parent: number;
+  }[] = [];
+
+  /** Highlight the cursor's row, or the closed heading it's inside. */
+  const markActive = (): void => {
+    const { workspace } = current;
+    let found = -1;
+    for (const [at, { node }] of rows.entries()) {
+      if (workspace.files[node.file]?.path !== workspace.activePath) continue;
+      const block = blockOf(workspace, node);
+      if (!block || block.line > workspace.activeLine) continue;
+      found = at;
+      // With filters on, the cursor may be in a scene that isn't listed.
+      if (
+        node.kind === "scene" &&
+        isFiltered(filters) &&
+        workspace.activeLine >=
+          block.line + block.text.replace(/\n$/u, "").split("\n").length
+      )
+        found = -1;
+    }
+    for (let at = found; at >= 0; at = rows[at]?.parent ?? -1)
+      if (rows[at]?.item.hasClass("is-collapsed")) found = at;
+    for (const [at, { row }] of rows.entries()) {
+      row.toggleClass("is-active", at === found);
+      if (at === found) row.setAttribute("aria-current", "true");
+      else row.removeAttribute("aria-current");
+    }
+  };
+
+  const openMenu = (
+    node: OutlineNode,
+    event: MouseEvent,
+    button?: HTMLElement,
+  ): void => {
+    const menu = new Menu();
+    // The system's own menu can't dim an item and still explain why.
+    menu.setUseNativeMenu(false);
+    const file = current.workspace.files[node.file];
+    const block = blockOf(current.workspace, node);
+    /** `off` is why the item can't be used; picking it says so (#328). */
+    const add = (
+      title: string,
+      icon: string,
+      run: () => void,
+      off: string | false = false,
+    ): void => {
+      menu.addItem((item) => {
+        item.setTitle(title).setIcon(icon);
+        item.onClick(off === false ? run : () => void new Notice(off));
+        if (off !== false)
+          (item as unknown as { dom?: HTMLElement }).dom?.addClass(
+            "brass-menu-off",
+          );
       });
-    const writeIssue = workspace.issues[0] ?? null;
-    action(
-      bar,
-      "New scene",
-      () =>
+    };
+    if (file && block) {
+      const edit = (mode: "synopsis" | "move"): void => {
+        const live = blockOf(current.workspace, node);
+        if (!live) return;
         new SceneEditModal(
           plugin,
           current.workspace,
-          null,
-          "create",
+          live,
+          mode,
           refresh,
-        ).open(),
-      writeIssue ??
-        (workspace.files.some((file) => !file.issue)
-          ? false
-          : (workspace.files[0]?.issue ?? true)),
-    );
-    action(
-      bar,
-      "Restore last move",
-      () =>
-        void report(
-          async () => {
-            const record = await readSceneRecovery(plugin);
-            if (!record) {
-              new Notice("No scene move recovery copy is available.");
-              return;
-            }
-            new RecoveryModal(plugin, record, refresh).open();
-          },
-          () => {},
-        ),
-    );
-    const controls = container.createDiv({ cls: "brass-scene-filters" });
-    const search = controls.createEl("input", {
-      type: "search",
-      placeholder: "Find scenes or synopses",
-    });
-    search.value = filters.query;
-    search.setAttribute("aria-label", "Find scenes or synopses");
-    const selects: {
-      key: "part" | "character" | "location" | "time";
-      label: string;
-      values: string[];
-    }[] = [
-      {
-        key: "part",
-        label: "All parts",
-        values: workspace.files.map((file) => file.path),
-      },
-      {
-        key: "character",
-        label: "All characters",
-        values: all.flatMap((scene) => scene.characters),
-      },
-      {
-        key: "location",
-        label: "All locations",
-        values: all.map((scene) => scene.location),
-      },
-      {
-        key: "time",
-        label: "All times",
-        values: all.map((scene) => scene.time),
-      },
-    ];
-    const list = container.createDiv({ cls: "brass-scene-list" });
-    const cards: {
-      card: HTMLElement;
-      heading: HTMLElement;
-      live: () => { file: SceneFile; scene: Scene };
-    }[] = [];
-    const markActive = (): void => {
-      for (const { card, heading, live } of cards) {
-        const { file, scene } = live();
-        const active = isActiveScene(current.workspace, file, scene);
-        card.toggleClass("is-active", active);
-        if (active) heading.setAttribute("aria-current", "true");
-        else heading.removeAttribute("aria-current");
-      }
-    };
-    const renderList = (): void => {
-      list.empty();
-      const visible = filterScenes(all, filters);
-      if (!visible.length)
-        list.createEl("p", {
-          text: all.length
-            ? "No scenes match these filters."
-            : "No scenes yet. Choose New scene to begin.",
-        });
-      list.createEl("p", {
-        cls: "brass-palette-muted",
-        text: `${visible.length} of ${all.length} scenes · page positions are approximate`,
-      });
-      cards.length = 0;
-      for (const scene of visible) {
-        const fileIndex = workspace.files.findIndex(
-          (item) => item.path === scene.path,
-        );
-        const file = workspace.files[fileIndex];
-        if (!file) continue;
-        const local = file.scenes.indexOf(scene);
-        // The same file and scene in the latest data (see sceneListKey).
-        const live = (): { file: SceneFile; scene: Scene } => {
-          const liveFile = current.workspace.files[fileIndex] ?? file;
-          return { file: liveFile, scene: liveFile.scenes[local] ?? scene };
-        };
-        const card = list.createDiv({ cls: "brass-scene-card" });
-        const index = all.indexOf(scene);
-        const heading = action(card, `${index + 1}. ${scene.heading}`, () => {
-          const target = live();
-          void report(
-            () => jumpToScene(plugin, target.file, target.scene),
-            refresh,
-          );
-        });
-        heading.addClass("brass-scene-heading");
-        cards.push({ card, heading, live });
-        card.createEl("p", {
-          cls: "brass-palette-muted",
-          text: `${scene.path} · ~p. ${scene.page.toFixed(1)}`,
-        });
-        if (scene.synopsis)
-          card.createEl("p", {
-            cls: "brass-scene-synopsis",
-            text: scene.synopsis,
-          });
-        if (scene.characters.length)
-          card.createEl("p", {
-            cls: "brass-palette-muted",
-            text: scene.characters.join(", "),
-          });
-        const buttons = card.createDiv({ cls: "brass-scene-actions" });
-        const disabled: string | false = writeIssue ?? file.issue ?? false;
-        const filtered = Boolean(
-          filters.query ||
-          filters.part ||
-          filters.character ||
-          filters.location ||
-          filters.time,
-        );
-        const filteredReason =
+        ).open();
+      };
+      add(
+        block.synopsis ? "Edit synopsis" : "Add synopsis",
+        "text",
+        () => edit("synopsis"),
+        // An unclosed boneyard or note doesn't affect the lines under a
+        // heading (see editSynopsis), so only project problems turn it off.
+        writeIssue ?? false,
+      );
+      if (node.kind === "scene") {
+        const off = writeIssue ?? file.issue ?? false;
+        const filteredOff =
+          isFiltered(filters) &&
           "Clear the search and filters to move scenes up or down.";
-        action(
-          buttons,
-          "Synopsis",
-          () =>
-            new SceneEditModal(
-              plugin,
-              current.workspace,
-              live().scene,
-              "synopsis",
-              refresh,
-            ).open(),
-          // An unclosed boneyard or note doesn't affect the lines under a
-          // heading (see editSynopsis), so only project problems turn it off.
-          writeIssue ?? false,
-        );
-        const shift = (offset: -1 | 1) =>
+        const shift = (offset: -1 | 1): void =>
           void report(async () => {
-            const { file: liveFile, scene: liveScene } = live();
-            const target = liveFile.scenes[local + offset];
-            if (!target) return;
+            const liveFile = current.workspace.files[node.file];
+            const scene = liveFile?.scenes[node.index];
+            const target = liveFile?.scenes[node.index + offset];
+            if (!liveFile || !scene || !target) return;
             await applySceneChanges(
               plugin,
               moveScene(
                 liveFile,
-                liveScene,
+                scene,
                 liveFile,
                 target,
                 offset < 0 ? "before" : "after",
               ),
             );
           }, refresh);
-        action(
-          buttons,
-          "Up",
+        menu.addSeparator();
+        add(
+          "Move up",
+          "arrow-up",
           () => shift(-1),
-          disabled ||
-            (local === 0 && "Already the first scene in this file.") ||
-            (filtered && filteredReason),
+          off ||
+            (node.index === 0 && "Already the first scene in this file.") ||
+            filteredOff,
         );
-        action(
-          buttons,
-          "Down",
+        add(
+          "Move down",
+          "arrow-down",
           () => shift(1),
-          disabled ||
-            (local === file.scenes.length - 1 &&
+          off ||
+            (node.index === file.scenes.length - 1 &&
               "Already the last scene in this file.") ||
-            (filtered && filteredReason),
+            filteredOff,
         );
-        action(
-          buttons,
-          "Move…",
-          () =>
-            new SceneEditModal(
-              plugin,
-              current.workspace,
-              live().scene,
-              "move",
-              refresh,
-            ).open(),
-          disabled,
-        );
+        add("Move to…", "corner-up-right", () => edit("move"), off);
       }
-      markActive();
-    };
-    search.addEventListener("input", () => {
-      filters.query = search.value;
-      renderList();
-    });
-    for (const { key, label, values } of selects) {
-      const select = controls.createEl("select");
-      select.setAttribute("aria-label", label);
-      select.createEl("option", { value: "", text: label });
-      for (const value of [...new Set(values)].filter(Boolean))
-        select.createEl("option", { value, text: value });
-      if (!values.includes(filters[key])) filters[key] = "";
-      select.value = filters[key];
-      select.addEventListener("change", () => {
-        filters[key] = select.value;
+    }
+    if (node.children.length) {
+      const inside = flattenOutline([node]).filter(
+        (item) => item.children.length,
+      );
+      menu.addSeparator();
+      add("Expand all inside", "chevrons-up-down", () => {
+        for (const item of inside) collapsed.delete(item.key);
+        renderList();
+      });
+      add("Collapse all inside", "chevrons-down-up", () => {
+        for (const item of inside) collapsed.add(item.key);
         renderList();
       });
     }
-    action(controls, "Clear filters", () => {
-      Object.assign(filters, EMPTY_SCENE_FILTERS);
-      refresh();
+    // From the keyboard there's no pointer, so it opens under the button.
+    if (event.detail === 0 && button) {
+      const box = button.getBoundingClientRect();
+      menu.showAtPosition({ x: box.left, y: box.bottom });
+    } else menu.showAtMouseEvent(event);
+  };
+
+  const renderNode = (
+    container: HTMLElement,
+    node: OutlineNode,
+    parent: number,
+    filtered: boolean,
+  ): void => {
+    const item = container.createDiv({
+      cls: `brass-threads-item brass-outline-${node.kind}`,
     });
-    renderList();
-    renderedLists.set(container, { key, current, markActive });
-  }
+    const row = item.createDiv({
+      cls: "brass-threads-self brass-outline-row",
+    });
+    const at = rows.push({ node, row, item, parent }) - 1;
+    const chevron = row.createDiv({ cls: "brass-threads-chevron" });
+    const foldable = node.children.length > 0;
+    const body = row.createDiv({ cls: "brass-outline-body" });
+    const line = body.createDiv({ cls: "brass-outline-line" });
+    line.createSpan({ cls: "brass-outline-title", text: node.title });
+    if (node.page !== null)
+      line.createSpan({
+        cls: "brass-outline-page",
+        text: pageLabel(node.page),
+      });
+    if (node.synopsis)
+      body.createDiv({ cls: "brass-outline-synopsis", text: node.synopsis });
+
+    const isOpen = (): boolean => !item.hasClass("is-collapsed");
+    const setOpen = (open: boolean): void => {
+      if (!foldable) return;
+      item.toggleClass("is-collapsed", !open);
+      body.setAttribute("aria-expanded", String(open));
+      // A search shows everything it finds, so closing a row then is brief.
+      if (!filtered) {
+        if (open) collapsed.delete(node.key);
+        else collapsed.add(node.key);
+      }
+      markActive();
+    };
+    if (foldable) {
+      setIcon(chevron, "right-triangle");
+      chevron.addEventListener("click", (event) => {
+        event.stopPropagation();
+        setOpen(!isOpen());
+      });
+      const open = filtered || !collapsed.has(node.key);
+      item.toggleClass("is-collapsed", !open);
+      body.setAttribute("aria-expanded", String(open));
+    }
+    const go = (): void => {
+      const { workspace } = current;
+      const file = workspace.files[node.file];
+      const block = blockOf(workspace, node);
+      if (file && block)
+        void report(() => jumpToScene(plugin, file, block), refresh);
+      else setOpen(!isOpen());
+    };
+    body.setAttribute("role", "button");
+    body.setAttribute("tabindex", "0");
+    row.addEventListener("click", go);
+    body.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        go();
+      } else if (event.key === "ArrowRight") setOpen(true);
+      else if (event.key === "ArrowLeft") setOpen(false);
+    });
+    // Always there (a phone has no hover), and on right-click too.
+    const options = iconButton(
+      row,
+      "more-horizontal",
+      `Options for ${node.title}`,
+      (event) => {
+        event.stopPropagation();
+        openMenu(node, event, options);
+      },
+    );
+    options.addClass("brass-outline-options");
+    row.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      openMenu(node, event);
+    });
+
+    if (foldable) {
+      const children = item.createDiv({ cls: "brass-threads-children" });
+      for (const child of node.children)
+        renderNode(children, child, at, filtered);
+    }
+  };
+
+  const renderList = (): void => {
+    const top = container.scrollTop;
+    list.empty();
+    rows.length = 0;
+    markFiltered();
+    const filtered = isFiltered(filters);
+    const nodes = buildOutline(current.workspace.files, filters);
+    if (filtered) {
+      const note = list.createDiv({ cls: "brass-outline-filtered" });
+      const shown = flattenOutline(nodes).filter(
+        (node) => node.kind === "scene",
+      ).length;
+      note.createSpan({ text: `${shown} of ${all.length} scenes` });
+      action(note, "Clear filters", clearFilters);
+    }
+    if (!nodes.length)
+      list.createEl("p", {
+        cls: "brass-threads-empty",
+        text: filtered
+          ? "Nothing matches the search and filters."
+          : "No scenes or headings yet. Type a slugline, or choose New scene under the icon above.",
+      });
+    for (const node of nodes) renderNode(list, node, -1, filtered);
+    markActive();
+    container.scrollTop = top;
+  };
+
+  const foldAll = iconButton(
+    icons,
+    "chevrons-down-up",
+    "Collapse or expand all",
+    () => {
+      const foldable = rows.filter(({ node }) => node.children.length);
+      const anyOpen = foldable.some(
+        ({ item }) => !item.hasClass("is-collapsed"),
+      );
+      for (const { node } of foldable) {
+        if (anyOpen) collapsed.add(node.key);
+        else collapsed.delete(node.key);
+      }
+      renderList();
+    },
+  );
+  icons.prepend(foldAll);
+  renderList();
+  container.scrollTop = scroll;
+  renderedOutlines.set(container, { key, current, markActive });
 }
 
 class SceneEditModal extends Modal {
@@ -423,19 +657,22 @@ class SceneEditModal extends Modal {
   private heading = "INT. LOCATION - DAY";
   private synopsis = "";
   private submitting = false;
+  /** The scene to move; null for a heading, which only has a synopsis. */
+  private readonly scene: Scene | null;
   constructor(
     private plugin: BrassPlugin,
     private workspace: SceneWorkspace,
-    private scene: Scene | null,
+    private block: Scene | Section | null,
     private mode: "create" | "move" | "synopsis",
     private refresh: () => void,
   ) {
     super(plugin.app);
+    this.scene = block !== null && "characters" in block ? block : null;
     this.targetFile =
-      workspace.files.find((file) => file.path === scene?.path) ??
+      workspace.files.find((file) => file.path === block?.path) ??
       workspace.files.find((file) => !file.issue) ??
       workspace.files[0];
-    this.synopsis = mode === "synopsis" ? (scene?.synopsis ?? "") : "";
+    this.synopsis = mode === "synopsis" ? (block?.synopsis ?? "") : "";
   }
   onOpen(): void {
     this.setTitle(
@@ -446,9 +683,9 @@ class SceneEditModal extends Modal {
           : "Edit synopsis",
     );
     this.contentEl.empty();
-    if (this.scene) {
-      this.contentEl.createEl("p", { text: this.scene.heading });
-      this.contentEl.createEl("p", { text: `Source: ${this.scene.path}` });
+    if (this.block) {
+      this.contentEl.createEl("p", { text: this.block.heading });
+      this.contentEl.createEl("p", { text: `Source: ${this.block.path}` });
     }
     if (this.mode !== "synopsis") {
       new Setting(this.contentEl).setName("Part").addDropdown((dropdown) => {
@@ -599,9 +836,9 @@ class SceneEditModal extends Modal {
     );
   }
   private async submit(): Promise<void> {
-    if (this.mode === "synopsis" && this.scene) {
+    if (this.mode === "synopsis" && this.block) {
       await applySceneChanges(this.plugin, [
-        editSynopsis(this.targetFile, this.scene, this.synopsis),
+        editSynopsis(this.targetFile, this.block, this.synopsis),
       ]);
       return;
     }

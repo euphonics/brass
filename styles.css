@@ -199,32 +199,8 @@
   width: 100%;
   min-width: 0;
 }
-.brass-scene-card {
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  padding: 10px;
-  margin-block: 10px;
-  overflow-wrap: anywhere;
-}
-.brass-scene-card.is-active {
-  border-color: var(--interactive-accent);
-}
-.brass-scene-heading {
-  display: block;
-  width: 100%;
-  text-align: left;
-  white-space: normal;
-  height: auto;
-  min-height: 32px;
-}
-.brass-scene-card p {
-  margin-block: 6px;
-}
-.brass-scene-synopsis,
 .brass-scene-warning {
   white-space: pre-wrap;
-}
-.brass-scene-warning {
   color: var(--text-warning);
 }
 
@@ -330,6 +306,82 @@ body {
   padding-inline-start: var(--size-4-1);
   border-inline-start: var(--border-width) solid
     var(--background-modifier-border);
+}
+/* Scenes panel (#369): an outline built on the Threads panel's tree. */
+.brass-scenes {
+  padding: var(--size-4-2);
+}
+.brass-scenes .brass-threads-header {
+  margin-block: 0 var(--size-4-1);
+}
+.brass-scenes .brass-threads-header .clickable-icon[aria-expanded="true"] {
+  background: var(--background-modifier-hover);
+}
+.brass-scenes .brass-threads-header .clickable-icon.is-active {
+  color: var(--text-accent);
+}
+.brass-outline-tools {
+  border-block-end: var(--border-width) solid var(--background-modifier-border);
+  margin-block-end: var(--size-4-2);
+}
+.brass-outline-tools.is-hidden {
+  display: none;
+}
+.brass-outline-filtered {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  margin-block-end: var(--size-4-1);
+}
+.brass-outline-row {
+  align-items: flex-start;
+  padding-inline-end: 0;
+}
+.brass-outline-row .brass-threads-chevron {
+  align-items: center;
+  height: calc(var(--font-ui-small) * var(--line-height-tight));
+}
+.brass-outline-body {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-ui-small);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+.brass-outline-page {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: var(--size-4-2);
+  white-space: nowrap;
+}
+.brass-outline-part > .brass-outline-row .brass-outline-title {
+  color: var(--text-muted);
+  font-weight: var(--font-semibold);
+}
+.brass-outline-heading > .brass-outline-row .brass-outline-title {
+  font-weight: var(--font-bold);
+}
+.brass-outline-synopsis {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  white-space: pre-wrap;
+}
+.brass-outline-row .brass-outline-options {
+  flex: 0 0 auto;
+  height: auto;
+  padding: 0 var(--size-2-2);
+  color: var(--text-faint);
+}
+.brass-outline-row .brass-outline-options:is(:hover, :focus-visible) {
+  color: var(--text-normal);
+}
+/* Off, but picking it says why (see openMenu in sceneWorkspace). */
+.menu-item.brass-menu-off {
+  opacity: 0.5;
 }
 .brass-threads-name,
 .brass-threads-note-name {

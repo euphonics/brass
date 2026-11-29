@@ -1,0 +1,189 @@
+/*
+ * Copyright 2026 Christian Grobmeier
+ * Modifications copyright 2026 arvn
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { markEmphasis, visibleText } from "../export/emphasis";
+import { stripLineComment } from "../screenplay/lines";
+import { stripThreads } from "../screenplay/threads";
+import {
+  filterScenes,
+  isFiltered,
+  type SceneFile,
+  type SceneFilters,
+} from "./model";
+
+/*
+ * The Scenes panel's outline (#369): headings hold the headings below them
+ * and their scenes. A slugline always sits one level under the heading it
+ * follows, whatever that heading's level. A script in several files gets a
+ * row for each file on top.
+ */
+
+export interface OutlineNode {
+  kind: "part" | "heading" | "scene";
+  /** Stays the same while the text around it changes; keeps rows closed. */
+  key: string;
+  /** Which file, and which of its `sections` or `scenes` (parts: 0). */
+  file: number;
+  index: number;
+  title: string;
+  synopsis: string;
+  /** The approximate page it starts on; null for a part. */
+  page: number | null;
+  children: OutlineNode[];
+}
+
+/** A heading, slugline or synopsis as the writer reads it, without marks. */
+export function outlineText(text: string): string {
+  const words = stripThreads(stripLineComment(text)).replace(
+    /!?\[\[([^\][|]+)(?:\|([^\][]*))?\]\]/gu,
+    (_, target: string, alias: string | undefined) => {
+      if (alias?.trim()) return alias.trim();
+      // "[[Outline#Jen on a run]]" reads as "Jen on a run".
+      const last = target.split("#").pop()?.trim() || target;
+      return last.slice(last.lastIndexOf("/") + 1).trim();
+    },
+  );
+  return visibleText(markEmphasis(words)).trim();
+}
+
+/** "# Act 1 ##" -> "Act 1". */
+function headingTitle(heading: string): string {
+  const text = heading.replace(/^#+\s+/u, "").replace(/\s+#+$/u, "");
+  return outlineText(text) || text;
+}
+
+/** ".HALL" -> "HALL": the "." only marks the line as a slugline. */
+function sluglineTitle(heading: string): string {
+  const text = heading.replace(/^\.(?=[^.])/u, "");
+  return outlineText(text) || text;
+}
+
+function synopsisText(synopsis: string): string {
+  return synopsis.split("\n").map(outlineText).filter(Boolean).join("\n");
+}
+
+/** "~p. 5", "~p. 1.5". */
+export function pageLabel(page: number): string {
+  return `~p. ${Number(page.toFixed(1))}`;
+}
+
+/**
+ * The outline of `files`. With a search or filter on, only the matching
+ * scenes are left, under their headings. A search also finds headings,
+ * unless a character, location or time is picked (headings have none).
+ */
+export function buildOutline(
+  files: readonly SceneFile[],
+  filters: SceneFilters,
+): OutlineNode[] {
+  const root: OutlineNode[] = [];
+  const filtered = isFiltered(filters);
+  const query = filters.query.trim().toLocaleLowerCase();
+  const findHeadings =
+    query !== "" && !filters.character && !filters.location && !filters.time;
+
+  const keep = new Set<OutlineNode>();
+  for (const [fileIndex, file] of files.entries()) {
+    if (filters.part && file.path !== filters.part) continue;
+    let top = root;
+    let prefix = file.path;
+    if (files.length > 1) {
+      const part: OutlineNode = {
+        kind: "part",
+        key: file.path,
+        file: fileIndex,
+        index: 0,
+        title: (file.path.split("/").pop() ?? file.path).replace(
+          /\.(?:md|fountain)$/iu,
+          "",
+        ),
+        synopsis: "",
+        page: null,
+        children: [],
+      };
+      root.push(part);
+      top = part.children;
+      prefix = part.key;
+    }
+    const matching = new Set(filterScenes(file.scenes, filters));
+    const rows = [
+      ...file.sections.map((item, index) => ({
+        item,
+        index,
+        level: item.level,
+        scene: null,
+      })),
+      ...file.scenes.map((item, index) => ({
+        item,
+        index,
+        level: 0,
+        scene: item,
+      })),
+    ].sort((a, b) => a.item.start - b.item.start);
+    // The open headings, outermost first.
+    const open: { level: number; node: OutlineNode }[] = [];
+    const seen = new Map<string, number>();
+    for (const { item, index, level, scene } of rows) {
+      if (scene === null) {
+        while (open.length && (open[open.length - 1]?.level ?? 0) >= level)
+          open.pop();
+      }
+      const parent = open[open.length - 1]?.node;
+      const title =
+        scene === null
+          ? headingTitle(item.heading)
+          : sluglineTitle(item.heading);
+      // The same title twice under one heading: count them.
+      const base = `${parent?.key ?? prefix}\n${title}`;
+      const count = seen.get(base) ?? 0;
+      seen.set(base, count + 1);
+      const node: OutlineNode = {
+        kind: scene === null ? "heading" : "scene",
+        key: `${base}\n${count}`,
+        file: fileIndex,
+        index,
+        title,
+        synopsis: synopsisText(item.synopsis),
+        page: item.page,
+        children: [],
+      };
+      (parent?.children ?? top).push(node);
+      if (scene === null) open.push({ level, node });
+      if (
+        scene === null
+          ? findHeadings &&
+            `${item.heading}\n${item.synopsis}`
+              .toLocaleLowerCase()
+              .includes(query)
+          : matching.has(scene)
+      )
+        keep.add(node);
+    }
+  }
+  if (!filtered) return root;
+  const prune = (nodes: OutlineNode[]): OutlineNode[] =>
+    nodes.flatMap((node) => {
+      const children = prune(node.children);
+      return keep.has(node) || children.length ? [{ ...node, children }] : [];
+    });
+  return prune(root);
+}
+
+/** Every node of `nodes`, in order from top to bottom. */
+export function flattenOutline(nodes: readonly OutlineNode[]): OutlineNode[] {
+  return nodes.flatMap((node) => [node, ...flattenOutline(node.children)]);
+}
