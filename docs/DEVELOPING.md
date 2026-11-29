@@ -46,7 +46,7 @@ Expected result:
 - setting `character-folder: People` on the project changes the destination to
   `Long Night/People`; a leading slash makes the override vault-relative;
 
-- click the clapperboard ribbon icon or run `Open scenes`; the Scenes panel
+- click the clapperboard ribbon icon or run `Show scene outline`; the Scenes panel
   opens in the right sidebar and lists every scene;
 - put the caret on JANE or MILLER and run
   `Screenplay: Open or create character page`, then confirm the dossier shows

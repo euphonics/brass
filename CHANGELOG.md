@@ -14,6 +14,7 @@ project follows
 
 ### Changed
 
+- **Open scenes is now Show scene outline** in the command palette, to match the new panel. The button on the left ribbon has the same name. Hotkeys keep working (#370).
 - **The Scenes panel is now an outline.** Headings, with their scenes and subheadings inside them, open and close like Obsidian's outline. Each heading and slugline shows its approximate page and its synopsis, and a **…** button for its options: edit the synopsis, move the scene, or expand or collapse everything inside a heading. Right-click works too. Search, filters, **New scene** and the other buttons are behind one icon at the top, which changes color while a search or filter is on. Headings can have synopses, and the cursor's row is highlighted (#369).
 - **Set line to action takes two presses on capitals.** The first press moves a line like `// MERGE` or `BLAKE` to the action margin without changing the text; the second adds the `!` that forces action.
 - **Threads reach the whole project folder.** Typing `[&` lists threads from every note in the project folder and its subfolders, not only the note, its parts and linked notes. The Threads panel and Alt+click reach the same notes.

@@ -1,7 +1,7 @@
 # Scenes panel
 
 Open a screenplay or its project note, then click the clapperboard icon in the
-ribbon, or use Cmd/Ctrl+P and search **Open scenes**. The panel opens in the
+ribbon, or use Cmd/Ctrl+P and search **Show scene outline**. The panel opens in the
 right sidebar.
 
 The panel is an outline of your headings (`# Act 1`, `## Sequence`) and

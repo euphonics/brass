@@ -340,13 +340,13 @@ export default class BrassPlugin extends Plugin {
       PLACEHOLDERS_VIEW_TYPE,
       (leaf) => new PlaceholdersView(leaf, this),
     );
-    this.addRibbonIcon(BRASS_ICON, "Open scenes", () => {
+    this.addRibbonIcon(BRASS_ICON, "Show scene outline", () => {
       void this.openScenes();
     });
 
     this.addCommand({
       id: "open-scene-workspace",
-      name: "Open scenes",
+      name: "Show scene outline",
       callback: () => void this.openScenes(),
     });
     this.addCommand({

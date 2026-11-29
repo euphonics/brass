@@ -123,7 +123,7 @@ and examples of the Fountain format.
 - A **Scenes** panel in the sidebar: an outline of your headings and scenes,
   with synopses and page numbers. Jump to a scene, add a synopsis, and move
   scenes around. Click the clapperboard icon or run
-  **Open scenes**.
+  **Show scene outline**.
 - **Longer scripts** can be split across several files and treated as one
   screenplay (see [Screenplay projects](#screenplay-projects)).
 - **Character pages**: ordinary notes about each character, linked to the
