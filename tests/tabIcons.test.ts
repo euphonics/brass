@@ -36,14 +36,14 @@ const { TAB_ICONS, tabRole } = await import("../src/ui/tabIcons");
 const { migrateSettings } = await import("../src/settings/settings");
 
 describe("tab icons (#364)", () => {
-  it("gives each role its icon, script first", () => {
+  it("gives each role its icon, a boneyard before a script", () => {
     const none = { script: false, outline: false, boneyard: false };
     expect(tabRole(none)).toBeNull();
     expect(tabRole({ ...none, outline: true })).toBe("outline");
     expect(tabRole({ ...none, boneyard: true })).toBe("boneyard");
-    expect(tabRole({ script: true, outline: true, boneyard: true })).toBe(
-      "script",
-    );
+    expect(tabRole({ ...none, script: true, outline: true })).toBe("script");
+    // A boneyard in screenplay format (#372).
+    expect(tabRole({ ...none, script: true, boneyard: true })).toBe("boneyard");
     expect(TAB_ICONS).toEqual({
       script: "🎞️",
       outline: "📄",

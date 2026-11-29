@@ -1897,7 +1897,7 @@ export default class BrassPlugin extends Plugin {
     const folder = this.currentProject.folder;
     if (folder === null) return open;
     if (open !== null && isInFolder(open.path, folder)) return open;
-    return mainScript(folder, this.lastScript, this.projectTests);
+    return mainScript(this.app, folder, this.lastScript, this.projectTests);
   }
 
   /** Set the project the panels stay on; null follows the open note. */

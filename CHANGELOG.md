@@ -12,7 +12,7 @@ project follows
 - **Project notes panel.** **Show project notes** lists a project's script, outline and boneyard, then its other notes in groups. Groups look like folders but are made from tags, real folders or both, and never move a note. **Character** (#Character) and **Research** (#Research) are there to start; add your own in Settings → Project notes. Click a note to open it, or go to its tab if it's already open (#371).
 - **Set current project** and **Clear current project** commands. With a project set, Project notes and the Scene outline stay on it wherever you go; with none set, they follow the open note. The pin in Project notes does the same. Each device keeps its own choice (#371).
 - **Set line to dialogue** command: puts a line under a character or wryly in the dialogue column, for a line shown in the wrong column. Assign it a hotkey in Obsidian's Hotkeys.
-- **Icons on tabs.** A script's tab shows 🎞️, its outline's 📄 and its boneyard's 🦴, so you can find them when tab names are cut off. Setting: **Show icons on tabs** (Look of the page, on by default).
+- **Icons on tabs.** A script's tab shows 🎞️, its outline's 📄 and its boneyard's 🦴 (even if the boneyard is in screenplay format), so you can find them when tab names are cut off. Setting: **Show icons on tabs** (Look of the page, on by default).
 
 ### Changed
 

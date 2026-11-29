@@ -37,13 +37,16 @@ export const TAB_ICONS: Record<TabRole, string> = {
 
 const ATTRIBUTE = "data-brass-tab-icon";
 
-/** The role a note plays, given what's known about it; script wins. */
+/**
+ * The role a note plays, given what's known about it. A boneyard in
+ * screenplay format is still a boneyard (#372); otherwise a script wins.
+ */
 export function tabRole(facts: {
   script: boolean;
   outline: boolean;
   boneyard: boolean;
 }): TabRole | null {
-  if (facts.script) return "script";
+  if (facts.script) return facts.boneyard ? "boneyard" : "script";
   if (facts.outline) return "outline";
   if (facts.boneyard) return "boneyard";
   return null;
@@ -87,14 +90,18 @@ export class TabIcons {
   private role(file: TFile): TabRole | null {
     const { plugin } = this;
     const script = plugin.isScreenplayFile(file);
-    if (script) return "script";
     const isScript = (other: TFile) => plugin.isScreenplayFile(other);
     return tabRole({
       script,
-      outline: scriptByOutline(plugin.app, file, isScript) !== null,
+      outline: !script && scriptByOutline(plugin.app, file, isScript) !== null,
       // A script or an outline (#300) names its boneyard note.
       boneyard:
-        noteByProperty(plugin.app, file, "boneyard", () => true) !== null,
+        noteByProperty(
+          plugin.app,
+          file,
+          "boneyard",
+          (source) => source !== file,
+        ) !== null,
     });
   }
 }

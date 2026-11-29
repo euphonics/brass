@@ -297,10 +297,37 @@ describe("the current project (#371)", () => {
     const recent = add("P/New.fountain");
     recent.stat.mtime = 5;
     const home = folder("P");
-    expect(mainScript(home, null, tests)).toBe(recent);
-    expect(mainScript(home, "P/Old.fountain", tests)).toBe(old);
-    expect(mainScript(home, "Other/Film.fountain", tests)).toBe(recent);
-    expect(mainScript(folder("Empty"), null, tests)).toBeNull();
+    expect(mainScript(app, home, null, tests)).toBe(recent);
+    expect(mainScript(app, home, "P/Old.fountain", tests)).toBe(old);
+    expect(mainScript(app, home, "Other/Film.fountain", tests)).toBe(recent);
+    expect(mainScript(app, folder("Empty"), null, tests)).toBeNull();
+  });
+
+  it("takes a boneyard in screenplay format for a boneyard (#372)", () => {
+    const script = add(
+      "P/Night.fountain",
+      links("boneyard", "P/Bones.fountain"),
+    );
+    const bones = add(
+      "P/Bones.fountain",
+      links("boneyard", "P/Bones.fountain"),
+    );
+    // A note that names itself isn't a boneyard for that.
+    add("P/Own.fountain", links("boneyard", "P/Own.fountain"));
+    bones.stat.mtime = 9;
+    script.stat.mtime = 5;
+    expect(
+      projectNotes(app, folder("P"), [], tests).map(({ name, role }) => [
+        name,
+        role,
+      ]),
+    ).toEqual([
+      ["Night", "script"],
+      ["Bones", "boneyard"],
+      ["Own", "script"],
+    ]);
+    expect(mainScript(app, folder("P"), null, tests)).toBe(script);
+    expect(mainScript(app, folder("P"), bones.path, tests)).toBe(script);
   });
 
   it("doesn't take a folder with a similar name for the project", () => {
