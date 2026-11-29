@@ -38,33 +38,71 @@ export function scriptByOutline(
   return noteByProperty(app, file, "outline", isScript);
 }
 
-/** A note (one `isSource` accepts) whose `key` property links to `file`. */
-export function noteByProperty(
+type LinkProperty = "outline" | "boneyard";
+
+/**
+ * For each note asked about, the notes that name it in a property. Finding
+ * them goes through every link in the vault, so it's done once per note
+ * and kept until `forgetLinkedNotes` (#376).
+ */
+const linkedNotes = new WeakMap<
+  App,
+  Map<string, { key: LinkProperty; source: TFile }[]>
+>();
+
+/** A property link, a note's type or a path changed: look again when asked. */
+export function forgetLinkedNotes(app: App): void {
+  linkedNotes.delete(app);
+}
+
+function notesNaming(
   app: App,
   file: TFile,
-  key: string,
-  isSource: (file: TFile) => boolean,
-): TFile | null {
+): { key: LinkProperty; source: TFile }[] {
+  let known = linkedNotes.get(app);
+  if (known === undefined) {
+    known = new Map();
+    linkedNotes.set(app, known);
+  }
+  const remembered = known.get(file.path);
+  if (remembered !== undefined) return remembered;
+
+  const found: { key: LinkProperty; source: TFile }[] = [];
   const backlinks = (
     app.metadataCache as unknown as {
       getBacklinksForFile?: (file: TFile) => { keys?: () => Iterable<string> };
     }
   ).getBacklinksForFile?.(file);
-  const sources = backlinks?.keys ? [...backlinks.keys()] : [];
-  for (const path of sources) {
+  for (const path of backlinks?.keys ? backlinks.keys() : []) {
     const source = app.vault.getAbstractFileByPath(path);
-    if (!(source instanceof TFile) || !isSource(source)) continue;
+    if (!(source instanceof TFile)) continue;
     const links =
       app.metadataCache.getFileCache(source)?.frontmatterLinks ?? [];
-    const linked = links.some(
-      (link) =>
-        link.key === key &&
-        app.metadataCache.getFirstLinkpathDest(link.link, source.path)?.path ===
-          file.path,
-    );
-    if (linked) return source;
+    for (const { key, link } of links) {
+      if (
+        (key === "outline" || key === "boneyard") &&
+        app.metadataCache.getFirstLinkpathDest(link, source.path)?.path ===
+          file.path
+      )
+        found.push({ key, source });
+    }
   }
-  return null;
+  known.set(file.path, found);
+  return found;
+}
+
+/** A note (one `isSource` accepts) whose `key` property links to `file`. */
+export function noteByProperty(
+  app: App,
+  file: TFile,
+  key: LinkProperty,
+  isSource: (file: TFile) => boolean,
+): TFile | null {
+  return (
+    notesNaming(app, file).find(
+      (named) => named.key === key && isSource(named.source),
+    )?.source ?? null
+  );
 }
 
 /**

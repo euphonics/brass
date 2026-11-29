@@ -48,6 +48,8 @@ function emptyHint({ tags, folders }: NoteGroup): string {
 export class ProjectNotesView extends ItemView {
   private readonly closed = new Set<string>();
   private shown = "";
+  /** Which project was listed last; null before the first time. */
+  private listed: string | null = null;
   private rows: { path: string; row: HTMLElement }[] = [];
 
   constructor(
@@ -78,10 +80,20 @@ export class ProjectNotesView extends ItemView {
     this.contentEl.empty();
   }
 
-  refresh(): void {
+  /**
+   * `listChanged` false (another note was opened): the notes are only
+   * listed again when that note is in another project (#376).
+   */
+  refresh(listChanged = true): void {
     const { plugin } = this;
     const set = plugin.currentProject.folder;
     const folder = set ?? plugin.openProjectFolder();
+    const listed = `${set !== null}\n${folder?.path ?? ""}`;
+    if (!listChanged && listed === this.listed) {
+      this.markOpen();
+      return;
+    }
+    this.listed = listed;
     const { groups } = parseNoteGroups(plugin.settings.projectNoteGroups);
     const notes =
       folder === null

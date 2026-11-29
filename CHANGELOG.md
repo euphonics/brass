@@ -28,6 +28,7 @@ project follows
 
 ### Fixed
 
+- **Less work after each save in large vaults.** Finding the script or project a note belongs to goes through every link in the vault. Brass now remembers the answer until something that could change it does, such as a link, a type or a note's place, instead of looking again after each save (#376).
 - **Synopses after a blank line.** The Scenes panel now shows a synopsis with a blank line between it and its slugline, and editing it changes that line; before, it added a second synopsis (#369).
 - **Page numbers in the Scenes panel count all the text,** including what comes before the first slugline or between a heading and its first slugline. Rounding no longer adds up over many short scenes (#369).
 - **No fold arrow on script lines.** A dialogue or action line followed by indented lines (say ` - [ ] task`) no longer shows Obsidian's fold arrow, as if it were a heading. Headings and list items keep theirs (#368).

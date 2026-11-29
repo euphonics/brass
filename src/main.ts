@@ -49,7 +49,11 @@ import {
   type WorkspaceLeaf,
 } from "obsidian";
 import type { Command, Editor } from "obsidian";
-import { scriptByOutline, scriptForRelatedNote } from "./projects/relatedNotes";
+import {
+  forgetLinkedNotes,
+  scriptByOutline,
+  scriptForRelatedNote,
+} from "./projects/relatedNotes";
 import { renderThreads } from "./threads/threadRender";
 import { openCharacterPicker } from "./commands/character";
 import {
@@ -136,6 +140,7 @@ import {
   type BrassSettings,
 } from "./settings/settings";
 import { PickerModal } from "./ui/pickers";
+import { NoteChanges } from "./projects/noteChanges";
 import { SCENES_VIEW_TYPE, ScenesView } from "./ui/scenesView";
 import {
   PROJECT_NOTES_VIEW_TYPE,
@@ -915,6 +920,11 @@ export default class BrassPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("file-open", (file) => {
         this.noteContext.opened(file);
+        if (file !== null)
+          this.noteChanges.remember(
+            file.path,
+            this.app.metadataCache.getFileCache(file),
+          );
         this.tabIcons.refresh();
         this.activeMarkdownView();
         this.scheduleRefresh();
@@ -931,11 +941,15 @@ export default class BrassPlugin extends Plugin {
       this.app.workspace.on("editor-change", () => this.scheduleRefresh()),
     );
     this.registerEvent(
-      this.app.metadataCache.on("changed", (file) => {
-        // A note's properties can make it a script or change its outline.
-        this.scriptForNoteCache.clear();
-        this.tabIcons.refresh();
-        this.scheduleProjectNotes();
+      this.app.metadataCache.on("changed", (file, _data, cache) => {
+        // This comes after every save. Only a save that changes what a
+        // note is, or which notes go with it, needs a new look (#376).
+        const changed = this.noteChanges.changed(file.path, cache);
+        if (changed.project) {
+          this.forgetProjects();
+          this.tabIcons.refresh();
+        }
+        if (changed.project || changed.tags) this.scheduleProjectNotes(true);
         if (this.scenesOpen() || file === this.activeFile())
           this.scheduleRefresh();
       }),
@@ -946,11 +960,23 @@ export default class BrassPlugin extends Plugin {
     };
     // Notes coming, going or moving change which script a note belongs with.
     const onFolderChange = () => {
-      this.scriptForNoteCache.clear();
+      this.noteChanges.clear();
+      this.forgetProjects();
       this.tabIcons.refresh();
-      this.scheduleProjectNotes();
+      this.scheduleProjectNotes(true);
       onVaultChange();
     };
+    // Answers from before Obsidian had read the whole vault may be wrong.
+    let indexed = false;
+    this.registerEvent(
+      this.app.metadataCache.on("resolved", () => {
+        if (indexed) return;
+        indexed = true;
+        this.forgetProjects();
+        this.tabIcons.refresh();
+        this.scheduleProjectNotes(true);
+      }),
+    );
     this.registerEvent(this.app.vault.on("modify", onVaultChange));
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
@@ -1176,6 +1202,8 @@ export default class BrassPlugin extends Plugin {
 
   async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
+    // What counts as a script is a setting.
+    this.forgetProjects();
   }
 
   /**
@@ -1324,6 +1352,19 @@ export default class BrassPlugin extends Plugin {
    * added, removed or moved, so editor code can ask on every keystroke.
    */
   private readonly scriptForNoteCache = new Map<string, TFile | null>();
+  /** The project folder of each note asked about. */
+  private readonly projectFolderCache = new Map<string, TFolder | null>();
+  /** The set project's script, when another note is open. */
+  private readonly mainScriptCache = new Map<string, TFile | null>();
+  private readonly noteChanges = new NoteChanges();
+
+  /** Look for scripts and projects again when next asked (#376). */
+  private forgetProjects(): void {
+    this.scriptForNoteCache.clear();
+    this.projectFolderCache.clear();
+    this.mainScriptCache.clear();
+    forgetLinkedNotes(this.app);
+  }
 
   scriptForNote(file: TFile): TFile | null {
     if (this.scriptForNoteCache.has(file.path)) {
@@ -1881,11 +1922,17 @@ export default class BrassPlugin extends Plugin {
   /** The script or project note that was open most recently. */
   private lastScript: string | null = null;
   private projectNotesTimer: number | null = null;
+  private projectListChanged = false;
 
   /** The folder of the open note's project, or null. */
   openProjectFolder(): TFolder | null {
     const file = this.activeFile();
-    return file && projectFolderOf(this.app, file, this.projectTests);
+    if (file === null) return null;
+    const known = this.projectFolderCache.get(file.path);
+    if (known !== undefined) return known;
+    const folder = projectFolderOf(this.app, file, this.projectTests);
+    this.projectFolderCache.set(file.path, folder);
+    return folder;
   }
 
   openNotePath(): string | null {
@@ -1907,7 +1954,17 @@ export default class BrassPlugin extends Plugin {
     const folder = this.currentProject.folder;
     if (folder === null) return open;
     if (open !== null && isInFolder(open.path, folder)) return open;
-    return mainScript(this.app, folder, this.lastScript, this.projectTests);
+    const key = `${folder.path}\n${this.lastScript ?? ""}`;
+    const known = this.mainScriptCache.get(key);
+    if (known !== undefined) return known;
+    const script = mainScript(
+      this.app,
+      folder,
+      this.lastScript,
+      this.projectTests,
+    );
+    this.mainScriptCache.set(key, script);
+    return script;
   }
 
   /** Set the project the panels stay on; null follows the open note. */
@@ -1994,20 +2051,24 @@ export default class BrassPlugin extends Plugin {
     this.refreshProjectNotes();
   }
 
-  refreshProjectNotes(): void {
+  /** `listChanged` false: only another note may be open. */
+  refreshProjectNotes(listChanged = true): void {
     for (const leaf of this.app.workspace.getLeavesOfType(
       PROJECT_NOTES_VIEW_TYPE,
     )) {
-      if (leaf.view instanceof ProjectNotesView) leaf.view.refresh();
+      if (leaf.view instanceof ProjectNotesView) leaf.view.refresh(listChanged);
     }
   }
 
   /** Refresh Project notes once, a moment from now. Never while typing. */
-  private scheduleProjectNotes(): void {
+  private scheduleProjectNotes(listChanged = false): void {
+    this.projectListChanged ||= listChanged;
     if (this.projectNotesTimer !== null) return;
     this.projectNotesTimer = window.setTimeout(() => {
       this.projectNotesTimer = null;
-      this.refreshProjectNotes();
+      const changed = this.projectListChanged;
+      this.projectListChanged = false;
+      this.refreshProjectNotes(changed);
     }, 100);
   }
 
