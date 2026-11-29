@@ -330,6 +330,34 @@ describe("the current project (#371)", () => {
     expect(mainScript(app, folder("P"), bones.path, tests)).toBe(script);
   });
 
+  it("goes by what a note says it is, then by links (#374)", () => {
+    const script = add(
+      "P/Night.fountain",
+      links("boneyard", "P/Really an outline.md"),
+    );
+    const bones = add("P/Bones.fountain", {
+      frontmatter: { brass: "Boneyard" },
+    });
+    add("P/Plan.md", { frontmatter: { brass: "outline" } });
+    add("P/Really an outline.md", { frontmatter: { brass: "outline" } });
+    add("P/Amy.md", { frontmatter: { brass: "character" } });
+    bones.stat.mtime = 9;
+    expect(
+      projectNotes(app, folder("P"), [], tests).map(({ name, role }) => [
+        name,
+        role,
+      ]),
+    ).toEqual([
+      ["Night", "script"],
+      ["Bones", "boneyard"],
+      ["Plan", "outline"],
+      ["Really an outline", "outline"],
+      ["Amy", null],
+    ]);
+    expect(mainScript(app, folder("P"), null, tests)).toBe(script);
+    expect(mainScript(app, folder("P"), bones.path, tests)).toBe(script);
+  });
+
   it("doesn't take a folder with a similar name for the project", () => {
     expect(isInFolder("Night/a.md", folder("Night"))).toBe(true);
     expect(isInFolder("Night 2/a.md", folder("Night"))).toBe(false);

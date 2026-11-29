@@ -112,7 +112,7 @@ import {
 } from "./editor/boneyardMarkers";
 import { createVariableHighlightExtension } from "./editor/variables";
 import { registerFountainCodeBlockProcessor } from "./editor/fountainCodeBlock";
-import { isCharacterFrontmatter } from "./characters/catalogue";
+import { isCharacterFrontmatter, noteType } from "./characters/catalogue";
 import {
   loadScreenplayContext,
   openAdjacentProjectPart,
@@ -1330,7 +1330,12 @@ export default class BrassPlugin extends Plugin {
           this.app,
           file,
           (candidate) => this.isProjectFile(candidate),
-          (candidate) => this.isScreenplayFile(candidate),
+          // A boneyard or outline in screenplay format isn't the script.
+          (candidate) =>
+            this.isScreenplayFile(candidate) &&
+            noteType(
+              this.app.metadataCache.getFileCache(candidate)?.frontmatter,
+            ) === null,
         );
     this.scriptForNoteCache.set(file.path, script);
     return script;

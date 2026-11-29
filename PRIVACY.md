@@ -61,6 +61,9 @@ recover from Obsidian's file history.
   already exists, adds the properties Brass needs (`brass`,
   `character`, `aliases`, `screenplays`, `related`). The page's text is not
   changed.
+- **Picking or creating a boneyard or outline note** for a script sets the
+  script's `boneyard` or `outline` property, and adds `brass: boneyard` or
+  `brass: outline` to that note, unless it already has a `brass` type.
 - **Exports** (Fountain, Final Draft, PDF) always create a new file. Your
   screenplay is never changed.
 

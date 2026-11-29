@@ -16,7 +16,11 @@
  */
 
 import { TFile, TFolder, getAllTags, type App } from "obsidian";
-import { isCharacterFrontmatter } from "../characters/catalogue";
+import {
+  isCharacterFrontmatter,
+  noteType,
+  type NoteType,
+} from "../characters/catalogue";
 import { notesInFolder } from "../editor/projectVariables";
 import {
   groupFolderPath,
@@ -147,6 +151,11 @@ export function projectFolderOf(
   return source === null ? null : around(source);
 }
 
+/** What `file` says it is in its `brass` property (#374). */
+function typeOf(app: App, file: TFile): NoteType | null {
+  return noteType(app.metadataCache.getFileCache(file)?.frontmatter);
+}
+
 /** The other notes `file` links to in its property `key`. */
 function notesNamed(app: App, file: TFile, key: string): TFile[] {
   return (app.metadataCache.getFileCache(file)?.frontmatterLinks ?? [])
@@ -173,9 +182,12 @@ export function projectNotes(
     files.set(file.path, file);
 
   const roles = new Map<string, NoteRole>();
-  // A note keeps its first role, except that a boneyard in screenplay
-  // format is a boneyard, not a script (#372).
-  const addRole = (file: TFile, role: NoteRole): void => {
+  // What a note says it is wins (#374). Otherwise it keeps its first role,
+  // except that a boneyard in screenplay format is a boneyard, not a
+  // script (#372).
+  const addRole = (file: TFile, linked: NoteRole): void => {
+    const type = typeOf(app, file);
+    const role = type ?? linked;
     const known = roles.get(file.path);
     if (known === undefined || (known === "script" && role === "boneyard"))
       roles.set(file.path, role);
@@ -183,6 +195,10 @@ export function projectNotes(
   for (const file of files.values()) {
     if (tests.isProject(file)) addRole(file, "project");
     else if (tests.isScript(file)) addRole(file, "script");
+    else {
+      const type = typeOf(app, file);
+      if (type !== null) addRole(file, type);
+    }
   }
   // Outlines first: an outline can name its own boneyard (#300).
   for (const key of ["outline", "boneyard"] as const) {
@@ -225,7 +241,7 @@ export function projectNotes(
  * The script the outline shows for a set project when the open note isn't
  * one of its scripts: `last` (the one open most recently), or else the
  * project note, or else the script changed most recently. Never a
- * boneyard in screenplay format (#372).
+ * boneyard or outline in screenplay format (#372, #374).
  */
 export function mainScript(
   app: App,
@@ -234,13 +250,16 @@ export function mainScript(
   tests: ProjectTests,
 ): TFile | null {
   const notes = notesInFolder(folder, undefined, MAX_PROJECT_NOTES);
-  const boneyards = new Set(
-    notes.flatMap((file) => notesNamed(app, file, "boneyard")),
-  );
+  // Not a script, even in screenplay format: notes that say they're a
+  // boneyard or an outline (#374), and notes another names as its boneyard.
+  const notScripts = new Set([
+    ...notes.filter((file) => typeOf(app, file) !== null),
+    ...notes.flatMap((file) => notesNamed(app, file, "boneyard")),
+  ]);
   const recent = notes.find((file) => file.path === last);
   if (
     recent !== undefined &&
-    !boneyards.has(recent) &&
+    !notScripts.has(recent) &&
     (tests.isScript(recent) || tests.isProject(recent))
   )
     return recent;
@@ -248,7 +267,7 @@ export function mainScript(
   if (project !== undefined) return project;
   let newest: TFile | null = null;
   for (const file of notes) {
-    if (!tests.isScript(file) || boneyards.has(file)) continue;
+    if (!tests.isScript(file) || notScripts.has(file)) continue;
     if (newest === null || file.stat.mtime > newest.stat.mtime) newest = file;
   }
   return newest;

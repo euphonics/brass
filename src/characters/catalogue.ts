@@ -54,6 +54,21 @@ export function pageKind(
   );
 }
 
+export type NoteType = "boneyard" | "outline";
+
+/**
+ * What a note says it is (#374): `brass: boneyard` or `brass: outline`, in
+ * any capitals; null for anything else. This wins over what other notes'
+ * `boneyard` and `outline` links say about it.
+ */
+export function noteType(
+  frontmatter: Record<string, unknown> | undefined,
+): NoteType | null {
+  const kind = pageKind(frontmatter);
+  const type = typeof kind === "string" ? kind.trim().toLowerCase() : "";
+  return type === "boneyard" || type === "outline" ? type : null;
+}
+
 export function isCharacterFrontmatter(
   frontmatter: Record<string, unknown> | undefined,
 ): boolean {

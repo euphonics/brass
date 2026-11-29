@@ -95,6 +95,17 @@ note, scripts, outlines and boneyards first, then your groups, then Other notes.
 Click a note to open it, or to go to its tab if it's open; Ctrl+click (Cmd+click
 on a Mac) opens a new tab. Right-click for Obsidian's file menu.
 
+A note is a boneyard (🦴) or an outline (📄) when its own properties say so:
+
+```yaml
+brass: boneyard
+```
+
+Use `brass: outline` for an outline. Without either, Brass goes by the script's
+`boneyard` and `outline` properties, which link to those notes. Keep the links
+either way: they say which script a note belongs to. `screenplay: true` only sets
+the format, so a boneyard in screenplay format has both properties.
+
 Groups look like folders but never move a note. They are in Settings → Project
 notes, one per line: a name, a colon, then tags, folders or both:
 

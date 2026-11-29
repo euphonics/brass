@@ -17,6 +17,7 @@
 
 import { FileView, type TFile, type WorkspaceLeaf } from "obsidian";
 import type BrassPlugin from "../main";
+import { noteType } from "../characters/catalogue";
 import { noteByProperty, scriptByOutline } from "../projects/relatedNotes";
 
 /*
@@ -89,6 +90,11 @@ export class TabIcons {
 
   private role(file: TFile): TabRole | null {
     const { plugin } = this;
+    // What the note says it is (#374), or else what links to it say.
+    const type = noteType(
+      plugin.app.metadataCache.getFileCache(file)?.frontmatter,
+    );
+    if (type !== null) return type;
     const script = plugin.isScreenplayFile(file);
     const isScript = (other: TFile) => plugin.isScreenplayFile(other);
     return tabRole({

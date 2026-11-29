@@ -29,6 +29,7 @@ import {
   type SceneUnit,
 } from "../screenplay/sceneLinks";
 import {
+  markNoteType,
   noteFromProperty,
   pickNearbyNote,
   setPropertyInEditor,
@@ -99,6 +100,7 @@ export async function linkSceneHeadings(
       folder: variablesFolder(app, file),
     });
     if (outline === null) return;
+    await markNoteType(app, outline, "outline");
   }
   if (noteFromProperty(app, file, editor.getValue(), PROPERTY) === null) {
     // A .fountain file has no properties: it is found or asked each time.
@@ -108,6 +110,7 @@ export async function linkSceneHeadings(
         PROPERTY,
         `[[${app.metadataCache.fileToLinktext(outline, file.path)}]]`,
       );
+      await markNoteType(app, outline, "outline");
     }
   }
 

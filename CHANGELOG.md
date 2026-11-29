@@ -9,6 +9,7 @@ project follows
 
 ### Added
 
+- **A note can say it's a boneyard or an outline.** Add `brass: boneyard` or `brass: outline` to its properties, and its tab and Project notes show 🦴 or 📄, even if nothing links to it or it's in screenplay format. **Move boneyard to the boneyard note** and **Link scene headings across documents** add it when you pick or create the note, and never replace a `brass` type it already has. Notes without it work as before, from the script's `boneyard` and `outline` links. Those links still say which script a note belongs to (#374).
 - **Project notes panel.** **Show project notes** lists a project's script, outline and boneyard, then its other notes in groups. Groups look like folders but are made from tags, real folders or both, and never move a note. **Character** (#Character) and **Research** (#Research) are there to start; add your own in Settings → Project notes. Click a note to open it, or go to its tab if it's already open (#371).
 - **Set current project** and **Clear current project** commands. With a project set, Project notes and the Scene outline stay on it wherever you go; with none set, they follow the open note. The pin in Project notes does the same. Each device keeps its own choice (#371).
 - **Set line to dialogue** command: puts a line under a character or wryly in the dialogue column, for a line shown in the wrong column. Assign it a hotkey in Obsidian's Hotkeys.

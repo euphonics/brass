@@ -17,6 +17,11 @@
 
 import { TFile, TFolder, normalizePath } from "obsidian";
 import type { App, Editor } from "obsidian";
+import {
+  PAGE_KIND_KEY,
+  pageKind,
+  type NoteType,
+} from "../characters/catalogue";
 import { PickerModal } from "../ui/pickers";
 
 /*
@@ -38,6 +43,36 @@ export async function createOrGet(app: App, path: string): Promise<TFile> {
   const existing = app.vault.getAbstractFileByPath(path);
   if (existing instanceof TFile) return existing;
   return app.vault.create(path, "");
+}
+
+/**
+ * Add `brass: boneyard` or `brass: outline` to a note the writer just
+ * picked or created as one (#374). A type it already has stays. The link
+ * from the script still works without it, so a note whose properties can't
+ * be read is left as it is.
+ */
+export async function markNoteType(
+  app: App,
+  file: TFile,
+  type: NoteType,
+): Promise<void> {
+  const hasType = (properties: Record<string, unknown> | undefined): boolean =>
+    (pageKind(properties) ?? "") !== "";
+  if (
+    file.extension !== "md" ||
+    hasType(app.metadataCache.getFileCache(file)?.frontmatter)
+  )
+    return;
+  try {
+    await app.fileManager.processFrontMatter(
+      file,
+      (properties: Record<string, unknown>) => {
+        if (!hasType(properties)) properties[PAGE_KIND_KEY] = type;
+      },
+    );
+  } catch {
+    // Its properties have a mistake in them: leave them to the writer.
+  }
 }
 
 /**

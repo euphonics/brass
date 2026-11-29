@@ -30,6 +30,7 @@ import {
 } from "../screenplay/boneyard";
 import {
   createOrGet,
+  markNoteType,
   noteFromProperty,
   pickNearbyNote,
   setPropertyInEditor,
@@ -91,7 +92,11 @@ async function boneyardTarget(
   const what = source === "outline" ? "outline" : "script";
   const app = plugin.app;
   if (file.extension !== "md") {
-    return createOrGet(app, siblingPath(file, "Boneyard"));
+    const path = siblingPath(file, "Boneyard");
+    const isNew = app.vault.getAbstractFileByPath(path) === null;
+    const boneyard = await createOrGet(app, path);
+    if (isNew) await markNoteType(app, boneyard, "boneyard");
+    return boneyard;
   }
   const set = noteFromProperty(app, file, editor.getValue(), PROPERTY);
   if (set !== null) return set;
@@ -112,6 +117,7 @@ async function boneyardTarget(
     PROPERTY,
     `[[${app.metadataCache.fileToLinktext(target, file.path)}]]`,
   );
+  await markNoteType(app, target, "boneyard");
   return target;
 }
 
