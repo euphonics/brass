@@ -1,4 +1,6 @@
-# Scenes panel
+# Scene outline and Project notes
+
+## Scene outline
 
 Open a screenplay or its project note, then click the clapperboard icon in the
 ribbon, or use Cmd/Ctrl+P and search **Show scene outline**. The panel opens in the
@@ -28,6 +30,10 @@ Act 1 synopsis
   That second icon changes color while a search or filter is on. A search or
   filter keeps the headings above what it finds.
 - The row the cursor is in is highlighted, or the closed heading it's inside.
+
+The outline shows the open script, or the script of the open note (its outline,
+say). With a current project set, it stays on that project; when the open note
+isn't part of the script, the title is the name of the script or project note.
 
 Page positions are estimates, not exact pagination. A script in several files
 has a row for each file; their order comes from `parts`. The plugin does not
@@ -78,6 +84,38 @@ Navigation is available for unsupported boundary syntax, but mutations are
 disabled with an explanation for sections, dual dialogue, boneyards, multiline
 notes and code fences. Cross-file recovery rejects hidden or traversal paths.
 Refresh a stale workspace before retrying.
+
+## Project notes
+
+**Show project notes** opens a panel with the notes of a project: its project
+note, scripts, outlines and boneyards first, then your groups, then Other notes.
+Click a note to open it, or to go to its tab if it's open; Ctrl+click (Cmd+click
+on a Mac) opens a new tab. Right-click for Obsidian's file menu.
+
+Groups look like folders but never move a note. They are in Settings → Project
+notes, one per line: a name, a colon, then tags, folders or both:
+
+```
+Character: #Character
+Research: #Research
+Places: #Location, Sets
+Maps: /World/Maps
+```
+
+Folders start from the project's folder, or from the top of the vault with a `/`
+first. A note can be in several groups.
+
+### The current project
+
+With no project set, both panels follow the note you have open. **Set current
+project**, or the pin in Project notes, keeps them on one project wherever you
+go, until you run **Clear current project** or click the pin again. Each device
+keeps its own choice.
+
+A project is a folder: the one with the project note or, without one, the one
+with the script. A script at the top of your vault has no project folder, so move
+it into a folder of its own to use Project notes. To set a project, open one of
+its notes first, unless you have set it before.
 
 ## Desktop acceptance checklist
 

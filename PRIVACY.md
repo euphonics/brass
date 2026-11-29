@@ -30,6 +30,12 @@ Only what a feature needs:
 - for threads (`[&name]`): the notes linked to or from the screenplay, its
   project note and its parts, found through Obsidian's own link index, read
   only when you follow a thread or type `[&`;
+- for the Project notes panel and the current project: the names, properties
+  and tags (from Obsidian's own index, not the notes' text) of the notes in the
+  project's folder, the outlines and boneyards they name, and any folders you
+  add in settings. The project is never the top of the vault, and **Set current
+  project** offers only folders from your open notes and projects you set
+  before;
 - the character page template you choose in settings;
 - the folder set in Obsidian's core **Templates** plugin, to narrow the
   template picker. This uses an internal Obsidian setting; if Obsidian changes
@@ -66,6 +72,13 @@ Brass's plugin folder, normally `.obsidian/plugins/brass/`. Each new
 move replaces it. It is plain text, not encrypted, and may end up in backups
 and sync. Delete it when you no longer need it. Moving a scene within one file
 doesn't create it.
+
+### The current project
+
+**Set current project** saves that folder's path, and those of the last 10
+projects you set, in Obsidian's local storage for this vault on this device.
+They aren't in your notes or Brass's settings. **Clear current project** removes
+the current one but keeps the list of earlier projects.
 
 ## What you are trusting
 

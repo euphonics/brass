@@ -117,6 +117,13 @@ function blockOf(
       : undefined;
 }
 
+/** Whether the open note is the script, its project note or a part. */
+function isOwnerOpen({ owner, files, activePath }: SceneWorkspace): boolean {
+  return (
+    owner.path === activePath || files.some((file) => file.path === activePath)
+  );
+}
+
 /**
  * Everything the panel shows, apart from which row the cursor is in. When
  * it hasn't changed, the panel keeps its elements and only moves the
@@ -126,7 +133,8 @@ function blockOf(
 function outlineKey(workspace: SceneWorkspace, nodes: OutlineNode[]): string {
   return JSON.stringify({
     issues: workspace.issues,
-    activePath: workspace.activePath,
+    owner: workspace.owner.path,
+    ownerOpen: isOwnerOpen(workspace),
     files: workspace.files.map((file) => [
       file.path,
       file.issue,
@@ -173,9 +181,10 @@ function iconButton(
 function panelHeader(
   container: HTMLElement,
   state: ScenePanelState,
+  title = "Scene outline",
 ): { icons: HTMLElement; tools: HTMLElement; markFiltered: () => void } {
   const header = container.createDiv({ cls: "brass-threads-header" });
-  header.createDiv({ cls: "brass-threads-title", text: "Scenes" });
+  header.createDiv({ cls: "brass-threads-title", text: title });
   const icons = header.createDiv({ cls: "brass-threads-buttons" });
   const tools = container.createDiv({ cls: "brass-outline-tools" });
   const toggle = iconButton(
@@ -209,7 +218,7 @@ export async function renderSceneWorkspace(
 ): Promise<void> {
   let loaded: SceneWorkspace;
   try {
-    loaded = await loadSceneWorkspace(plugin);
+    loaded = await loadSceneWorkspace(plugin, plugin.sceneTarget());
   } catch (error) {
     if (!isCurrent()) return;
     renderedOutlines.delete(container);
@@ -231,7 +240,8 @@ export async function renderSceneWorkspace(
   if (
     rendered !== undefined &&
     shown !== undefined &&
-    shown.activePath === loaded.activePath &&
+    shown.owner === loaded.owner &&
+    isOwnerOpen(shown) === isOwnerOpen(loaded) &&
     shown.issues.join("\n") === loaded.issues.join("\n") &&
     shown.files.length === loaded.files.length &&
     shown.files.every((file, at) => file === loaded.files[at])
@@ -256,7 +266,12 @@ export async function renderSceneWorkspace(
   const writeIssue = loaded.issues[0] ?? null;
   const scroll = container.scrollTop;
   container.empty();
-  const { icons, tools, markFiltered } = panelHeader(container, state);
+  const { icons, tools, markFiltered } = panelHeader(
+    container,
+    state,
+    // Another note is open: say whose scenes these are.
+    isOwnerOpen(loaded) ? undefined : loaded.owner.basename,
+  );
 
   const bar = tools.createDiv({ cls: "brass-scene-actions" });
   action(
@@ -276,7 +291,9 @@ export async function renderSceneWorkspace(
         : (loaded.files[0]?.issue ?? true)),
   );
   action(bar, "Refresh", refresh);
-  action(bar, "Inspect continuity", () => plugin.openContinuityInspector());
+  action(bar, "Inspect continuity", () =>
+    plugin.openContinuityInspector(current.workspace.owner),
+  );
   action(
     bar,
     "Restore last move",
@@ -468,6 +485,7 @@ export async function renderSceneWorkspace(
                 target,
                 offset < 0 ? "before" : "after",
               ),
+              current.workspace.owner,
             );
           }, refresh);
         menu.addSeparator();
@@ -837,9 +855,11 @@ class SceneEditModal extends Modal {
   }
   private async submit(): Promise<void> {
     if (this.mode === "synopsis" && this.block) {
-      await applySceneChanges(this.plugin, [
-        editSynopsis(this.targetFile, this.block, this.synopsis),
-      ]);
+      await applySceneChanges(
+        this.plugin,
+        [editSynopsis(this.targetFile, this.block, this.synopsis)],
+        this.workspace.owner,
+      );
       return;
     }
     if (this.mode === "move" && this.scene) {
@@ -856,6 +876,7 @@ class SceneEditModal extends Modal {
           this.target,
           this.position,
         ),
+        this.workspace.owner,
       );
       return;
     }
@@ -866,7 +887,7 @@ class SceneEditModal extends Modal {
       this.target,
       this.position,
     );
-    await applySceneChanges(this.plugin, [change]);
+    await applySceneChanges(this.plugin, [change], this.workspace.owner);
     const updated = sceneFile(
       change.path,
       change.after,

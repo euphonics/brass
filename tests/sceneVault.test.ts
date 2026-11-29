@@ -124,6 +124,7 @@ function fixture() {
     activeMarkdownView: () => active,
     isScreenplayFile: () => true,
     isProjectFile: () => false,
+    openNote: async (file: TFile) => ({ view: open(file) }),
     app: {
       testParts: [one, two],
       workspace: {

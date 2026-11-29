@@ -44,7 +44,7 @@ export class ScenesView extends ItemView {
   }
 
   getDisplayText(): string {
-    return "Scenes";
+    return "Scene outline";
   }
 
   getIcon(): IconName {

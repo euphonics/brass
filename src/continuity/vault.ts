@@ -53,15 +53,18 @@ async function currentSource(
 }
 export async function loadInspector(
   plugin: BrassPlugin,
+  /** The script to check; the open note when not given. */
+  target?: TFile,
 ): Promise<InspectorSnapshot> {
   const view = plugin.activeMarkdownView();
-  if (!view?.file) throw new Error("Open a screenplay or project first.");
-  const workspace = await loadSceneWorkspace(plugin);
+  const file = target ?? view?.file;
+  if (!file) throw new Error("Open a screenplay or project first.");
+  const workspace = await loadSceneWorkspace(plugin, file);
   const context = await loadScreenplayContext(
     plugin.app,
-    view.file,
+    file,
     plugin.settings.characterFolder,
-    view.editor.getValue(),
+    view?.file?.path === file.path ? view.editor.getValue() : undefined,
   );
   const pages = verifiableCharacterPages(
     plugin.app,

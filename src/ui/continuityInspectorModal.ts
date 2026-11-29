@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-import { Modal, Notice } from "obsidian";
+import { Modal, Notice, type TFile } from "obsidian";
 import type BrassPlugin from "../main";
 import { loadInspector, openInspectorEvidence } from "../continuity/vault";
 import type { Evidence } from "../continuity/model";
@@ -23,7 +23,10 @@ import type { Evidence } from "../continuity/model";
 export class ContinuityInspectorModal extends Modal {
   private generation = 0;
   private guards: ReadonlyMap<string, string> = new Map();
-  constructor(private plugin: BrassPlugin) {
+  constructor(
+    private plugin: BrassPlugin,
+    private readonly target?: TFile,
+  ) {
     super(plugin.app);
   }
   onOpen(): void {
@@ -39,7 +42,7 @@ export class ContinuityInspectorModal extends Modal {
     this.contentEl.empty();
     this.contentEl.createEl("p", { text: "Checking this screenplay…" });
     try {
-      const snapshot = await loadInspector(this.plugin);
+      const snapshot = await loadInspector(this.plugin, this.target);
       if (generation !== this.generation) return;
       const { report, dossiers } = snapshot;
       this.guards = snapshot.guards;

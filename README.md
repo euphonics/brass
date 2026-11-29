@@ -120,10 +120,13 @@ and examples of the Fountain format.
 
 **Organizing a script**
 
-- A **Scenes** panel in the sidebar: an outline of your headings and scenes,
+- A **Scene outline** panel in the sidebar: an outline of your headings and scenes,
   with synopses and page numbers. Jump to a scene, add a synopsis, and move
   scenes around. Click the clapperboard icon or run
   **Show scene outline**.
+- A **Project notes** panel with the project's script, outline, boneyard and
+  other notes, grouped by tag or folder. Run **Show project notes**. **Set
+  current project** keeps both panels on one project wherever you go.
 - **Longer scripts** can be split across several files and treated as one
   screenplay (see [Screenplay projects](#screenplay-projects)).
 - **Character pages**: ordinary notes about each character, linked to the
@@ -148,7 +151,7 @@ See the [feature tour](docs/FEATURE_TOUR.md) for pictures of each part.
 - [Editor modes](docs/EDITOR_MODES.md): what script mode and plain mode each do.
 - [Using Brass on a phone](docs/MOBILE_TESTING.md): installing, and
   putting Smart Tab on the toolbar.
-- [Scenes panel](docs/SCENE_WORKSPACE.md) and
+- [Scene outline and Project notes](docs/SCENE_WORKSPACE.md) and
   [continuity inspector](docs/CONTINUITY_INSPECTOR.md).
 - [PDF export](docs/PDF_COMPATIBILITY.md) and
   [Final Draft export](docs/FDX_COMPATIBILITY.md): what each can and can't do.

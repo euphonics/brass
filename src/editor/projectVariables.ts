@@ -43,13 +43,17 @@ export function variablesFolder(app: App, file: TFile): TFolder | null {
 
 /**
  * The Markdown and Fountain notes in `folder` and its subfolders, at most
- * `MAX_NOTES`, leaving out `skip`.
+ * `limit`, leaving out `skip`.
  */
-export function notesInFolder(folder: TFolder, skip?: string): TFile[] {
+export function notesInFolder(
+  folder: TFolder,
+  skip?: string,
+  limit = MAX_NOTES,
+): TFile[] {
   const notes: TFile[] = [];
   const walk = (at: TFolder): void => {
     for (const child of at.children) {
-      if (notes.length >= MAX_NOTES) return;
+      if (notes.length >= limit) return;
       if (child instanceof TFolder) walk(child);
       else if (
         child instanceof TFile &&

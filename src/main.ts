@@ -44,9 +44,11 @@ import {
   Plugin,
   getFrontMatterInfo,
   parseYaml,
+  TFile,
+  TFolder,
   type WorkspaceLeaf,
 } from "obsidian";
-import type { Command, Editor, TFile } from "obsidian";
+import type { Command, Editor } from "obsidian";
 import { scriptByOutline, scriptForRelatedNote } from "./projects/relatedNotes";
 import { renderThreads } from "./threads/threadRender";
 import { openCharacterPicker } from "./commands/character";
@@ -129,7 +131,20 @@ import {
   BrassSettingTab,
   type BrassSettings,
 } from "./settings/settings";
+import { PickerModal } from "./ui/pickers";
 import { SCENES_VIEW_TYPE, ScenesView } from "./ui/scenesView";
+import {
+  PROJECT_NOTES_VIEW_TYPE,
+  ProjectNotesView,
+} from "./ui/projectNotesView";
+import {
+  CurrentProject,
+  isInFolder,
+  mainScript,
+  projectChoices,
+  projectFolderOf,
+  type ProjectTests,
+} from "./projects/currentProject";
 import { THREADS_VIEW_TYPE, ThreadsView } from "./ui/threadsView";
 import {
   PLACEHOLDERS_VIEW_TYPE,
@@ -340,6 +355,10 @@ export default class BrassPlugin extends Plugin {
       PLACEHOLDERS_VIEW_TYPE,
       (leaf) => new PlaceholdersView(leaf, this),
     );
+    this.registerOwnView(
+      PROJECT_NOTES_VIEW_TYPE,
+      (leaf) => new ProjectNotesView(leaf, this),
+    );
     this.addRibbonIcon(BRASS_ICON, "Show scene outline", () => {
       void this.openScenes();
     });
@@ -348,6 +367,28 @@ export default class BrassPlugin extends Plugin {
       id: "open-scene-workspace",
       name: "Show scene outline",
       callback: () => void this.openScenes(),
+    });
+    this.addCommand({
+      id: "show-project-notes",
+      name: "Show project notes",
+      icon: "folder-open",
+      callback: () => void this.openProjectNotes(),
+    });
+    this.addCommand({
+      id: "set-current-project",
+      name: "Set current project",
+      icon: "pin",
+      callback: () => this.pickCurrentProject(),
+    });
+    this.addCommand({
+      id: "clear-current-project",
+      name: "Clear current project",
+      icon: "pin-off",
+      checkCallback: (checking) => {
+        if (this.currentProject.folder === null) return false;
+        if (!checking) this.setCurrentProject(null);
+        return true;
+      },
     });
     this.addCommand({
       id: "show-placeholders",
@@ -863,6 +904,7 @@ export default class BrassPlugin extends Plugin {
       this.app.workspace.on("active-leaf-change", () => {
         this.activeMarkdownView();
         this.scheduleRefresh();
+        this.scheduleProjectNotes();
       }),
     );
     this.registerEvent(
@@ -871,6 +913,7 @@ export default class BrassPlugin extends Plugin {
         this.tabIcons.refresh();
         this.activeMarkdownView();
         this.scheduleRefresh();
+        this.scheduleProjectNotes();
       }),
     );
     this.registerEvent(
@@ -887,6 +930,7 @@ export default class BrassPlugin extends Plugin {
         // A note's properties can make it a script or change its outline.
         this.scriptForNoteCache.clear();
         this.tabIcons.refresh();
+        this.scheduleProjectNotes();
         if (this.scenesOpen() || file === this.activeFile())
           this.scheduleRefresh();
       }),
@@ -899,10 +943,17 @@ export default class BrassPlugin extends Plugin {
     const onFolderChange = () => {
       this.scriptForNoteCache.clear();
       this.tabIcons.refresh();
+      this.scheduleProjectNotes();
       onVaultChange();
     };
     this.registerEvent(this.app.vault.on("modify", onVaultChange));
-    this.registerEvent(this.app.vault.on("rename", onFolderChange));
+    this.registerEvent(
+      this.app.vault.on("rename", (file, oldPath) => {
+        if (file instanceof TFolder)
+          this.currentProject.renamed(oldPath, file.path);
+        onFolderChange();
+      }),
+    );
     this.registerEvent(this.app.vault.on("delete", onFolderChange));
     this.registerEvent(this.app.vault.on("create", onFolderChange));
     this.registerDomEvent(activeDocument, "selectionchange", () => {
@@ -915,7 +966,10 @@ export default class BrassPlugin extends Plugin {
       }
     });
 
-    this.app.workspace.onLayoutReady(() => this.scheduleRefresh());
+    this.app.workspace.onLayoutReady(() => {
+      this.scheduleRefresh();
+      this.scheduleProjectNotes();
+    });
   }
 
   /**
@@ -953,6 +1007,8 @@ export default class BrassPlugin extends Plugin {
     this.statisticsWorker.dispose();
     applyLineCommentColor("");
     if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
+    if (this.projectNotesTimer !== null)
+      window.clearTimeout(this.projectNotesTimer);
     this.clearProjectViewClasses();
   }
 
@@ -1805,8 +1861,148 @@ export default class BrassPlugin extends Plugin {
     }
   }
 
-  openContinuityInspector(): void {
-    new ContinuityInspectorModal(this).open();
+  /** Tell projects and scripts apart, for the project functions. */
+  readonly projectTests: ProjectTests = {
+    isProject: (file) => this.isProjectFile(file),
+    isScript: (file) => this.isScreenplayFile(file),
+  };
+
+  readonly currentProject = new CurrentProject(this.app);
+  /** The script or project note that was open most recently. */
+  private lastScript: string | null = null;
+  private projectNotesTimer: number | null = null;
+
+  /** The folder of the open note's project, or null. */
+  openProjectFolder(): TFolder | null {
+    const file = this.activeFile();
+    return file && projectFolderOf(this.app, file, this.projectTests);
+  }
+
+  openNotePath(): string | null {
+    return this.activeFile()?.path ?? null;
+  }
+
+  /**
+   * The script the Scene outline shows (#371). With a project set, always
+   * one of its scripts: the open one, the open note's, or the last one
+   * open. Otherwise the open script, or the script of the open note.
+   */
+  sceneTarget(): TFile | null {
+    const file = this.activeMarkdownView()?.file ?? null;
+    const open =
+      file === null || this.isScreenplayFile(file) || this.isProjectFile(file)
+        ? file
+        : this.scriptForNote(file);
+    if (open !== null && open === file) this.lastScript = open.path;
+    const folder = this.currentProject.folder;
+    if (folder === null) return open;
+    if (open !== null && isInFolder(open.path, folder)) return open;
+    return mainScript(folder, this.lastScript, this.projectTests);
+  }
+
+  /** Set the project the panels stay on; null follows the open note. */
+  setCurrentProject(folder: TFolder | null): void {
+    this.currentProject.set(folder);
+    new Notice(
+      folder === null
+        ? "Brass: no current project. The panels follow the open note."
+        : `Brass: current project set to ${folder.name}`,
+    );
+    this.refreshScenes();
+    this.refreshProjectNotes();
+  }
+
+  /** Pick the project from a few folders, not the whole vault. */
+  pickCurrentProject(): void {
+    const others: TFile[] = [];
+    this.app.workspace.iterateRootLeaves((leaf) => {
+      const path = leaf.getViewState().state?.file;
+      const file =
+        typeof path === "string"
+          ? this.app.vault.getAbstractFileByPath(path)
+          : null;
+      if (file instanceof TFile) others.push(file);
+    });
+    const items = projectChoices(
+      this.app,
+      this.activeFile(),
+      others,
+      this.currentProject.recent,
+      this.projectTests,
+    );
+    if (items.length === 0) {
+      new Notice(
+        "Brass: open a note in the project's folder first, then set the current project. A project needs its own folder.",
+      );
+      return;
+    }
+    new PickerModal(this.app, {
+      title: "Set current project",
+      placeholder: "Pick the project's folder",
+      items,
+      itemText: (folder) => folder.path,
+      onChoose: (folder) => this.setCurrentProject(folder),
+    }).open();
+  }
+
+  /**
+   * Open `file`: in the tab it's already in, or else in the current tab.
+   * `newTab` always opens a new one.
+   */
+  async openNote(file: TFile, newTab: boolean): Promise<WorkspaceLeaf> {
+    const { workspace } = this.app;
+    const isOpenIn = (leaf: WorkspaceLeaf): boolean =>
+      // A tab not shown since Obsidian started knows its file only here.
+      leaf.getViewState().state?.file === file.path;
+    let found: WorkspaceLeaf | null = null;
+    if (!newTab) {
+      const recent = workspace.getMostRecentLeaf();
+      if (recent !== null && isOpenIn(recent)) found = recent;
+      else
+        workspace.iterateRootLeaves((leaf) => {
+          if (found === null && isOpenIn(leaf)) found = leaf;
+        });
+    }
+    const leaf = found ?? workspace.getLeaf(newTab ? "tab" : false);
+    if (found === null) await leaf.openFile(file);
+    else await workspace.revealLeaf(leaf);
+    workspace.setActiveLeaf(leaf, { focus: true });
+    return leaf;
+  }
+
+  /** Open the Project notes panel (#371) in the right sidebar. */
+  async openProjectNotes(): Promise<void> {
+    this.activeMarkdownView();
+    let leaf: WorkspaceLeaf | null =
+      this.app.workspace.getLeavesOfType(PROJECT_NOTES_VIEW_TYPE)[0] ?? null;
+    if (leaf === null) {
+      leaf = this.app.workspace.getRightLeaf(false);
+      if (leaf === null) return;
+      await leaf.setViewState({ type: PROJECT_NOTES_VIEW_TYPE, active: true });
+    }
+    await this.app.workspace.revealLeaf(leaf);
+    this.refreshProjectNotes();
+  }
+
+  refreshProjectNotes(): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(
+      PROJECT_NOTES_VIEW_TYPE,
+    )) {
+      if (leaf.view instanceof ProjectNotesView) leaf.view.refresh();
+    }
+  }
+
+  /** Refresh Project notes once, a moment from now. Never while typing. */
+  private scheduleProjectNotes(): void {
+    if (this.projectNotesTimer !== null) return;
+    this.projectNotesTimer = window.setTimeout(() => {
+      this.projectNotesTimer = null;
+      this.refreshProjectNotes();
+    }, 100);
+  }
+
+  openContinuityInspector(target?: TFile): void {
+    new ContinuityInspectorModal(this, target).open();
   }
 
   activeMarkdownView(): MarkdownView | null {
@@ -1820,7 +2016,8 @@ export default class BrassPlugin extends Plugin {
       this.app.workspace.getActiveFile(),
       views,
       this.app.workspace.getActiveViewOfType(ScenesView) !== null ||
-        this.app.workspace.getActiveViewOfType(ThreadsView) !== null,
+        this.app.workspace.getActiveViewOfType(ThreadsView) !== null ||
+        this.app.workspace.getActiveViewOfType(ProjectNotesView) !== null,
     );
   }
 

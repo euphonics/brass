@@ -379,6 +379,24 @@ body {
 .brass-outline-row .brass-outline-options:is(:hover, :focus-visible) {
   color: var(--text-normal);
 }
+/* Project notes panel (#371). */
+.brass-project-notes .brass-threads-title {
+  overflow-wrap: anywhere;
+}
+.brass-project-notes .brass-threads-self {
+  font-size: var(--font-ui-small);
+}
+.brass-project-group .brass-threads-name {
+  font-weight: var(--font-semibold);
+}
+.brass-project-note-row {
+  padding-inline-start: var(--size-4-2);
+}
+.brass-project-hint {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  padding: var(--size-2-1) var(--size-4-2);
+}
 /* Off, but picking it says why (see openMenu in sceneWorkspace). */
 .menu-item.brass-menu-off {
   opacity: 0.5;

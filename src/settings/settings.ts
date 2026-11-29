@@ -23,6 +23,7 @@ import {
 } from "../editor/screenplayFont";
 import { Modal, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 import { triggerProblem } from "../editor/triggers";
+import { DEFAULT_NOTE_GROUPS, parseNoteGroups } from "../projects/noteGroups";
 import {
   DEFAULT_SLUG_SUGGESTION_ORDER,
   slugOrder,
@@ -168,6 +169,8 @@ export interface BrassSettings {
   showSynopses: boolean;
   /** Icons on the tabs of a script, its outline and its boneyard (#364). */
   tabIcons: boolean;
+  /** The Project notes panel's groups, one per line (see noteGroups). */
+  projectNoteGroups: string;
   sceneTypeMinimumLetters: number;
   sceneTypeMatchCase: boolean;
   characterMatchCase: boolean;
@@ -465,6 +468,7 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   phoneButtonLabels: "emoji",
   showSynopses: true,
   tabIcons: true,
+  projectNoteGroups: DEFAULT_NOTE_GROUPS,
   sceneTypeMinimumLetters: 2,
   sceneTypeMatchCase: false,
   characterMatchCase: true,
@@ -619,6 +623,9 @@ export function migrateSettings(
     if (rest[key] !== "previous-part" && rest[key] !== "nothing") {
       settings[key] = DEFAULT_SETTINGS[key];
     }
+  }
+  if (typeof rest.projectNoteGroups !== "string") {
+    settings.projectNoteGroups = DEFAULT_NOTE_GROUPS;
   }
   if (
     rest.outlineLinkPlacement !== "heading" &&
@@ -900,6 +907,10 @@ export const SETTING_SECTIONS: {
   {
     heading: "Outline",
     keys: ["outlineLinkPlacement"],
+  },
+  {
+    heading: "Project notes",
+    keys: ["projectNoteGroups"],
   },
   {
     heading: "Threads",
@@ -2268,6 +2279,17 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
+        name: "Groups",
+        desc: "The Project notes panel sorts a project's notes into these groups, without moving them. One per line: a name, a colon, then tags, folders or both, with commas between them. For example, Places: #Location, Sets. Folders start from the project's folder; start with / to start from the top of your vault. Brass's character pages count as #Character.",
+        control: {
+          type: "textarea",
+          key: "projectNoteGroups",
+          rows: 4,
+          defaultValue: DEFAULT_SETTINGS.projectNoteGroups,
+          validate: (value) => parseNoteGroups(value).problem ?? undefined,
+        },
+      },
+      {
         name: "Show fountain code blocks as a script",
         desc: "In any note, a code block marked fountain shows with screenplay formatting. When off, it shows as plain code. Reopen notes after changing this.",
         control: {
@@ -2709,6 +2731,10 @@ export class BrassSettingTab extends PluginSettingTab {
       const folder = value.trim().replace(/\/+$/gu, "");
       if (!folder || folder === "/") return;
       this.plugin.settings.characterFolder = folder;
+    } else if (key === "projectNoteGroups") {
+      if (typeof value !== "string") return;
+      if (parseNoteGroups(value).problem !== null) return;
+      this.plugin.settings.projectNoteGroups = value;
     } else if (key === "threadColor") {
       if (typeof value !== "string") return;
       this.plugin.settings.threadColor = value.trim();
@@ -2793,6 +2819,7 @@ export class BrassSettingTab extends PluginSettingTab {
       this.app.workspace.updateOptions();
     }
     if (key === "tabIcons") this.plugin.tabIcons.refresh();
+    if (key === "projectNoteGroups") this.plugin.refreshProjectNotes();
     if (key === "phoneButtons" || key === "phoneButtonLabels") {
       this.plugin.phoneToolbarChanged();
     }

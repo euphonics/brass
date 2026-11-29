@@ -36,6 +36,8 @@ import {
 } from "./transactions";
 
 export interface SceneWorkspace {
+  /** The script or project note these scenes were loaded for. */
+  owner: TFile;
   files: SceneFile[];
   issues: string[];
   activePath: string;
@@ -67,20 +69,25 @@ async function sourceFor(plugin: BrassPlugin, path: string): Promise<string> {
     );
   return values[0] ?? plugin.app.vault.read(fileFor(plugin, path));
 }
+/**
+ * The scenes of the script or project `target`: the open note, or the set
+ * project's script (#371), which may not be open.
+ */
 export async function loadSceneWorkspace(
   plugin: BrassPlugin,
+  target: TFile | null = plugin.activeMarkdownView()?.file ?? null,
 ): Promise<SceneWorkspace> {
   const view = plugin.activeMarkdownView();
   if (
-    !view?.file ||
-    (!plugin.isScreenplayFile(view.file) && !plugin.isProjectFile(view.file))
+    target === null ||
+    (!plugin.isScreenplayFile(target) && !plugin.isProjectFile(target))
   )
     throw new Error("Open a screenplay or screenplay project first.");
   const context = await loadScreenplayContext(
     plugin.app,
-    view.file,
+    target,
     plugin.settings.characterFolder,
-    view.editor.getValue(),
+    view?.file?.path === target.path ? view.editor.getValue() : undefined,
   );
   const issues = [...(context.project?.issues ?? [])];
   for (const file of context.parts) {
@@ -102,8 +109,9 @@ export async function loadSceneWorkspace(
   return {
     files,
     issues,
-    activePath: view.file.path,
-    activeLine: view.editor.getCursor().line,
+    owner: target,
+    activePath: view?.file?.path ?? "",
+    activeLine: view?.editor.getCursor().line ?? 0,
   };
 }
 export async function jumpToScene(
@@ -113,8 +121,8 @@ export async function jumpToScene(
 ): Promise<void> {
   if ((await sourceFor(plugin, file.path)) !== file.source)
     throw new Error("This scene list is stale. Refresh before jumping.");
-  const leaf = plugin.app.workspace.getLeaf(false);
-  await leaf.openFile(fileFor(plugin, file.path));
+  // Go to the tab it's open in, if any, rather than replace another note.
+  const leaf = await plugin.openNote(fileFor(plugin, file.path), false);
   if (leaf.view instanceof MarkdownView) {
     const editor = leaf.view.editor;
     editor.setSelection(
@@ -208,10 +216,12 @@ async function exclusive(
 export async function applySceneChanges(
   plugin: BrassPlugin,
   changes: SceneChange[],
+  /** The script the changes were made for (SceneWorkspace.owner). */
+  owner?: TFile,
 ): Promise<void> {
   await exclusive(plugin, async () => {
     // Re-check project membership immediately before writing, not just when the dialogue opened.
-    const workspace = await loadSceneWorkspace(plugin);
+    const workspace = await loadSceneWorkspace(plugin, owner);
     if (workspace.issues.length) throw new Error(workspace.issues.join("\n"));
     const scope = new Set(workspace.files.map((file) => file.path));
     if (changes.some((change) => !scope.has(change.path)))
