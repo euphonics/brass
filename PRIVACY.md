@@ -68,6 +68,8 @@ recover from Obsidian's file history.
   selected text out of this note and add it to the script's outline, or the
   outline's script, with any headings it needs. The other note has its own undo
   only if it's open for editing; otherwise use Obsidian's file history.
+- **Dragging a scene or heading** in a script's outline moves its text in the
+  script and saves it.
 - **Exports** (Fountain, Final Draft, PDF) always create a new file. Your
   screenplay is never changed.
 

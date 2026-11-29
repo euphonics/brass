@@ -8,10 +8,17 @@ updates when the script is saved and you pause for a second. Its search finds
 sluglines and headings, but not synopses. Headings inside a boneyard or note are
 left out. Other notes don't change, including boneyards and outlines.
 
+Drag a row to move a scene, or a heading with everything under it. A heading
+dropped between scenes goes after them, so it doesn't take over the scenes below
+it. Undo reverses the move if the script is open for editing. If the script's
+headings or sluglines have changed since the outline was updated, nothing moves:
+wait a moment and try again. Scenes can be dropped only in the outline, not in a
+note.
+
 Turn it off in Settings → Outline → **Show scenes in Obsidian's outline**. It uses
 parts of Obsidian that other plugins aren't promised. If an Obsidian update
 changes them, Brass tells you and brings back the normal Outline. Use the Scene
-outline below to move scenes, edit synopses, see a script in several files as one
+outline below to edit synopses, move scenes between files, see a script in several files as one
 outline, or stay on a set project.
 
 ## Scene outline

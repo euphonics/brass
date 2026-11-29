@@ -491,6 +491,16 @@ Special cases, all decided during testing:
 - **Tab on an empty line that was moved to the left margin** (by Backspace,
   Shift+Tab or Escape) moves it back to the character column and opens the
   character list.
+- **A line made into a `#` heading** (one to six `#` and a space or tab),
+  typed or with a command, shows at the action margin at once, even if it
+  was set to character or another element (added 2026-11-29, #382). Its
+  text isn't changed.
+  - [ ] `SHOULD BE ACTION|` in the character column, Obsidian's Heading 3
+        command: `### SHOULD BE ACTION` at the action margin.
+  - [ ] Empty line in the character column, type `### Act`: at the action
+        margin from the space on.
+  - [ ] Empty line in the character column, type `#1 fan`: `#1 FAN`, still
+        a character.
 - **Tab on an empty line after a `#` heading** (with a blank line between)
   moves to the character column and opens the character list, as after
   action (changed 2026-11-29, #379; it used to open the scene types). Enter

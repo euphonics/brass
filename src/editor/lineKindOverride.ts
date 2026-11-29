@@ -73,6 +73,8 @@ export const lineKindField = StateField.define<LineKindOverride | null>({
     const { doc, selection } = tr.state;
     const line = doc.lineAt(next.from);
     if (doc.lineAt(selection.main.head).from !== line.from) return null;
+    // A "# heading" isn't an element: it shows at the action margin (#382).
+    if (/^[ \t]*#{1,6}[ \t]/u.test(line.text)) return null;
     // Typing a slugline or transition on the line overrides the choice.
     const text = line.text.trim();
     if (

@@ -16,8 +16,16 @@
  */
 
 import { Notice, type HeadingCache, type TFile } from "obsidian";
+import { changeNote, openEditor, saveNote } from "../commands/noteText";
 import type BrassPlugin from "../main";
-import { pageLabel, type SceneRow } from "../scenes/outline";
+import { sceneFile } from "../scenes/model";
+import {
+  dropIndex,
+  moveSection,
+  sectionEnd,
+  type DropRow,
+} from "../scenes/moveSection";
+import { pageLabel, sceneRows, type SceneRow } from "../scenes/outline";
 
 /*
  * Scenes in Obsidian's own Outline (#377). For scripts only, its list of
@@ -32,6 +40,11 @@ import { pageLabel, type SceneRow } from "../scenes/outline";
  * Speed: a script is read in the worker, once per saved version, after the
  * writer pauses, and only while the Outline shows it. Until then the last
  * list stays. A cursor move costs a binary search of the rows.
+ *
+ * Dragging (#384): Obsidian draws the drag and the line, but can't move
+ * these rows: it looks for the dragged heading in its own list, where
+ * Brass's copies aren't. So for scripts, Brass moves the text on a drop,
+ * reading the script once then, and Obsidian's own drop does nothing.
  */
 
 /** How long the writer must have stopped typing before a read. */
@@ -119,6 +132,8 @@ export function nearestLine(
 /** The parts of Obsidian's Outline that Brass uses. */
 interface OutlineItem {
   heading: OutlineHeading;
+  collapsible?: boolean;
+  collapsed?: boolean;
   selfEl: HTMLElement;
   innerEl: HTMLElement;
 }
@@ -160,6 +175,8 @@ interface SceneList {
   version: unknown;
   /** Null when the script couldn't be read: show Obsidian's headings. */
   headings: OutlineHeading[] | null;
+  /** What Brass found, also what isn't in `headings`. */
+  rows: SceneRow[];
 }
 
 interface Attached {
@@ -304,7 +321,15 @@ export class ObsidianOutline {
       if (this.needsReading() !== null) this.schedule();
     });
     resized.observe(view.containerEl);
+    // Before Obsidian's own drop, which then only clears its line.
+    const drop = (event: DragEvent): void => {
+      const dragged = this.dragged(view);
+      if (state.hasScenes && dragged !== null)
+        void this.drop(view, dragged, event.clientY);
+    };
+    view.containerEl.addEventListener("drop", drop, true);
     state.undo = () => {
+      view.containerEl.removeEventListener("drop", drop, true);
       resized.disconnect();
       undo.forEach((run) => run());
     };
@@ -384,11 +409,12 @@ export class ObsidianOutline {
         list = {
           version,
           headings: rows.length ? mergeHeadings(headings, rows) : null,
+          rows,
         };
       }
     } catch (error) {
       console.error("Brass: couldn't read the scenes.", error);
-      list = { version, headings: null };
+      list = { version, headings: null, rows: [] };
     }
     this.reading = false;
     if (list !== null) {
@@ -412,7 +438,7 @@ export class ObsidianOutline {
   /** Give each row its page and synopsis, after its text. */
   private decorate(view: OutlineView): void {
     for (const item of view.cachedHeadingDom) {
-      const { selfEl, innerEl } = item;
+      const { innerEl } = item;
       const row = item.heading.brass;
       // Obsidian updates its Outline after every save, mostly with the same
       // list: skip rows that are done. (Its search rewrites a row's text.)
@@ -423,7 +449,6 @@ export class ObsidianOutline {
       )
         continue;
       this.decorated.set(item, item.heading);
-      const isScene = row?.kind === "scene";
       const key = row ? `${pageLabel(row.page)}\n${row.synopsis}` : "";
       const extra = innerEl.querySelector<HTMLElement>(`.${EXTRA}`);
       if ((extra?.dataset.key ?? "") !== key) {
@@ -444,10 +469,123 @@ export class ObsidianOutline {
         // Its height may have changed.
         view.tree.infinityScroll.invalidate(item);
       }
-      // Dragging a row makes a link to its heading; a slugline has none.
-      // Obsidian reuses rows, so set it each time.
-      if (selfEl.draggable === isScene) selfEl.draggable = !isScene;
       if (row && !this.listening.has(item)) this.listen(view, item);
+    }
+  }
+
+  /** The row of `view` being dragged: its place in the list, or null. */
+  private dragged(view: OutlineView): number | null {
+    const { draggable } =
+      (
+        this.plugin.app as unknown as {
+          dragManager?: {
+            draggable?: {
+              source?: string;
+              type?: string;
+              heading?: unknown;
+              file?: unknown;
+            } | null;
+          };
+        }
+      ).dragManager ?? {};
+    if (
+      draggable?.source !== "outline" ||
+      draggable.type !== "heading" ||
+      draggable.file !== view.file
+    )
+      return null;
+    const index = view.cachedHeadingDom.findIndex(
+      ({ heading }) => heading === draggable.heading,
+    );
+    return index === -1 ? null : index;
+  }
+
+  /** Move the dragged row's section to where it was dropped. */
+  private async drop(
+    view: OutlineView,
+    from: number,
+    y: number,
+  ): Promise<void> {
+    const { app, settings } = this.plugin;
+    const { file } = view;
+    if (file === null) return;
+    const shown = view.cachedHeadingDom.flatMap(({ heading }) =>
+      heading.brass ? [heading.brass] : [],
+    );
+    // All that was found when the rows on screen were made.
+    const listed = this.lists.get(file.path)?.rows ?? [];
+    // Where, now: the rows can change while the script is read.
+    const places = view.cachedHeadingDom.map((item): DropRow | null => {
+      if (!item.selfEl.isConnected || !item.selfEl.isShown()) return null;
+      const { top, bottom } = item.selfEl.getBoundingClientRect();
+      return {
+        top,
+        bottom,
+        foldable: item.collapsible === true,
+        collapsed: item.collapsible === true && item.collapsed === true,
+      };
+    });
+    try {
+      // The text as it is now, not as it was listed or saved.
+      const before =
+        openEditor(app, file)?.getValue() ?? (await app.vault.read(file));
+      const script = sceneFile(file.path, before, settings.pageSize);
+      if (script.issue !== null) {
+        new Notice(script.issue);
+        return;
+      }
+      const rows = sceneRows(script);
+      // Where a shown row is among them; after the last one, the end.
+      const indexOf = (at: number): number => {
+        const row = shown[at];
+        return row === undefined ? listed.length : listed.indexOf(row);
+      };
+      if (
+        shown.length !== places.length ||
+        shown.some((row) => !listed.includes(row)) ||
+        rows.length !== listed.length ||
+        rows.some(
+          ({ kind, text }, at) =>
+            kind !== listed[at]?.kind || text !== listed[at]?.text,
+        )
+      ) {
+        new Notice(
+          "Nothing was moved: the script has changed since the outline was updated. Wait a moment, then try again.",
+        );
+        // Bring the list up to date, whatever made it differ.
+        await saveNote(app, file);
+        const list = this.lists.get(file.path);
+        if (list) list.version = undefined;
+        this.schedule();
+        return;
+      }
+      const to = dropIndex(places, y, (at) => sectionEnd(shown, at));
+      const after =
+        to === null
+          ? null
+          : moveSection(before, rows, indexOf(from), indexOf(to));
+      if (after === null) return;
+      if (!(await changeNote(app, file, before, after))) {
+        new Notice("Nothing was moved: the script changed. Try again.");
+        return;
+      }
+      // Show it now. Obsidian reads the script again once it's saved, and
+      // the next list then comes from that.
+      const moved = sceneRows(sceneFile(file.path, after, settings.pageSize));
+      this.lists.set(file.path, {
+        version: this.version(file),
+        headings: mergeHeadings(null, moved),
+        rows: moved,
+      });
+      for (const each of [...this.attached.keys()])
+        if (each.file === file) each.update();
+      // As Obsidian's own move does. Undoing an unsaved move would leave
+      // the file as it was: Obsidian wouldn't read it again, and this list
+      // would stay wrong.
+      await saveNote(app, file);
+    } catch (error) {
+      console.error("Brass: couldn't move the section.", error);
+      new Notice("Brass: couldn't move it.");
     }
   }
 
@@ -462,6 +600,11 @@ export class ObsidianOutline {
       },
       true,
     );
+    // Dropping a row in a note makes a link to its heading. A slugline has
+    // none to link to, so it can only be dropped in the Outline.
+    item.selfEl.addEventListener("dragstart", () => {
+      if (item.heading.brass?.kind === "scene") keepInside(view.containerEl);
+    });
     // Before Obsidian goes to the line: the text may have changed since
     // the list was made, so find where the row's line is now.
     item.selfEl.addEventListener(
@@ -485,6 +628,32 @@ export class ObsidianOutline {
       true,
     );
   }
+}
+
+/** Until the drag ends, let it be dropped only in `container`. */
+function keepInside(container: HTMLElement): void {
+  const doc = container.ownerDocument;
+  const block = (event: Event): void => {
+    const { target } = event;
+    if (target !== null && container.contains(target as Node)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const transfer = (event as DragEvent).dataTransfer;
+    if (transfer) transfer.dropEffect = "none";
+  };
+  const stop = (): void => {
+    doc.removeEventListener("dragover", block, true);
+    doc.removeEventListener("drop", block, true);
+    doc.removeEventListener("dragend", stop, true);
+    doc.removeEventListener("dragstart", stop, true);
+    // Any mouse movement without a drag means it's over.
+    doc.removeEventListener("pointermove", stop, true);
+  };
+  doc.addEventListener("dragover", block, true);
+  doc.addEventListener("drop", block, true);
+  doc.addEventListener("dragend", stop, true);
+  doc.addEventListener("dragstart", stop, true);
+  doc.addEventListener("pointermove", stop, true);
 }
 
 /** Set `target[key]` on this object alone; returns what undoes it. */
