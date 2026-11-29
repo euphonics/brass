@@ -21,8 +21,13 @@ import { describe, expect, it, vi } from "vitest";
 const addIcon = vi.fn();
 vi.mock("obsidian", () => ({ addIcon }));
 
-const { BRASS_ICON, BRASS_ICON_SVG, registerBrassIcon } =
-  await import("../src/ui/brassIcon");
+const {
+  BRASS_ICON,
+  BRASS_ICON_SVG,
+  SCENE_OUTLINE_ICON,
+  SCENE_OUTLINE_ICON_SVG,
+  registerBrassIcons,
+} = await import("../src/ui/brassIcon");
 
 describe("Brass logo icon", () => {
   it("draws the same shapes as assets/logo/brass-logo.svg", () => {
@@ -34,8 +39,18 @@ describe("Brass logo icon", () => {
     );
   });
 
-  it("registers under the Brass icon name", () => {
-    registerBrassIcon();
+  it("gives the Scene outline icon a color of the logo (#375)", () => {
+    const color = /stroke="(#[0-9A-F]{6})"/u.exec(SCENE_OUTLINE_ICON_SVG)?.[1];
+    expect(color).toBeTruthy();
+    expect(BRASS_ICON_SVG).toContain(`fill="${color}"`);
+  });
+
+  it("registers both icons under their names", () => {
+    registerBrassIcons();
     expect(addIcon).toHaveBeenCalledWith(BRASS_ICON, BRASS_ICON_SVG);
+    expect(addIcon).toHaveBeenCalledWith(
+      SCENE_OUTLINE_ICON,
+      SCENE_OUTLINE_ICON_SVG,
+    );
   });
 });

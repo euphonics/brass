@@ -17,6 +17,7 @@ project follows
 
 ### Changed
 
+- **The Scene outline has its own icon:** Obsidian's Outline icon in brass yellow, so you can tell the two tabs apart. The ribbon button keeps the Brass logo (#375).
 - **The Scenes panel is now called Scene outline.** It also shows the script's scenes while you're in the script's outline or another note of its project, and going to a scene switches to the script's tab if it's open (#371).
 - **Open scenes is now Show scene outline** in the command palette, to match the new panel. The button on the left ribbon has the same name. Hotkeys keep working (#370).
 - **The Scenes panel is now an outline.** Headings, with their scenes and subheadings inside them, open and close like Obsidian's outline. Each heading and slugline shows its approximate page and its synopsis, and a **…** button for its options: edit the synopsis, move the scene, or expand or collapse everything inside a heading. Right-click works too. A search icon shows a search field, as in Obsidian's outline (#373). Filters, **New scene** and the other buttons are behind another icon, which changes color while a filter is on. The icons and the search field stay in view while the outline scrolls. Headings can have synopses, and the cursor's row is highlighted (#369).

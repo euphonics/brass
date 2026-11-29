@@ -52,7 +52,11 @@ import type { Command, Editor } from "obsidian";
 import { scriptByOutline, scriptForRelatedNote } from "./projects/relatedNotes";
 import { renderThreads } from "./threads/threadRender";
 import { openCharacterPicker } from "./commands/character";
-import { BRASS_ICON, registerBrassIcon } from "./ui/brassIcon";
+import {
+  BRASS_ICON,
+  SCENE_OUTLINE_ICON,
+  registerBrassIcons,
+} from "./ui/brassIcon";
 import { registerBundledFont } from "./editor/bundledFont";
 import { createSynopsisHideExtension } from "./editor/synopsisHide";
 import { createPhoneBarExtension, type PhoneButton } from "./editor/phoneBar";
@@ -331,7 +335,7 @@ export default class BrassPlugin extends Plugin {
     this.register(() => this.restoreCompletr());
     this.app.workspace.onLayoutReady(() => this.followLinkOnThreads());
     registerFountainCodeBlockProcessor(this);
-    registerBrassIcon();
+    registerBrassIcons();
     // Courier Prime on every device (phones have no installed copy), in
     // the main window and in pop-out windows.
     this.register(registerBundledFont(this.app.workspace.containerEl.doc));
@@ -366,6 +370,7 @@ export default class BrassPlugin extends Plugin {
     this.addCommand({
       id: "open-scene-workspace",
       name: "Show scene outline",
+      icon: SCENE_OUTLINE_ICON,
       callback: () => void this.openScenes(),
     });
     this.addCommand({

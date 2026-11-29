@@ -37,7 +37,21 @@ export const BRASS_ICON_SVG =
   '<path d="M128 190 Q132 150 148 136" stroke="#F8E3A0" stroke-width="12" fill="none" stroke-linecap="round"/>' +
   "</g></g>";
 
-/** Register the logo so views, the ribbon and setIcon can use BRASS_ICON. */
-export function registerBrassIcon(): void {
+/** Icon name of the Scene outline (#375). */
+export const SCENE_OUTLINE_ICON = "brass-scene-outline";
+
+/**
+ * Obsidian's Outline icon (Lucide "list", drawn on a 24 grid) in the logo's
+ * yellow, so the two outlines' tabs are easy to tell apart.
+ */
+export const SCENE_OUTLINE_ICON_SVG =
+  '<g transform="scale(4.166667)" fill="none" stroke="#E2B649" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/>' +
+  '<path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>' +
+  "</g>";
+
+/** Register Brass's icons so views, the ribbon and setIcon can use them. */
+export function registerBrassIcons(): void {
   addIcon(BRASS_ICON, BRASS_ICON_SVG);
+  addIcon(SCENE_OUTLINE_ICON, SCENE_OUTLINE_ICON_SVG);
 }

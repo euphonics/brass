@@ -18,7 +18,7 @@
 import { ItemView } from "obsidian";
 import type { IconName, WorkspaceLeaf } from "obsidian";
 import type BrassPlugin from "../main";
-import { BRASS_ICON } from "./brassIcon";
+import { SCENE_OUTLINE_ICON } from "./brassIcon";
 import { newScenePanelState, renderSceneWorkspace } from "./sceneWorkspace";
 
 /** Kept from the old palette so sidebars saved with it still open. */
@@ -48,7 +48,7 @@ export class ScenesView extends ItemView {
   }
 
   getIcon(): IconName {
-    return BRASS_ICON;
+    return SCENE_OUTLINE_ICON;
   }
 
   async onOpen(): Promise<void> {
