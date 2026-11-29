@@ -98,11 +98,20 @@ export function noteByProperty(
   key: LinkProperty,
   isSource: (file: TFile) => boolean,
 ): TFile | null {
-  return (
-    notesNaming(app, file).find(
-      (named) => named.key === key && isSource(named.source),
-    )?.source ?? null
-  );
+  return notesByProperty(app, file, key, isSource)[0] ?? null;
+}
+
+/** Every note (that `isSource` accepts) whose `key` links to `file`. */
+export function notesByProperty(
+  app: App,
+  file: TFile,
+  key: LinkProperty,
+  isSource: (file: TFile) => boolean,
+): TFile[] {
+  const sources = notesNaming(app, file)
+    .filter((named) => named.key === key && isSource(named.source))
+    .map(({ source }) => source);
+  return [...new Set(sources)];
 }
 
 /**

@@ -129,6 +129,8 @@ and examples of the Fountain format.
 - A **Project notes** panel with the project's script, outline, boneyard and
   other notes, grouped by tag or folder. Run **Show project notes**. **Set
   current project** keeps both panels on one project wherever you go.
+- **Move selection to the outline** and **Move selection to the pages** move
+  text between a script and its outline, under the same heading.
 - **Longer scripts** can be split across several files and treated as one
   screenplay (see [Screenplay projects](#screenplay-projects)).
 - **Character pages**: ordinary notes about each character, linked to the

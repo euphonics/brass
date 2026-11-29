@@ -64,6 +64,10 @@ recover from Obsidian's file history.
 - **Picking or creating a boneyard or outline note** for a script sets the
   script's `boneyard` or `outline` property, and adds `brass: boneyard` or
   `brass: outline` to that note, unless it already has a `brass` type.
+- **Move selection to the outline** and **Move selection to the pages** take the
+  selected text out of this note and add it to the script's outline, or the
+  outline's script, with any headings it needs. The other note has its own undo
+  only if it's open for editing; otherwise use Obsidian's file history.
 - **Exports** (Fountain, Final Draft, PDF) always create a new file. Your
   screenplay is never changed.
 

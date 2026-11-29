@@ -151,6 +151,26 @@ with the script. A script at the top of your vault has no project folder, so mov
 it into a folder of its own to use Project notes. To set a project, open one of
 its notes first, unless you have set it before.
 
+## Move text between the script and the outline
+
+Select text in a script and run **Move selection to the outline**, or in an
+outline and run **Move selection to the pages**. It moves as it is, under the same
+heading in the other note. Both commands can have hotkeys.
+
+- Brass goes by the links from **Link scene headings** first, then by the
+  heading's name, at any level. A slugline can match too.
+- The text goes at the end of that heading's own text, before its subheadings.
+  In a script, that's after the scenes under that heading.
+- A missing heading is added beside the same neighbors.
+- If there's more than one place it could go, such as the same heading under
+  another act, Brass asks. Close the dialog to move nothing.
+- If you select headings, the text under each goes under its own heading.
+
+A notice says where the text went. Each note has its own Undo: to reverse a move,
+undo it in both. The other note has one only if it was open for editing. If
+either note changes before the text is added, nothing moves. If your note changes
+after that, the text stays in both, and a notice says so.
+
 ## Desktop acceptance checklist
 
 Use only the isolated **Brass Test Vault**. Reload the plugin after installing

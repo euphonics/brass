@@ -16,7 +16,7 @@
  */
 
 import { Notice } from "obsidian";
-import { TFile, type MarkdownView } from "obsidian";
+import { TFile, type Editor, type MarkdownView } from "obsidian";
 import type BrassPlugin from "../main";
 import { variablesFolder } from "../editor/projectVariables";
 import {
@@ -33,6 +33,7 @@ import {
   noteFromProperty,
   pickNearbyNote,
   setPropertyInEditor,
+  siblingPath,
 } from "./linkedNote";
 
 /*
@@ -69,15 +70,19 @@ export function unmatchedNotice(
   return `${count} no heading in ${outline}: ${shown}${more}.`;
 }
 
-export async function linkSceneHeadings(
+/**
+ * The script's outline: its `outline` property, or else the note named
+ * after it in its folder, or else the one the writer picks (or creates,
+ * with `create`). The script then remembers it in the property; a
+ * .fountain file can't, so it's found or asked each time.
+ */
+export async function outlineForScript(
   plugin: BrassPlugin,
-  view: MarkdownView,
-): Promise<void> {
-  const file = view.file;
-  if (file === null) return;
+  file: TFile,
+  editor: Editor,
+  create = false,
+): Promise<TFile | null> {
   const { app } = plugin;
-  const editor = view.editor;
-
   let outline: TFile | null =
     file.extension === "md"
       ? noteFromProperty(app, file, editor.getValue(), PROPERTY)
@@ -98,8 +103,16 @@ export async function linkSceneHeadings(
       title: "Outline for this script",
       placeholder: "Pick the outline note",
       folder: variablesFolder(app, file),
+      ...(create
+        ? {
+            create: {
+              label: `Create "${file.basename} Outline" next to this script`,
+              path: siblingPath(file, "Outline"),
+            },
+          }
+        : {}),
     });
-    if (outline === null) return;
+    if (outline === null) return null;
     await markNoteType(app, outline, "outline");
   }
   if (noteFromProperty(app, file, editor.getValue(), PROPERTY) === null) {
@@ -113,6 +126,19 @@ export async function linkSceneHeadings(
       await markNoteType(app, outline, "outline");
     }
   }
+  return outline;
+}
+
+export async function linkSceneHeadings(
+  plugin: BrassPlugin,
+  view: MarkdownView,
+): Promise<void> {
+  const file = view.file;
+  if (file === null) return;
+  const { app } = plugin;
+  const editor = view.editor;
+  const outline = await outlineForScript(plugin, file, editor);
+  if (outline === null) return;
 
   const headings = noteHeadings((await app.vault.read(outline)).split("\n"));
   if (headings.length === 0) {

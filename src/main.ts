@@ -120,7 +120,11 @@ import {
 } from "./editor/boneyardMarkers";
 import { createVariableHighlightExtension } from "./editor/variables";
 import { registerFountainCodeBlockProcessor } from "./editor/fountainCodeBlock";
-import { isCharacterFrontmatter, noteType } from "./characters/catalogue";
+import {
+  isCharacterFrontmatter,
+  noteType,
+  type NoteType,
+} from "./characters/catalogue";
 import {
   loadScreenplayContext,
   openAdjacentProjectPart,
@@ -140,6 +144,7 @@ import {
   type BrassSettings,
 } from "./settings/settings";
 import { PickerModal } from "./ui/pickers";
+import { moveSelectionTo, scriptsNamedLike } from "./commands/moveToLinked";
 import { ObsidianOutline } from "./integrations/obsidianOutline";
 import { NoteChanges } from "./projects/noteChanges";
 import { SCENES_VIEW_TYPE, ScenesView } from "./ui/scenesView";
@@ -547,6 +552,21 @@ export default class BrassPlugin extends Plugin {
         return true;
       },
     });
+    for (const to of ["outline", "pages"] as const) {
+      this.addCommand({
+        id: `screenplay-move-selection-to-${to}`,
+        name: `Screenplay: Move selection to the ${to}`,
+        checkCallback: (checking) => {
+          const view = this.activeMarkdownView();
+          const file = view?.file ?? null;
+          if (view === null || file === null) return false;
+          if (to === "outline" ? !this.isScript(file) : !this.isOutline(file))
+            return false;
+          if (!checking) void moveSelectionTo(this, view, to);
+          return true;
+        },
+      });
+    }
     this.addCommand({
       id: "screenplay-move-to-boneyard",
       name: "Screenplay: Move boneyard to the boneyard note",
@@ -1406,11 +1426,7 @@ export default class BrassPlugin extends Plugin {
           file,
           (candidate) => this.isProjectFile(candidate),
           // A boneyard or outline in screenplay format isn't the script.
-          (candidate) =>
-            this.isScreenplayFile(candidate) &&
-            noteType(
-              this.app.metadataCache.getFileCache(candidate)?.frontmatter,
-            ) === null,
+          (candidate) => this.isScript(candidate),
         );
     this.scriptForNoteCache.set(file.path, script);
     return script;
@@ -1867,6 +1883,30 @@ export default class BrassPlugin extends Plugin {
     ) === null
       ? null
       : "outline";
+  }
+
+  /** What the note says it is in its `brass` property (#374). */
+  private typeOf(file: TFile): NoteType | null {
+    return noteType(this.app.metadataCache.getFileCache(file)?.frontmatter);
+  }
+
+  /** A screenplay that isn't a boneyard or outline in that format. */
+  isScript(file: TFile): boolean {
+    return this.isScreenplayFile(file) && this.typeOf(file) === null;
+  }
+
+  /**
+   * A note that says it's an outline, that a script names as one, or
+   * that's named after a script beside it.
+   */
+  private isOutline(file: TFile): boolean {
+    if (file.extension !== "md" || this.isScript(file)) return false;
+    const type = this.typeOf(file);
+    if (type !== null) return type === "outline";
+    return (
+      scriptsNamedLike(this, file).length > 0 ||
+      this.boneyardSource(file) === "outline"
+    );
   }
 
   /**

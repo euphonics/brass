@@ -16,7 +16,6 @@
  */
 
 import { Notice, type HeadingCache, type TFile } from "obsidian";
-import { noteType } from "../characters/catalogue";
 import type BrassPlugin from "../main";
 import { pageLabel, type SceneRow } from "../scenes/outline";
 
@@ -313,17 +312,9 @@ export class ObsidianOutline {
     if (this.headingsFor(view.file) !== null) view.update();
   }
 
-  private isScript(file: TFile): boolean {
-    const { app } = this.plugin;
-    return (
-      this.plugin.isScreenplayFile(file) &&
-      noteType(app.metadataCache.getFileCache(file)?.frontmatter) === null
-    );
-  }
-
   /** The list for `file`, perhaps of an earlier version; null for none. */
   private headingsFor(file: TFile | null): OutlineHeading[] | null {
-    if (file === null || !this.isScript(file)) return null;
+    if (file === null || !this.plugin.isScript(file)) return null;
     if (!this.isCurrent(file)) this.schedule();
     return this.lists.get(file.path)?.headings ?? null;
   }
@@ -352,7 +343,7 @@ export class ObsidianOutline {
         view.containerEl.isShown() &&
         this.version(file) !== null &&
         !this.isCurrent(file) &&
-        this.isScript(file)
+        this.plugin.isScript(file)
       )
         return file;
     }
