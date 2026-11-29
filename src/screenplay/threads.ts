@@ -91,11 +91,18 @@ export function onlyThreads(line: string): boolean {
 
 /**
  * `source` with every thread taken out, for exports. A line that held only
- * threads goes, so it leaves no extra blank line.
+ * threads goes, so it leaves no extra blank line. `kept`, if given,
+ * gets which line of `source` each line of the result is (#385).
  */
-export function stripThreadsFromSource(source: string): string {
-  if (!source.includes("[&")) return source;
+export function stripThreadsFromSource(
+  source: string,
+  kept: number[] = [],
+): string {
   const lines = source.split("\n");
+  if (!source.includes("[&")) {
+    for (const index of lines.keys()) kept.push(index);
+    return source;
+  }
   const out: string[] = [];
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? "";
@@ -106,6 +113,7 @@ export function stripThreadsFromSource(source: string): string {
       continue;
     }
     out.push(stripThreads(line));
+    kept.push(index);
   }
   return out.join("\n");
 }

@@ -215,6 +215,13 @@ export interface LayoutOptions {
    * the printed page gets it: the Fountain text never changes.
    */
   continued?: boolean;
+  /**
+   * Told where each element (by its line) starts, and again if it goes on
+   * to another page: the page, from 0, and how far down its text area, from
+   * 0 to 1. Action lines with no blank line between them count as their
+   * first line. For page numbers without a PDF (#385).
+   */
+  onPlace?: (line: number, page: number, down: number) => void;
 }
 
 /** A cue that already says (CONT'D). */
@@ -235,6 +242,16 @@ export function layoutScreenplay(
   const pages: ScreenplayLayoutPage[] = [{ blocks: [] }];
   let page = pages[0];
   let cursor = TOP_MARGIN;
+
+  const textHeight = dimensions.height - TOP_MARGIN - BOTTOM_MARGIN;
+  const place = (line: number | undefined, top: number): void => {
+    if (line !== undefined)
+      options.onPlace?.(
+        line,
+        pages.length - 1,
+        (top - TOP_MARGIN) / textHeight,
+      );
+  };
 
   const addPage = (): void => {
     page = { blocks: [] };
@@ -266,8 +283,10 @@ export function layoutScreenplay(
     type: ScreenplayElementType,
     lines: string[],
     gap = 0,
+    sourceLine?: number,
   ): void => {
     const style = styleFor(type, dimensions.width);
+    place(sourceLine, cursor + gap);
     page.blocks.push({
       type,
       lines,
@@ -282,7 +301,7 @@ export function layoutScreenplay(
   const partLines = (part: ScreenplayElement): string[] =>
     wrap(markEmphasis(screenplayElementText(part)), part.type);
   const appendParts = (parts: readonly ScreenplayElement[]): void => {
-    for (const part of parts) append(part.type, partLines(part));
+    for (const part of parts) append(part.type, partLines(part), 0, part.line);
   };
   /**
    * Where to split a speech that doesn't fit: the latest sentence end
@@ -387,7 +406,10 @@ export function layoutScreenplay(
           )
         : wrapScreenplayText(text, characters);
     const column = (elements: readonly ScreenplayElement[], x: number) => {
-      const blocks: Omit<ScreenplayLayoutBlock, "top">[] = [];
+      const blocks: {
+        block: Omit<ScreenplayLayoutBlock, "top">;
+        line: number;
+      }[] = [];
       let height = 0;
       for (const part of elements) {
         const text = markEmphasis(screenplayElementText(part));
@@ -401,11 +423,14 @@ export function layoutScreenplay(
           maximumCharacters - Math.round(offset / CHARACTER_WIDTH);
         const lines = wrapColumn(text, characters);
         blocks.push({
-          type: part.type,
-          lines,
-          left: x + offset,
-          width: characters * CHARACTER_WIDTH,
-          align: "left",
+          block: {
+            type: part.type,
+            lines,
+            left: x + offset,
+            width: characters * CHARACTER_WIDTH,
+            align: "left",
+          },
+          line: part.line,
         });
         height += lines.length * lineHeight;
       }
@@ -427,7 +452,8 @@ export function layoutScreenplay(
     const top = cursor + gap;
     for (const side of sides) {
       let y = top;
-      for (const block of side.blocks) {
+      for (const { block, line } of side.blocks) {
+        place(line, y);
         page.blocks.push({ ...block, top: y });
         y += block.lines.length * lineHeight;
       }
@@ -572,18 +598,31 @@ export function layoutScreenplay(
           ? wrap(withContinued(written), "character")
           : firstCue;
         // Each parenthetical is atomic and tied to the first following dialogue line.
-        const units: { type: ScreenplayElementType; lines: string[] }[][] = [];
-        let pending: { type: ScreenplayElementType; lines: string[] }[] = [];
+        interface SpeechPart {
+          type: ScreenplayElementType;
+          lines: string[];
+          /** Its line, on the first of its lines. */
+          source?: number;
+        }
+        const units: SpeechPart[][] = [];
+        let pending: SpeechPart[] = [];
         for (const part of speech) {
           const lines = wrap(
             markEmphasis(screenplayElementText(part)),
             part.type,
           );
           if (part.type === "parenthetical")
-            pending.push({ type: part.type, lines });
+            pending.push({ type: part.type, lines, source: part.line });
           else
-            for (const line of lines) {
-              units.push([...pending, { type: part.type, lines: [line] }]);
+            for (const [at, line] of lines.entries()) {
+              units.push([
+                ...pending,
+                {
+                  type: part.type,
+                  lines: [line],
+                  ...(at === 0 ? { source: part.line } : {}),
+                },
+              ]);
               pending = [];
             }
         }
@@ -617,7 +656,7 @@ export function layoutScreenplay(
             ? sentenceSplit(speech, available - firstCue.length - 1)
             : null;
           if (split) {
-            append("character", firstCue, gap);
+            append("character", firstCue, gap, element.line);
             appendParts(split.before);
             append("character", ["(MORE)"]);
             addPage();
@@ -653,9 +692,15 @@ export function layoutScreenplay(
             gap = 0;
             continue;
           }
-          append("character", cueLines, gap);
+          append(
+            "character",
+            cueLines,
+            gap,
+            offset === 0 ? element.line : undefined,
+          );
           for (const unit of units.slice(offset, stop))
             for (const part of unit) {
+              place(part.source, cursor);
               const last = page.blocks[page.blocks.length - 1];
               if (
                 last?.type === part.type &&
@@ -763,6 +808,7 @@ export function layoutScreenplay(
         }
       }
       const pageLines = lines.slice(0, availableLines);
+      place(element.line, top);
       page.blocks.push({
         type: element.type,
         lines: pageLines,
@@ -801,6 +847,21 @@ export function layoutScreenplay(
     lineHeight,
     pages,
   };
+}
+
+/** How much of the last page's text area is used, from 0 to 1. */
+export function usedHeight(layout: ScreenplayLayout): number {
+  const { pages, dimensions, lineHeight } = layout;
+  const bottom = Math.max(
+    TOP_MARGIN,
+    ...(pages[pages.length - 1]?.blocks ?? []).map(
+      ({ top, lines }) => top + lines.length * lineHeight,
+    ),
+  );
+  return Math.min(
+    1,
+    (bottom - TOP_MARGIN) / (dimensions.height - TOP_MARGIN - BOTTOM_MARGIN),
+  );
 }
 
 /**

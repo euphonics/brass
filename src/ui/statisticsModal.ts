@@ -18,10 +18,7 @@
 import { Modal } from "obsidian";
 import type { App } from "obsidian";
 import type { ScreenplayStatistics } from "../screenplay/model";
-import {
-  formatEstimatedPages,
-  formatEstimatedRuntime,
-} from "../screenplay/status";
+import { formatPageCount, formatEstimatedRuntime } from "../screenplay/status";
 
 interface StatisticRow {
   label: string;
@@ -31,8 +28,9 @@ interface StatisticRow {
 function statisticRows(statistics: ScreenplayStatistics): StatisticRow[] {
   return [
     {
-      label: "Estimated pages",
-      value: formatEstimatedPages(statistics.estimatedPages),
+      label:
+        statistics.printedPages === undefined ? "Estimated pages" : "Pages",
+      value: formatPageCount(statistics),
     },
     {
       label: "Estimated runtime",

@@ -111,6 +111,8 @@ export interface ScreenplayContext {
   owner: TFile;
   project: ResolvedScreenplayProject | null;
   parts: TFile[];
+  /** The whole text of each of `parts`. */
+  partSources: string[];
   document: ScreenplayDocument;
   source: string;
   characterFolder: string;
@@ -213,6 +215,7 @@ export async function loadScreenplayContext(
       owner: file,
       project: null,
       parts: [file],
+      partSources: [source],
       document: documentWithProperties(source),
       source: stripObsidianFrontmatter(source),
       characterFolder: resolveCharacterFolder(
@@ -242,6 +245,7 @@ export async function loadScreenplayContext(
     owner: project.file,
     project,
     parts,
+    partSources: sources,
     document: { ...document, ...(titlePage ? { titlePage } : {}) },
     source: sources.map(stripObsidianFrontmatter).join("\n\n"),
     characterFolder: resolveCharacterFolder(

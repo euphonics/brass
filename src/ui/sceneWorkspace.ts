@@ -51,6 +51,7 @@ import {
   pageLabel,
   type OutlineNode,
 } from "../scenes/outline";
+import type { PageMap } from "../screenplay/pageMap";
 import type { SceneRecovery } from "../scenes/transactions";
 import { parseSceneHeadingParts } from "../screenplay/indexer";
 
@@ -168,7 +169,7 @@ function outlineKey(workspace: SceneWorkspace, nodes: OutlineNode[]): string {
 interface RenderedOutline {
   key: string;
   /** The latest data; rows read it when used, so it is never stale. */
-  current: { workspace: SceneWorkspace };
+  current: { workspace: SceneWorkspace; pages: PageMap | null };
   /** Move the highlight to the row the cursor is in. */
   markActive: () => void;
 }
@@ -240,8 +241,10 @@ export async function renderSceneWorkspace(
   refresh: () => void,
 ): Promise<void> {
   let loaded: SceneWorkspace;
+  let pages: PageMap | null;
   try {
     loaded = await loadSceneWorkspace(plugin, plugin.sceneTarget());
+    ({ map: pages } = await plugin.pageCounts.count(loaded.files));
   } catch (error) {
     if (!isCurrent()) return;
     renderedOutlines.delete(container);
@@ -267,7 +270,8 @@ export async function renderSceneWorkspace(
     isOwnerOpen(shown) === isOwnerOpen(loaded) &&
     shown.issues.join("\n") === loaded.issues.join("\n") &&
     shown.files.length === loaded.files.length &&
-    shown.files.every((file, at) => file === loaded.files[at])
+    shown.files.every((file, at) => file === loaded.files[at]) &&
+    rendered.current.pages === pages
   ) {
     rendered.current.workspace = loaded;
     rendered.markActive();
@@ -275,7 +279,7 @@ export async function renderSceneWorkspace(
   }
   const key = outlineKey(
     loaded,
-    buildOutline(loaded.files, EMPTY_SCENE_FILTERS),
+    buildOutline(loaded.files, EMPTY_SCENE_FILTERS, pages),
   );
   if (rendered !== undefined && rendered.key === key) {
     rendered.current.workspace = loaded;
@@ -283,7 +287,7 @@ export async function renderSceneWorkspace(
     return;
   }
 
-  const current = { workspace: loaded };
+  const current = { workspace: loaded, pages };
   const { filters, collapsed } = state;
   const all = loaded.files.flatMap((file) => file.scenes);
   const writeIssue = loaded.issues[0] ?? null;
@@ -643,7 +647,7 @@ export async function renderSceneWorkspace(
     rows.length = 0;
     markFiltered();
     const filtered = isFiltered(filters);
-    const nodes = buildOutline(current.workspace.files, filters);
+    const nodes = buildOutline(current.workspace.files, filters, current.pages);
     if (filtered) {
       const note = list.createDiv({ cls: "brass-outline-filtered" });
       const shown = flattenOutline(nodes).filter(

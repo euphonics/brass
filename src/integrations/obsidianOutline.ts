@@ -25,7 +25,14 @@ import {
   sectionEnd,
   type DropRow,
 } from "../scenes/moveSection";
-import { pageLabel, sceneRows, type SceneRow } from "../scenes/outline";
+import {
+  pageLabel,
+  rowsWithPages,
+  sceneRows,
+  type SceneRow,
+} from "../scenes/outline";
+import { loadScreenplayContext, projectForFile } from "../projects/vault";
+import type { PageMap } from "../screenplay/pageMap";
 
 /*
  * Scenes in Obsidian's own Outline (#377). For scripts only, its list of
@@ -401,10 +408,12 @@ export class ObsidianOutline {
       const source = await app.vault.cachedRead(file);
       // Saved again meanwhile: this text may not go with these headings.
       if (this.version(file) === version) {
-        const rows = await statisticsWorker.outline({
+        const found = await statisticsWorker.outline({
           source,
           pageSize: settings.pageSize,
         });
+        const { map, part } = await this.pagesOf(file, source);
+        const rows = rowsWithPages(found, map, part);
         // Nothing found (say, properties that never close): Obsidian's own.
         list = {
           version,
@@ -429,10 +438,52 @@ export class ObsidianOutline {
     if (this.needsReading() !== null) this.schedule();
   }
 
-  /** The page size changed: read again. */
-  pageSizeChanged(): void {
-    for (const list of this.lists.values()) list.version = undefined;
-    this.refresh();
+  /**
+   * The pages of `file`'s script, counted or to be counted from its text
+   * now (as the status bar does, so both use the same count).
+   */
+  private async pagesOf(
+    file: TFile,
+    saved: string,
+  ): Promise<{ map: PageMap | null; part: number }> {
+    const { app, settings, pageCounts } = this.plugin;
+    const source = openEditor(app, file)?.getValue() ?? saved;
+    let parts = [{ path: file.path, source }];
+    if (projectForFile(app, file) !== null) {
+      const context = await loadScreenplayContext(
+        app,
+        file,
+        settings.characterFolder,
+        source,
+      );
+      parts = context.parts.map(({ path }, at) => ({
+        path,
+        source: context.partSources[at] ?? "",
+      }));
+    }
+    const { map, paths } = await pageCounts.count(parts);
+    const part = paths.indexOf(file.path);
+    return { map: part === -1 ? null : map, part };
+  }
+
+  /** The pages were counted again: show the ones that changed. */
+  pagesChanged(): void {
+    for (const [path, list] of this.lists) {
+      const counted = this.plugin.pageCounts.latest(path);
+      if (list.headings === null || !counted) continue;
+      const rows = rowsWithPages(list.rows, counted.map, counted.part);
+      if (rows === list.rows) continue;
+      const changed = new Map(list.rows.map((row, at) => [row, rows[at]]));
+      list.headings = list.headings.map((heading) => {
+        const row = heading.brass && changed.get(heading.brass);
+        return row && row !== heading.brass
+          ? { ...heading, brass: row }
+          : heading;
+      });
+      list.rows = rows;
+      for (const view of [...this.attached.keys()])
+        if (view.file?.path === path) view.update();
+    }
   }
 
   /** Give each row its page and synopsis, after its text. */
@@ -571,7 +622,13 @@ export class ObsidianOutline {
       }
       // Show it now. Obsidian reads the script again once it's saved, and
       // the next list then comes from that.
-      const moved = sceneRows(sceneFile(file.path, after, settings.pageSize));
+      // Its pages are about where they were, until they're counted again.
+      const counted = this.plugin.pageCounts.latest(file.path);
+      const moved = rowsWithPages(
+        sceneRows(sceneFile(file.path, after, settings.pageSize)),
+        counted?.map ?? null,
+        counted?.part ?? 0,
+      );
       this.lists.set(file.path, {
         version: this.version(file),
         headings: mergeHeadings(null, moved),

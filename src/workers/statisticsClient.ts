@@ -21,6 +21,8 @@ import type {
   ScreenplayStatistics,
 } from "../screenplay/model";
 import type { SceneRow } from "../scenes/outline";
+import type { PageMap } from "../screenplay/pageMap";
+import { computePageMap, type PageMapRequest } from "./pageLayout";
 import {
   computeCurrentPage,
   computeIndex,
@@ -65,8 +67,12 @@ export class StatisticsWorker {
     return this.run("outline", request, () => computeOutline(request));
   }
 
+  pageMap(request: PageMapRequest): Promise<PageMap | null> {
+    return this.run("pageMap", request, () => computePageMap(request));
+  }
+
   private run<T>(
-    kind: "statistics" | "page" | "index" | "outline",
+    kind: "statistics" | "page" | "index" | "outline" | "pageMap",
     request: object,
     fallback: () => T,
   ): Promise<T> {

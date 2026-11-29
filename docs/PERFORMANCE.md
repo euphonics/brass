@@ -155,3 +155,21 @@ plain mode minus Brass off, in the same run.
 The behavior replay (`regress.ps1`, 214 cases) differed from 0.1.1 in 10
 cases, all intended (#252/#266, #255/#282, #256, #284). `baseline.json` is
 now the 0.1.2 candidate.
+
+## Page counts from the PDF's layout (#385, 2026-11-29)
+
+Pages are counted with the PDF's own layout, in the worker, when a script is
+opened and after 3 seconds without typing (`PageCounts`). The status bar, the
+statistics and both outlines share one count, and nothing runs when none of
+them shows pages. Moving the cursor only looks its page up.
+
+Measured on the dev PC in Obsidian's worker (median of 9):
+
+| Script           | Word count | Layout after it | Layout alone | Main thread |
+| ---------------- | ---------- | --------------- | ------------ | ----------- |
+| Perf 2x (120 p.) | 20.5 ms    | 21.1 ms         | 32.2 ms      | 0.4 ms      |
+| Perf 8x (480 p.) | 81.6 ms    | 85.2 ms         | 136.3 ms     | 1.2 ms      |
+
+"After it" is the usual case: the layout uses the cleaned and parsed text the
+word count just made. Plain Node took about half as long, so measure worker
+code in Obsidian. The speed check passes with Obsidian's Outline visible.

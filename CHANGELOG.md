@@ -21,6 +21,7 @@ project follows
 
 ### Changed
 
+- **Page counts match the PDF.** The status bar, the statistics, the Scene outline and Obsidian's Outline now use the PDF's own layout, as a clean PDF prints with your settings and without its title page, instead of an estimate that came out low (about 96 pages for a 100-page script). No PDF is made: Brass only works out where the lines and pages break, in the background, when you open a script and after 3 seconds without typing. Until then, the last count stays. The total is a whole number, like `p. 53 of 100`; a `~` before it means it's still an estimate, because the script can't be laid out. The runtime uses the new count too. In a project with several files, the current page and the Outline's pages now count from the start of the script, not of the file (#385).
 - **Tab on an empty line after a heading starts a character.** With a blank line under the heading, Tab now moves to the character column and opens the character list, instead of the scene types. Enter or Tab at the end of the heading still starts a slugline (#379).
 - **The Scene outline has its own icon:** Obsidian's Outline icon in brass yellow, so you can tell the two tabs apart. The ribbon button keeps the Brass logo (#375).
 - **The Scenes panel is now called Scene outline.** It also shows the script's scenes while you're in the script's outline or another note of its project, and going to a scene switches to the script's tab if it's open (#371).

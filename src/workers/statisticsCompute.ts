@@ -29,6 +29,7 @@ import { calculateStatistics } from "../screenplay/statistics";
 import { buildScreenplayIndex } from "../screenplay/indexer";
 import { sceneFile } from "../scenes/model";
 import { sceneRows, type SceneRow } from "../scenes/outline";
+import { printedDocument } from "./pageLayout";
 
 export interface StatisticsRequest {
   source: string;
@@ -48,13 +49,10 @@ export interface StatisticsRequest {
 export function computeStatistics(
   request: StatisticsRequest,
 ): ScreenplayStatistics {
-  const parsed = parseFountain(
-    exportedFountainText(request.source, {
-      clean: true,
-      cleanExport: request.cleanExport,
-      markCapitalsAsAction: request.markCapitalsAsAction,
-    }),
-  );
+  const { document: parsed } = printedDocument(request.source, {
+    cleanExport: request.cleanExport,
+    markCapitalsAsAction: request.markCapitalsAsAction,
+  });
   // The frontmatter's title page wins; otherwise the Fountain one, if any.
   const titlePage = request.titlePage ?? parsed.titlePage;
   const document = { ...parsed, ...(titlePage ? { titlePage } : {}) };

@@ -31,12 +31,14 @@ import {
   type PageRequest,
   type StatisticsRequest,
 } from "./statisticsCompute";
+import { computePageMap, type PageMapRequest } from "./pageLayout";
 
 type Message =
   | ({ id: number; kind: "statistics" } & StatisticsRequest)
   | ({ id: number; kind: "page" } & PageRequest)
   | ({ id: number; kind: "index" } & IndexRequest)
-  | ({ id: number; kind: "outline" } & OutlineRequest);
+  | ({ id: number; kind: "outline" } & OutlineRequest)
+  | ({ id: number; kind: "pageMap" } & PageMapRequest);
 
 interface WorkerScope {
   onmessage: ((event: { data: Message }) => void) | null;
@@ -55,7 +57,9 @@ scope.onmessage = (event) => {
           ? computeIndex(message)
           : message.kind === "outline"
             ? computeOutline(message)
-            : computeStatistics(message);
+            : message.kind === "pageMap"
+              ? computePageMap(message)
+              : computeStatistics(message);
     scope.postMessage({ id: message.id, result });
   } catch (error) {
     scope.postMessage({ id: message.id, error: String(error) });

@@ -2855,7 +2855,6 @@ export class BrassSettingTab extends PluginSettingTab {
     }
     if (key === "tabIcons") this.plugin.tabIcons.refresh();
     if (key === "outlineScenes") this.plugin.obsidianOutline.refresh();
-    if (key === "pageSize") this.plugin.obsidianOutline.pageSizeChanged();
     if (key === "projectNoteGroups" || key === "projectNoteExcludedTags")
       this.plugin.refreshProjectNotes();
     if (key === "phoneButtons" || key === "phoneButtonLabels") {

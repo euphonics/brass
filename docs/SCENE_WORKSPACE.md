@@ -59,7 +59,8 @@ The outline shows the open script, or the script of the open note (its outline,
 say). With a current project set, it stays on that project; when the open note
 isn't part of the script, the title is the name of the script or project note.
 
-Page positions are estimates, not exact pagination. A script in several files
+Page positions come from the PDF's own layout (a clean PDF with your settings,
+without the title page). They're updated after 3 seconds without typing. A script in several files
 has a row for each file; their order comes from `parts`. The plugin does not
 scan your vault or create new chapter files.
 

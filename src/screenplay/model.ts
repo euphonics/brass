@@ -113,5 +113,7 @@ export interface ScreenplayStatistics {
   dialogueBlocks: number;
   actionBlocks: number;
   estimatedPages: number;
+  /** Whole pages in the PDF, without its title page, once counted. */
+  printedPages?: number;
   estimatedRuntimeMinutes: number;
 }

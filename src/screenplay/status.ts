@@ -30,6 +30,15 @@ export function formatEstimatedPages(pages: number): string {
   return Number.isInteger(pages) ? pages.toFixed(0) : pages.toFixed(1);
 }
 
+/** "100", as in the PDF, or "~96.2" when that isn't known. */
+export function formatPageCount(
+  statistics: Pick<ScreenplayStatistics, "estimatedPages" | "printedPages">,
+): string {
+  return statistics.printedPages === undefined
+    ? `~${formatEstimatedPages(statistics.estimatedPages)}`
+    : statistics.printedPages.toString();
+}
+
 export function formatEstimatedRuntime(minutes: number): string {
   const rounded =
     minutes < 10 ? Math.round(minutes * 10) / 10 : Math.round(minutes);
@@ -42,7 +51,8 @@ export function formatScreenplayStatus(
 ): string {
   const parts = ["Screenplay"];
 
-  const total = `~${formatEstimatedPages(statistics.estimatedPages)}`;
+  // The PDF's own count, or else (when it can't be laid out) an estimate.
+  const total = formatPageCount(statistics);
   if (fields.currentPage != null) {
     parts.push(
       fields.estimatedPages
@@ -50,7 +60,7 @@ export function formatScreenplayStatus(
         : `p. ${fields.currentPage}`,
     );
   } else if (fields.estimatedPages) {
-    parts.push(`${total} pages`);
+    parts.push(`${total} ${total === "1" ? "page" : "pages"}`);
   }
   if (fields.estimatedRuntime) {
     parts.push(

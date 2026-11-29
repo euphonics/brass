@@ -144,6 +144,8 @@ import {
   type BrassSettings,
 } from "./settings/settings";
 import { PickerModal } from "./ui/pickers";
+import { PageCounts, type ScriptPart } from "./screenplay/pageCounts";
+import { pageAt, withPages } from "./screenplay/pageMap";
 import { moveSelectionTo, scriptsNamedLike } from "./commands/moveToLinked";
 import { ObsidianOutline } from "./integrations/obsidianOutline";
 import { NoteChanges } from "./projects/noteChanges";
@@ -976,6 +978,7 @@ export default class BrassPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("editor-change", () => {
         this.obsidianOutline.edited();
+        this.pageCounts.edited();
         this.scheduleRefresh();
       }),
     );
@@ -1084,6 +1087,7 @@ export default class BrassPlugin extends Plugin {
     applyScreenplayFont(null);
     this.tabIcons.clear();
     this.obsidianOutline.detachAll();
+    this.pageCounts.stop();
     this.statisticsWorker.dispose();
     applyLineCommentColor("");
     if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
@@ -1253,6 +1257,7 @@ export default class BrassPlugin extends Plugin {
     await this.saveData(this.settings);
     // What counts as a script is a setting.
     this.forgetProjects();
+    this.pageCounts.settingsChanged();
   }
 
   /**
@@ -1542,7 +1547,10 @@ export default class BrassPlugin extends Plugin {
     }, this.settings.updateDelayMs);
   }
 
-  private async statisticsFor(view: MarkdownView) {
+  /** The statistics of the view's script, and the notes it's made of. */
+  private async statisticsFor(
+    view: MarkdownView,
+  ): Promise<{ statistics: ScreenplayStatistics; parts: ScriptPart[] } | null> {
     const file = view.file;
     if (file === null) return null;
     // A single screenplay note whose text hasn't changed (a cursor move):
@@ -1565,7 +1573,7 @@ export default class BrassPlugin extends Plugin {
       cached.doc === doc &&
       cached.settingsKey === settingsKey
     ) {
-      return cached.statistics;
+      return cached;
     }
     const counts = {
       cleanExport: this.settings.cleanExportPdf,
@@ -1574,11 +1582,13 @@ export default class BrassPlugin extends Plugin {
       minutesPerPage: this.settings.minutesPerPage,
     };
     let key = "";
+    let parts: ScriptPart[];
     let statistics: ScreenplayStatistics;
     if (single) {
       // A single note: everything but the frontmatter title is counted in
       // the background worker, so the main thread only copies the text.
       const text = view.editor.getValue();
+      parts = [{ path: file.path, source: text }];
       statistics = await this.statisticsWorker.compute({
         source: stripObsidianFrontmatter(text),
         titlePage: frontmatterTitlePage(text),
@@ -1599,51 +1609,95 @@ export default class BrassPlugin extends Plugin {
         settingsKey,
       ]);
       if (this.statisticsCache?.key === key) {
-        return this.statisticsCache.statistics;
+        return this.statisticsCache;
       }
+      parts = context.parts.map(({ path }, at) => ({
+        path,
+        source: context.partSources[at] ?? "",
+      }));
       statistics = await this.statisticsWorker.compute({
         source: context.source,
         titlePage: context.document.titlePage,
         ...counts,
       });
     }
-    this.statisticsCache = {
+    const counted = {
       key,
       statistics,
+      parts,
       doc: single ? doc : null,
       settingsKey,
     };
-    return statistics;
+    this.statisticsCache = counted;
+    return counted;
   }
 
   /** Background thread for statistics, the current page and the suggestion index. */
   readonly statisticsWorker = new StatisticsWorker();
   readonly obsidianOutline = new ObsidianOutline(this);
 
+  /** The PDF's pages, for the status bar and both outlines (#385). */
+  readonly pageCounts = new PageCounts({
+    compute: (sources) =>
+      this.statisticsWorker.pageMap({ sources, ...this.pageSettings() }),
+    settings: () => JSON.stringify(this.pageSettings()),
+    changed: () => {
+      const view = this.activeMarkdownView();
+      if (view !== null) this.renderStatus(view);
+      this.refreshScenes();
+      this.obsidianOutline.pagesChanged();
+    },
+  });
+
+  /** What decides where pages break, as in a clean PDF. */
+  private pageSettings() {
+    return {
+      cleanExport: this.settings.cleanExportPdf,
+      markCapitalsAsAction: this.settings.markCapitalsAsAction,
+      pageSize: this.settings.pageSize,
+      continued: this.settings.pdfContinued,
+      indentAction: this.settings.indentActionWithSpaces,
+    };
+  }
+
   private statisticsCache: {
     key: string;
     statistics: ScreenplayStatistics;
+    parts: ScriptPart[];
     /** The editor's text this count is for (single notes only). */
     doc: unknown;
     settingsKey: string;
   } | null = null;
 
   private async showStatistics(view: MarkdownView): Promise<void> {
-    const statistics = await this.statisticsFor(view);
-    if (statistics) new StatisticsModal(this.app, statistics).open();
+    const counted = await this.statisticsFor(view);
+    if (counted === null) return;
+    const { map } = await this.pageCounts.count(counted.parts);
+    new StatisticsModal(
+      this.app,
+      withPages(counted.statistics, map, this.settings.minutesPerPage),
+    ).open();
   }
 
   private async refreshStatusFor(view: MarkdownView): Promise<void> {
     const file = view.file;
-    const statistics = await this.statisticsFor(view);
+    const counted = await this.statisticsFor(view);
+    // Only when something shows them. The first count is waited for, so the
+    // numbers don't change right after they appear.
+    const showsPages =
+      this.settings.showEstimatedPages ||
+      this.settings.showCurrentPage ||
+      this.settings.showEstimatedRuntime;
+    if (counted !== null && showsPages)
+      await this.pageCounts.count(counted.parts);
     if (
-      statistics === null ||
+      counted === null ||
       file === null ||
       file !== this.activeFile() ||
       (projectForFile(this.app, file) === null && !this.isScreenplayFile(file))
     )
       return;
-    this.lastStatus = { file, statistics };
+    this.lastStatus = { file, ...counted };
     this.renderStatus(view);
   }
 
@@ -1651,6 +1705,7 @@ export default class BrassPlugin extends Plugin {
   private lastStatus: {
     file: TFile;
     statistics: ScreenplayStatistics;
+    parts: ScriptPart[];
   } | null = null;
   private cursorTimer: number | null = null;
 
@@ -1680,11 +1735,15 @@ export default class BrassPlugin extends Plugin {
   }
 
   /**
-   * The page the cursor is on, counted as in a clean Fountain export, in
-   * the background worker. Returns the last known page (or null) while a
-   * new count runs; the status redraws when it arrives.
+   * The page the cursor is on, looked up in the script's pages. Only when
+   * it can't be laid out is it estimated from the text up to the cursor, in
+   * the background worker; that returns the last known page (or null)
+   * while a new count runs, and the status redraws when it arrives.
    */
   private currentPage(view: MarkdownView): number | null {
+    const counted = view.file && this.pageCounts.latest(view.file.path);
+    if (counted?.map)
+      return pageAt(counted.map, counted.part, view.editor.getCursor().line);
     // Same text, same line: the same page (the status refreshing after a
     // count, or the cursor moving within a line).
     const doc = editorDoc(view);
@@ -1738,7 +1797,15 @@ export default class BrassPlugin extends Plugin {
       this.settings.showCurrentPage && this.isScreenplayFile(last.file)
         ? this.currentPage(view)
         : null;
-    const counts = formatScreenplayStatus(last.statistics, {
+    const path = last.parts[0]?.path;
+    const pages =
+      path === undefined ? null : (this.pageCounts.latest(path)?.map ?? null);
+    const statistics = withPages(
+      last.statistics,
+      pages,
+      this.settings.minutesPerPage,
+    );
+    const counts = formatScreenplayStatus(statistics, {
       estimatedPages: this.settings.showEstimatedPages,
       currentPage,
       estimatedRuntime: this.settings.showEstimatedRuntime,

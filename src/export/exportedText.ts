@@ -40,17 +40,32 @@ export function exportedFountainText(
   source: string,
   options: ExportedTextOptions,
 ): string {
+  return exportedFountainLines(source, options).text;
+}
+
+/** The same, with which line of `source` each of its lines is (#385). */
+export function exportedFountainLines(
+  source: string,
+  options: ExportedTextOptions,
+): { text: string; origins: number[] } {
+  const cleaned: number[] = [];
+  const kept: number[] = [];
   const exported = options.clean
     ? cleanFountainSource(
         source,
         normalizeCleanExportOptions(
           options.cleanExport as Record<string, unknown>,
         ),
+        cleaned,
       )
     : source;
   // Threads ("[&name]") are Brass's own: no export keeps them.
-  const withoutThreads = stripThreadsFromSource(exported);
-  return options.markCapitalsAsAction
-    ? markCapitalsAsAction(withoutThreads)
-    : withoutThreads;
+  const withoutThreads = stripThreadsFromSource(exported, kept);
+  return {
+    // This one only changes lines.
+    text: options.markCapitalsAsAction
+      ? markCapitalsAsAction(withoutThreads)
+      : withoutThreads,
+    origins: options.clean ? kept.map((line) => cleaned[line] ?? 0) : kept,
+  };
 }

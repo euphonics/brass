@@ -17,6 +17,7 @@
 
 import { markEmphasis, visibleText } from "../export/emphasis";
 import { stripLineComment } from "../screenplay/lines";
+import { pageFrom, type PageMap } from "../screenplay/pageMap";
 import { stripThreads } from "../screenplay/threads";
 import {
   filterScenes,
@@ -89,6 +90,8 @@ export function pageLabel(page: number): string {
 export function buildOutline(
   files: readonly SceneFile[],
   filters: SceneFilters,
+  /** The script's pages; null to use the files' own estimates. */
+  pages: PageMap | null = null,
 ): OutlineNode[] {
   const root: OutlineNode[] = [];
   const filtered = isFiltered(filters);
@@ -158,7 +161,7 @@ export function buildOutline(
         index,
         title,
         synopsis: synopsisText(item.synopsis),
-        page: item.page,
+        page: pages ? pageFrom(pages, fileIndex, item.line) : item.page,
         children: [],
       };
       (parent?.children ?? top).push(node);
@@ -195,6 +198,20 @@ export interface SceneRow {
   title: string;
   synopsis: string;
   page: number;
+}
+
+/** `rows` of part `part` with their pages; the same array if they match. */
+export function rowsWithPages(
+  rows: SceneRow[],
+  map: PageMap | null,
+  part: number,
+): SceneRow[] {
+  if (map === null) return rows;
+  const paged = rows.map((row) => {
+    const page = pageFrom(map, part, row.line);
+    return pageLabel(page) === pageLabel(row.page) ? row : { ...row, page };
+  });
+  return paged.some((row, at) => row !== rows[at]) ? paged : rows;
 }
 
 /** The headings and sluglines of `file`, in order. */

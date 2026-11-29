@@ -374,12 +374,20 @@ function cleanInline(line: string, options: CleanExportOptions): string {
  * Clean Fountain export: strip the Obsidian-only elements selected in
  * `options` (tasks, wikilinks, embeds, comments, callouts, footnotes, ...).
  * Lines emptied by the cleanup are dropped without leaving extra blank lines.
+ * Each line of the result is one line of `source`; `origins`, if given, gets
+ * which one (#385).
  */
 export function cleanFountainSource(
   source: string,
   options: CleanExportOptions = DEFAULT_CLEAN_EXPORT_OPTIONS,
+  origins: number[] = [],
 ): string {
   const output: string[] = [];
+  let lineNumber = -1;
+  const keep = (line: string): void => {
+    output.push(line);
+    origins.push(lineNumber);
+  };
   let removedSinceLastLine = false;
   let inComment = false;
   let inCallout = false;
@@ -388,6 +396,7 @@ export function cleanFountainSource(
   let fence: string | null = null;
 
   for (const rawLine of source.replaceAll("\r\n", "\n").split("\n")) {
+    lineNumber += 1;
     let line = rawLine;
     let removed = false;
 
@@ -395,7 +404,7 @@ export function cleanFountainSource(
     const fenceMatch = /^\s*(`{3,}|~{3,})/u.exec(line);
     if (fence === null && fenceMatch && !inComment) {
       fence = fenceMatch[1] ?? "```";
-      if (options.codeBlocks === "keep") output.push(line);
+      if (options.codeBlocks === "keep") keep(line);
       else removedSinceLastLine = true;
       continue;
     }
@@ -410,7 +419,7 @@ export function cleanFountainSource(
         options.codeBlocks === "keep" ||
         (options.codeBlocks === "unwrap" && !closes)
       ) {
-        output.push(line);
+        keep(line);
         removedSinceLastLine = false;
       } else {
         removedSinceLastLine = true;
@@ -587,7 +596,7 @@ export function cleanFountainSource(
       continue;
     }
     removedSinceLastLine = false;
-    output.push(line);
+    keep(line);
   }
   return output.join("\n");
 }
