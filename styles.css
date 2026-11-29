@@ -520,6 +520,27 @@ body {
   padding-inline: 0 !important;
 }
 
+/* No fold arrow on script lines (#368). With Obsidian's "Fold indent" on,
+   a line followed by indented lines (say ` - [ ] task`) gets an arrow, as
+   if it were a heading or a list item. Headings and list items keep theirs. */
+.markdown-source-view.mod-cm6
+  .cm-editor.brass-screenplay-layout
+  .cm-line:is(
+    .brass-sp-scene-heading,
+    .brass-sp-action,
+    .brass-sp-character,
+    .brass-sp-dialogue,
+    .brass-sp-parenthetical,
+    .brass-sp-transition,
+    .brass-sp-centered,
+    .brass-sp-lyric,
+    .brass-sp-page-break,
+    .brass-sp-note
+  ):not(:where(.HyperMD-list-line, .HyperMD-header))
+  .cm-fold-indicator {
+  display: none;
+}
+
 /* Fenced code blocks (notes in a script): the same inner margin on the
    right as Obsidian gives on the left, so text doesn't run to the edge. */
 .markdown-source-view.mod-cm6
