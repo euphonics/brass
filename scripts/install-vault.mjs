@@ -24,8 +24,9 @@
 //
 // Installing into Notes also resets Brass's settings to the defaults
 // (the writer's rule: every Notes install starts from the defaults, so they
-// check what a new user gets), except which commands show in the command
-// palette (#296). The old settings are kept as
+// check what a new user gets), except the few in kept-settings.mjs: the
+// command palette choices (#296) and the Project notes settings (#380).
+// The old settings are kept as
 // settings-backups/data-<date>.json in the plugin folder (the last 10), and
 // the plugin is reloaded in Obsidian so the running copy doesn't save the
 // old settings back. Add --keep-settings to skip the reset.
@@ -44,6 +45,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { keptSettings } from "./kept-settings.mjs";
 
 const home = os.homedir();
 const VAULTS = {
@@ -89,14 +91,9 @@ if (resetSettings) {
       .reverse()
       .slice(10);
     for (const name of old) await rm(path.join(backups, name));
-    // Everything back to the defaults, except the writer's choice of
-    // commands in the command palette (#296): Brass fills in the rest.
-    const stored = JSON.parse(await readFile(data, "utf8"));
-    const kept =
-      stored && typeof stored.commandVisibility === "object"
-        ? { commandVisibility: stored.commandVisibility }
-        : null;
-    if (kept && Object.keys(kept.commandVisibility).length > 0) {
+    // Everything else goes back to the defaults: Brass fills it in.
+    const kept = keptSettings(JSON.parse(await readFile(data, "utf8")));
+    if (Object.keys(kept).length > 0) {
       await writeFile(
         data,
         JSON.stringify(kept, null, 2) + String.fromCharCode(10),
@@ -105,7 +102,7 @@ if (resetSettings) {
       await rm(data);
     }
     console.log(
-      `Reset Brass settings to defaults, keeping your command palette choices (backup: ${backup})`,
+      `Reset Brass settings to defaults, keeping: ${Object.keys(kept).join(", ") || "nothing"} (backup: ${backup})`,
     );
   } else {
     console.log("Brass settings were already the defaults.");

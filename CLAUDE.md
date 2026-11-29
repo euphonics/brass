@@ -105,7 +105,8 @@ than screenshots when testing other apps.
   `install-notes` also resets Brass's settings in Notes to the
   defaults every time (the writer's rule, so they always check what a new
   user gets), except the writer's choice of commands in the command palette
-  (#296), which it keeps: it backs up `data.json` to `settings-backups/` in
+  (#296) and their Project notes settings, Groups and Exclude files with
+  tags (#380; the list is in `scripts/kept-settings.mjs`), which it keeps: it backs up `data.json` to `settings-backups/` in
   the plugin folder (last 10), resets the rest, and reloads the plugin in
   Obsidian. Don't
   skip it (`--keep-settings`) unless the writer asks. Publish a
