@@ -586,6 +586,19 @@ export default class BrassPlugin extends Plugin {
     ];
     // Dialogue depends on the cue above, so it isn't a forced element
     // (#365): it sets the line's column, after wryly in the palette.
+    // The phone toolbar's 🔄 button, for a hotkey (#378).
+    this.addCommand({
+      id: "screenplay-cycle-element",
+      name: "Screenplay: Cycle element",
+      icon: "refresh-cw",
+      editorCheckCallback: (checking, editor, context) => {
+        if (!this.isScreenplayFile(context.file)) return false;
+        const cm = (editor as { cm?: unknown }).cm;
+        if (!(cm instanceof EditorView)) return false;
+        if (!checking) cycleElement(cm);
+        return true;
+      },
+    });
     this.addCommand({
       id: "screenplay-set-line-dialogue",
       name: paletteOrdered("Screenplay: Set line to dialogue", 3),

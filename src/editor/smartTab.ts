@@ -187,6 +187,24 @@ export function isInDialogueBlock(
   return true;
 }
 
+/**
+ * Whether line `index` is an empty line, with a blank line above it, and
+ * the last text above is a "# heading": Tab there starts a character
+ * (#379), not the slugline that Enter or Tab on the heading itself starts.
+ */
+export function isEmptyLineAfterHeading(
+  lines: readonly string[],
+  index: number,
+): boolean {
+  if (!isBlank(lines[index]) || !isBlank(lines[index - 1])) return false;
+  let above = index - 1;
+  while (above > 0 && isBlank(lines[above])) above -= 1;
+  return (
+    isMarkdownHeading(lines[above] ?? "") &&
+    classifySmartTabLine(lines, index) === "new-block"
+  );
+}
+
 export function classifySmartTabLine(
   lines: readonly string[],
   index: number,

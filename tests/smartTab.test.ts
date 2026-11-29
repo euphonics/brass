@@ -21,6 +21,7 @@ import {
   capitalizeSentenceStart,
   getSmartEnterPlan,
   getSmartTabPlan,
+  isEmptyLineAfterHeading,
 } from "../src/editor/smartTab";
 import {
   DEFAULT_COMPLETION_PREFERENCES,
@@ -282,6 +283,30 @@ describe("Smart Tab", () => {
     }
     // A tag line is not a heading.
     expect(tabAtEnd("#Character in TIGHTER")).toBeNull();
+  });
+
+  it("knows an empty line after a # heading (#379)", () => {
+    const after = (text: string): boolean => {
+      const lines = text.replace("|", "").split("\n");
+      const index = text.slice(0, text.indexOf("|")).split("\n").length - 1;
+      return isEmptyLineAfterHeading(lines, index);
+    };
+    expect(after("### Blake Persuades Jen\n\n|\n\nBLAKE\nI want to.")).toBe(
+      true,
+    );
+    expect(after("# Act One\n\n|")).toBe(true);
+    expect(after("# Act One\n\n\n\n|\n")).toBe(true);
+    // On the heading, right under it, or not empty.
+    expect(after("# Act One|")).toBe(false);
+    expect(after("# Act One\n|")).toBe(false);
+    expect(after("# Act One\n\nShe runs.|")).toBe(false);
+    // After anything else.
+    expect(after("# Act One\n\nShe runs.\n\n|")).toBe(false);
+    expect(after("> CUT TO:\n\n|")).toBe(false);
+    expect(after("> THE END <\n\n|")).toBe(false);
+    expect(after("#tag\n\n|")).toBe(false);
+    expect(after("\n\n|")).toBe(false);
+    expect(after("|")).toBe(false);
   });
 
   it("offers scene types after a heading, then characters if none match", () => {

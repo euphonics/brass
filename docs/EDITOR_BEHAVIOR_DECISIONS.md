@@ -491,6 +491,16 @@ Special cases, all decided during testing:
 - **Tab on an empty line that was moved to the left margin** (by Backspace,
   Shift+Tab or Escape) moves it back to the character column and opens the
   character list.
+- **Tab on an empty line after a `#` heading** (with a blank line between)
+  moves to the character column and opens the character list, as after
+  action (changed 2026-11-29, #379; it used to open the scene types). Enter
+  or Tab at the end of the heading itself still starts a slugline, and so
+  does Tab on an empty line after a transition or centered text.
+  - [ ] `### Blake persuades Jen` / blank / `|` / blank / `BLAKE`, Tab:
+        cursor in the character column, character list open, text unchanged.
+  - [ ] `# Act 1|`, Tab: blank line, `|`, scene types. Escape, Tab: the
+        character column with its list.
+  - [ ] `> CUT TO:` / blank / `|`, Tab: scene types.
 - **Tab in the middle of a line** follows the **Tab inside a line** table
   (below).
 - **Tab never puts tab characters into the script.** When Tab has nothing
@@ -688,6 +698,8 @@ Test cases:
   with text it converts the text, as the Set line to commands do. A blank
   line or another element (centered) counts as action, so it goes to
   character next.
+- **Screenplay: Cycle element** (command, #378) does the same, so it can
+  have a hotkey on desktop.
 - Under a character (the line right below a cue, wryly or dialogue), only
   wryly and dialogue keep the speech valid Fountain, so it toggles between
   them. Fade In cycles through every element; Fountain infers dialogue from

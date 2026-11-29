@@ -91,6 +91,7 @@ import { parseFountain } from "../screenplay/parser";
 import { ScreenplayIndexCache, textOutsideLine } from "./indexCache";
 import {
   classifySmartTabLine,
+  isEmptyLineAfterHeading,
   getSmartEnterPlan,
   getSmartTabPlan,
   capitalizeLineStart,
@@ -1015,6 +1016,23 @@ export function createScreenplayCompletionExtension(
     return true;
   };
 
+  // Tab on an empty line after a "# heading": the character column and
+  // list, as after action (#379).
+  const tabAfterHeading = (view: EditorView): boolean => {
+    if (!plugin.settings.smartTabEnabled) return false;
+    const file = view.state.field(editorInfoField, false)?.file ?? null;
+    if (file === null || !plugin.isScreenplayFile(file)) return false;
+    const { selection, doc } = view.state;
+    if (selection.ranges.length > 1 || !selection.main.empty) return false;
+    const line = doc.lineAt(selection.main.head);
+    // Not a line already set to an element (Set line to, Cycle).
+    const set = view.state.field(lineKindField, false) ?? null;
+    if (set !== null && doc.lineAt(set.from).from === line.from) return false;
+    if (!isEmptyLineAfterHeading(docLines(doc), line.number - 1)) return false;
+    forceElement(view, "character");
+    return true;
+  };
+
   // Tab at the end of a wryly ("(beat|)" or "(beat)|") with dialogue right
   // under it: move to the start of that dialogue instead of adding a line.
   const tabToDialogueBelow = (view: EditorView): boolean => {
@@ -1299,6 +1317,7 @@ export function createScreenplayCompletionExtension(
     }
     if (tabAtLineStart(view)) return true;
     if (tabOnSetActionLine(view)) return true;
+    if (tabAfterHeading(view)) return true;
     if (tabToDialogueBelow(view)) return true;
     // Under a wryly: never a second "()" (see dropEmptyWrylyAbove).
     if (plugin.settings.smartTabEnabled) {

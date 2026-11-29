@@ -9,6 +9,7 @@ project follows
 
 ### Added
 
+- **Cycle element command.** **Screenplay: Cycle element** does what the phone toolbar's 🔄 button does. Assign it a hotkey to use it on desktop (#378).
 - **Scenes in Obsidian's own Outline.** For scripts only, it also shows sluglines under their headings, with approximate page numbers and synopses, and highlights the scene you're in. Click a slugline to go to it. Search finds sluglines and headings, but not synopses. It updates when the script is saved and you pause. Headings inside a boneyard or note are left out. Other notes, including boneyards and outlines, don't change. Turn it off with **Show scenes in Obsidian's outline** (Settings → Outline). If an Obsidian update stops it from working, the normal Outline comes back. The Scene outline is still there (#377).
 - **A note can say it's a boneyard or an outline.** Add `brass: boneyard` or `brass: outline` to its properties, and its tab and Project notes show 🦴 or 📄, even if nothing links to it or it's in screenplay format. **Move boneyard to the boneyard note** and **Link scene headings across documents** add it when you pick or create the note, and never replace a `brass` type it already has. The script's `boneyard` and `outline` links still say which script a note belongs to, but not what it is (#374, #376).
 - **Project notes panel.** **Show project notes** lists a project's script, outline and boneyard, then its other notes in groups. Groups look like folders but are made from tags, real folders or both, and never move a note. **Character** (#Character) and **Research** (#Research) are there to start; add your own in Settings → Project notes. Click a note to open it, or go to its tab if it's already open (#371).
@@ -18,6 +19,7 @@ project follows
 
 ### Changed
 
+- **Tab on an empty line after a heading starts a character.** With a blank line under the heading, Tab now moves to the character column and opens the character list, instead of the scene types. Enter or Tab at the end of the heading still starts a slugline (#379).
 - **The Scene outline has its own icon:** Obsidian's Outline icon in brass yellow, so you can tell the two tabs apart. The ribbon button keeps the Brass logo (#375).
 - **The Scenes panel is now called Scene outline.** It also shows the script's scenes while you're in the script's outline or another note of its project, and going to a scene switches to the script's tab if it's open (#371).
 - **Open scenes is now Show scene outline** in the command palette, to match the new panel. The button on the left ribbon has the same name. Hotkeys keep working (#370).
