@@ -146,6 +146,34 @@ Dev Vault\Dev`, `obsidian vault=Dev ...`), in its `Brass Example`
 
 ## Performance rules
 
+**Efficiency is a priority. Assume slow hardware** (an old laptop, a phone)
+and a large vault (10,000 notes, 50,000 links), even when you think the
+writer won't notice the cost. "Fast in the Dev vault" proves nothing: it has
+about 25 notes.
+
+**Flag expensive requests before building them.** When a requested feature,
+or the way you plan to build it, would look things up in the vault again and
+again, always tell the writer (the developer) first and wait for their
+choice. This holds even if the request is otherwise clear, the cost looks
+small, or an existing helper hides it.
+
+- **What counts:** any work whose cost grows with the vault, a project
+  folder or the number of links or open tabs, and that repeats on events
+  (typing, cursor moves, saves and sync, `metadataCache` "changed", opening
+  or switching notes, layout changes) or on a timer. Examples: finding the
+  notes that link to a note (`getBacklinksForFile`, and so `noteByProperty`,
+  `scriptByOutline` and `scriptForNote`, goes through every link in the
+  vault), looping over `resolvedLinks`, walking folders, reading many notes.
+- **What to say,** in plain words: what gets looked up, how often, how the
+  cost grows (measured or estimated at the vault size above, saying which),
+  and a cheaper way with what it gives up, such as a property on the note
+  itself, or looking only when the writer runs a command. Recommend one.
+- **If you find the cost while building,** stop and flag it then. In an
+  unattended run, don't build it: ask under QUESTIONS FROM CLAUDE.
+- **Prefer the note's own properties** to searching for other notes that
+  point to it. Example: #376, tab icons that looked up every open note's
+  links after each save.
+
 Follow the vault note **Obsidian Plugin Development - Performance
 Guidelines** (`Tech/Obsidian/` in the Notes vault) for anything that runs
 while the writer types. In short:
