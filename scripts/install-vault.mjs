@@ -25,7 +25,8 @@
 // Installing into Notes also resets Brass's settings to the defaults
 // (the writer's rule: every Notes install starts from the defaults, so they
 // check what a new user gets), except the few in kept-settings.mjs: the
-// command palette choices (#296) and the Project notes settings (#380).
+// command palette choices (#296) and the Project notes (#380), sentence
+// case (#390), left-off marker (#391) and character folder (#392) settings.
 // The old settings are kept as
 // settings-backups/data-<date>.json in the plugin folder (the last 10), and
 // the plugin is reloaded in Obsidian so the running copy doesn't save the

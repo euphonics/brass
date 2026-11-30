@@ -19,11 +19,17 @@ import { describe, expect, it } from "vitest";
 import { keptSettings } from "../scripts/kept-settings.mjs";
 
 describe("settings a Notes install keeps", () => {
-  it("keeps the palette choices and Project notes, nothing else", () => {
+  it("keeps the writer's listed settings, nothing else", () => {
     const mine = {
       commandVisibility: { "show-threads": false },
       projectNoteGroups: "Scenes: #Scene, #Fragments",
       projectNoteExcludedTags: "#Archive",
+      characterFolders: { "Scripts/Night": "Scripts/Night/Cast" },
+      sentenceCaseCharacters: false,
+      sentenceCaseLines: "all",
+      sentenceCaseKeepNames: true,
+      leftOffText: "// here {{date}}",
+      leftOffJump: false,
     };
     expect(
       keptSettings({ ...mine, tabIcons: false, editorLayout: "plain" }),
@@ -39,6 +45,10 @@ describe("settings a Notes install keeps", () => {
         commandVisibility: {},
         projectNoteGroups: 5,
         projectNoteExcludedTags: null,
+        characterFolders: [],
+        sentenceCaseLines: 1,
+        leftOffText: null,
+        leftOffJump: "yes",
       }),
     ).toEqual({});
     expect(keptSettings({ commandVisibility: null })).toEqual({});

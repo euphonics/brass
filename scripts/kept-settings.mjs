@@ -31,8 +31,29 @@ export function keptSettings(stored) {
     Object.keys(commandVisibility).length > 0
   )
     kept.commandVisibility = commandVisibility;
-  // Project notes (#380). An empty one is a choice too.
-  for (const key of ["projectNoteGroups", "projectNoteExcludedTags"])
+  // Each project's character folder (#392).
+  const { characterFolders } = stored;
+  if (
+    typeof characterFolders === "object" &&
+    characterFolders !== null &&
+    !Array.isArray(characterFolders) &&
+    Object.keys(characterFolders).length > 0
+  )
+    kept.characterFolders = characterFolders;
+  // Project notes (#380; an empty one is a choice too), sentence case
+  // (#390) and the left-off marker (#391).
+  for (const key of [
+    "projectNoteGroups",
+    "projectNoteExcludedTags",
+    "sentenceCaseLines",
+    "leftOffText",
+  ])
     if (typeof stored[key] === "string") kept[key] = stored[key];
+  for (const key of [
+    "sentenceCaseCharacters",
+    "sentenceCaseKeepNames",
+    "leftOffJump",
+  ])
+    if (typeof stored[key] === "boolean") kept[key] = stored[key];
   return kept;
 }
