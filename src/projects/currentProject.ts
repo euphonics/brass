@@ -44,6 +44,23 @@ const MAX_DEPTH = 8;
 /** At most this many notes are listed. */
 export const MAX_PROJECT_NOTES = 2000;
 
+/** At most this many folders are offered as the character folder. */
+const MAX_FOLDERS = 500;
+
+/** The folders inside `project`, at any depth (only when the writer asks). */
+export function foldersInside(project: TFolder): TFolder[] {
+  const found: TFolder[] = [];
+  const walk = (at: TFolder): void => {
+    for (const child of at.children) {
+      if (!(child instanceof TFolder) || found.length >= MAX_FOLDERS) continue;
+      found.push(child);
+      walk(child);
+    }
+  };
+  walk(project);
+  return found;
+}
+
 export interface ProjectTests {
   isProject: (file: TFile) => boolean;
   isScript: (file: TFile) => boolean;

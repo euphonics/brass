@@ -81,6 +81,16 @@ import {
   type PhoneButtonItem,
 } from "../editor/phoneActions";
 import {
+  isSentenceCaseLines,
+  SENTENCE_CASE_LINES_LABELS,
+  type SentenceCaseLines,
+} from "../editor/sentenceCase";
+import {
+  normalizeCharacterFolders,
+  type CharacterFolders,
+} from "../projects/characterFolders";
+import { DEFAULT_LEFT_OFF_TEXT, leftOffProblem } from "../screenplay/leftOff";
+import {
   DEFAULT_SLUG_MODIFIERS,
   DEFAULT_SCENE_TYPES,
   DEFAULT_TIMES_OF_DAY,
@@ -173,6 +183,18 @@ export interface BrassSettings {
   showSynopses: boolean;
   /** Icons on the tabs of a script, its outline and its boneyard (#364). */
   tabIcons: boolean;
+  /** Each project's character folder (#392): project path -> folder path. */
+  characterFolders: CharacterFolders;
+  /** A character line in capitals set to action gets sentence case (#390). */
+  sentenceCaseCharacters: boolean;
+  /** Which of those lines. */
+  sentenceCaseLines: SentenceCaseLines;
+  /** Keep the capitals of the script's character names in them. */
+  sentenceCaseKeepNames: boolean;
+  /** The left-off marker's text (#391); see leftOff.ts. */
+  leftOffText: string;
+  /** Go to the marker when a script is opened. */
+  leftOffJump: boolean;
   /** Sluglines, pages and synopses in Obsidian's own Outline (#377). */
   outlineScenes: boolean;
   /** The Project notes panel's groups, one per line (see noteGroups). */
@@ -476,6 +498,12 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   phoneButtonLabels: "emoji",
   showSynopses: true,
   tabIcons: true,
+  characterFolders: {},
+  sentenceCaseCharacters: true,
+  sentenceCaseLines: "no-dialogue",
+  sentenceCaseKeepNames: false,
+  leftOffText: DEFAULT_LEFT_OFF_TEXT,
+  leftOffJump: true,
   outlineScenes: true,
   projectNoteGroups: DEFAULT_NOTE_GROUPS,
   projectNoteExcludedTags: DEFAULT_EXCLUDED_TAGS,
@@ -633,6 +661,16 @@ export function migrateSettings(
     if (rest[key] !== "previous-part" && rest[key] !== "nothing") {
       settings[key] = DEFAULT_SETTINGS[key];
     }
+  }
+  settings.characterFolders = normalizeCharacterFolders(rest.characterFolders);
+  if (!isSentenceCaseLines(rest.sentenceCaseLines)) {
+    settings.sentenceCaseLines = DEFAULT_SETTINGS.sentenceCaseLines;
+  }
+  if (
+    typeof rest.leftOffText !== "string" ||
+    leftOffProblem(rest.leftOffText) !== null
+  ) {
+    settings.leftOffText = DEFAULT_LEFT_OFF_TEXT;
   }
   if (typeof rest.projectNoteGroups !== "string") {
     settings.projectNoteGroups = DEFAULT_NOTE_GROUPS;
@@ -859,6 +897,10 @@ export const SETTING_SECTIONS: {
       "shiftTabInsideScript",
       "shiftTabInsidePlain",
       "indentActionWithSpaces",
+      { subsection: "Capitals when a character line becomes action" },
+      "sentenceCaseCharacters",
+      "sentenceCaseLines",
+      "sentenceCaseKeepNames",
       { subsection: "Tab and Enter, element by element" },
       ENTER_TARGETS_KEY,
       { subsection: "Automatic capitals and highlighting, per mode" },
@@ -916,6 +958,10 @@ export const SETTING_SECTIONS: {
       { subsection: "Clean export" },
       CLEAN_EXPORT_KEY,
     ],
+  },
+  {
+    heading: "Where you left off",
+    keys: ["leftOffJump", "leftOffText"],
   },
   {
     heading: "Outline",
@@ -2284,11 +2330,59 @@ export class BrassSettingTab extends PluginSettingTab {
       },
       {
         name: "Show icons on tabs",
-        desc: "Tabs show 🎞️ before a script, 📄 before an outline and 🦴 before a boneyard, so you can tell them apart when the names are cut off. A note is an outline or boneyard when its properties have brass: outline or brass: boneyard.",
+        desc: "Tabs show 🎞️ before a script, 📄 before an outline, 🦴 before a boneyard and 🧑 before a character, so you can tell them apart when the names are cut off. A note's properties come first: brass: outline, brass: boneyard or brass: character, or the tag Character in its tags property. After that, every file in a project's character folder is a character. Set that folder with the command Set character folder.",
         control: {
           type: "toggle",
           key: "tabIcons",
           defaultValue: DEFAULT_SETTINGS.tabIcons,
+        },
+      },
+      {
+        name: "Change capitals to sentence case",
+        desc: "When a line in capitals in the character column is set to action or a wryly, HELIOS FLASHES A GRIN. becomes Helios flashes a grin. This applies to the Set line to commands, the phone toolbar's Action button and Cycle. Links, threads and variables don't change. Off: the text keeps its capitals.",
+        control: {
+          type: "toggle",
+          key: "sentenceCaseCharacters",
+          defaultValue: DEFAULT_SETTINGS.sentenceCaseCharacters,
+        },
+      },
+      {
+        name: "Which lines change to sentence case",
+        desc: "With no dialogue under them: a name above its dialogue keeps its capitals, so a mistaken key press can't change it. Can't be a name: only lines like HELIOS GRINS. that end in punctuation, or that Fountain wouldn't read as a name for another reason.",
+        control: {
+          type: "dropdown",
+          key: "sentenceCaseLines",
+          options: SENTENCE_CASE_LINES_LABELS,
+          defaultValue: DEFAULT_SETTINGS.sentenceCaseLines,
+        },
+      },
+      {
+        name: "Keep capitals on character names",
+        desc: "With sentence case on, names of characters who speak in this script keep their capital: HELIOS GRINS AT BLAKE. becomes Helios grins at Blake. A name that's also a word, like Will or Grace, gets a capital too. Off: only the first letter of each sentence does.",
+        control: {
+          type: "toggle",
+          key: "sentenceCaseKeepNames",
+          defaultValue: DEFAULT_SETTINGS.sentenceCaseKeepNames,
+        },
+      },
+      {
+        name: "Go to the marker when a script opens",
+        desc: "Opening a script goes to the marker, with the cursor at the end of the text above it. A link, search result or anything else that opens the script at another place still goes there, and going back to a tab that's already open doesn't move the cursor. Add or move the marker with the command Mark where you left off. Each script has one.",
+        control: {
+          type: "toggle",
+          key: "leftOffJump",
+          defaultValue: DEFAULT_SETTINGS.leftOffJump,
+        },
+      },
+      {
+        name: "Marker text",
+        desc: "{{date}} and {{time}} become the date and time. To choose how they look, add a format: {{date:MMMM D, YYYY}} or {{time:HH:mm}} (the same formats as Obsidian's templates). Start the text with = (a synopsis) or // (a comment) to keep it off the printed page. Brass finds a marker by this text, so if you change it, delete your old markers yourself.",
+        control: {
+          type: "text",
+          key: "leftOffText",
+          placeholder: DEFAULT_LEFT_OFF_TEXT,
+          defaultValue: DEFAULT_SETTINGS.leftOffText,
+          validate: (value) => leftOffProblem(value) ?? undefined,
         },
       },
       {
@@ -2767,6 +2861,12 @@ export class BrassSettingTab extends PluginSettingTab {
       if (typeof value !== "string") return;
       if (parseNoteGroups(value).problem !== null) return;
       this.plugin.settings.projectNoteGroups = value;
+    } else if (key === "leftOffText") {
+      if (typeof value !== "string" || leftOffProblem(value) !== null) return;
+      this.plugin.settings.leftOffText = value.trim();
+    } else if (key === "sentenceCaseLines") {
+      if (!isSentenceCaseLines(value)) return;
+      this.plugin.settings.sentenceCaseLines = value;
     } else if (key === "projectNoteExcludedTags") {
       if (typeof value !== "string") return;
       this.plugin.settings.projectNoteExcludedTags = value.trim();
@@ -2903,6 +3003,9 @@ export class BrassSettingTab extends PluginSettingTab {
       case "renderFountainCodeBlocks":
       case "showSynopses":
       case "tabIcons":
+      case "sentenceCaseCharacters":
+      case "sentenceCaseKeepNames":
+      case "leftOffJump":
       case "outlineScenes":
       case "sceneTypeMatchCase":
       case "characterMatchCase":

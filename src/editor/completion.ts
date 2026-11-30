@@ -34,6 +34,7 @@ import {
 import {
   addsActionMark,
   forceElementPlan,
+  withoutMarkers,
   type ForcedElement,
 } from "./forceElement";
 import { shownKind } from "./shownKind";
@@ -88,6 +89,8 @@ import {
 import { buildScreenplayIndex, rankUsages } from "../screenplay/indexer";
 import { withListedCharacters } from "../screenplay/listedCharacters";
 import { parseFountain } from "../screenplay/parser";
+import { characterLineCase } from "./characterLineCase";
+import type { SentenceCaseOptions } from "./sentenceCase";
 import { ScreenplayIndexCache, textOutsideLine } from "./indexCache";
 import {
   classifySmartTabLine,
@@ -255,10 +258,36 @@ export function forceElement(
   element: ForcedElement,
   /** Text to convert instead of the line's own (the Cycle button's first). */
   source?: string,
+  /** Sentence case for a character line in capitals (#390); null: off. */
+  caps: SentenceCaseOptions | null = null,
 ): void {
   const { state } = view;
   const line = state.doc.lineAt(state.selection.main.head);
-  const from = source ?? line.text;
+  const cased =
+    source === undefined &&
+    (element === "action" || element === "parenthetical")
+      ? characterLineCase(view, caps)
+      : null;
+  const from = source ?? cased ?? line.text;
+  // The cursor stays where it was in the text.
+  if (cased !== null && element === "action") {
+    const head = state.selection.main.head - line.from;
+    const start = line.text.indexOf(withoutMarkers(line.text));
+    closeCompletion(view);
+    view.dispatch({
+      changes: { from: line.from, to: line.to, insert: cased },
+      selection: {
+        anchor: line.from + Math.min(cased.length, Math.max(0, head - start)),
+      },
+      effects: [
+        setForcedList.of(null),
+        setLineKind.of({ from: line.from, kind: "action" }),
+      ],
+      scrollIntoView: true,
+      userEvent: "input",
+    });
+    return;
+  }
   const plan =
     forceElementPlan(from, element) ??
     (from === line.text

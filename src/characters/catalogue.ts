@@ -69,6 +69,23 @@ export function noteType(
   return type === "boneyard" || type === "outline" ? type : null;
 }
 
+/**
+ * Whether a note's own properties say it's a character (#392):
+ * `brass: character`, or else Character in its `tags`. Another `brass`
+ * type wins over the tag.
+ */
+export function saysCharacter(
+  frontmatter: Record<string, unknown> | undefined,
+): boolean {
+  const kind = pageKind(frontmatter);
+  if (typeof kind === "string" && kind.trim() !== "")
+    return kind.trim().toLowerCase() === "character";
+  return [frontmatter?.tags, frontmatter?.tag]
+    .flatMap(stringValues)
+    .flatMap((value) => value.split(/[\s,]+/u))
+    .some((tag) => /^#?character(?:\/|$)/iu.test(tag));
+}
+
 export function isCharacterFrontmatter(
   frontmatter: Record<string, unknown> | undefined,
 ): boolean {

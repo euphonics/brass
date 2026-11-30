@@ -47,7 +47,7 @@ export interface ForceElementPlan {
 }
 
 /** Line text without the Fountain markers that force another element. */
-function withoutMarkers(text: string): string {
+export function withoutMarkers(text: string): string {
   return text
     .trim()
     .replace(/^(?:[!.@~]|>\s*)/u, "")

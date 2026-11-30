@@ -17,26 +17,35 @@
 
 import { FileView, type TFile, type WorkspaceLeaf } from "obsidian";
 import type BrassPlugin from "../main";
-import { noteType, type NoteType } from "../characters/catalogue";
+import {
+  noteType,
+  pageKind,
+  saysCharacter,
+  type NoteType,
+} from "../characters/catalogue";
+import { inCharacterFolder } from "../projects/characterFolders";
 
 /*
- * Tab icons (#364): a script's tab shows 🎞️, an outline's 📄 and a
- * boneyard's 🦴, so the note is easy to spot when tab names are cut off.
+ * Tab icons (#364): a script's tab shows 🎞️, an outline's 📄, a
+ * boneyard's 🦴 and a character's 🧑 (#392), so the note is easy to spot
+ * when tab names are cut off.
  * The icon is drawn by CSS from an attribute on the tab's title, so the
  * note's name and Obsidian's own title are never changed.
  *
  * Speed (#376): this runs for every open tab each time any note's
  * properties are read again, so it may only look at the note's own
- * properties. Never look for the notes that link to it: Obsidian goes
- * through every link in the vault for that.
+ * properties, and compare its path with the character folders the writer
+ * set. Never look for the notes that link to it: Obsidian goes through
+ * every link in the vault for that.
  */
 
-export type TabRole = "script" | "outline" | "boneyard";
+export type TabRole = "script" | "outline" | "boneyard" | "character";
 
 export const TAB_ICONS: Record<TabRole, string> = {
   script: "🎞️",
   outline: "📄",
   boneyard: "🦴",
+  character: "🧑",
 };
 
 const ATTRIBUTE = "data-brass-tab-icon";
@@ -44,13 +53,22 @@ const ATTRIBUTE = "data-brass-tab-icon";
 /**
  * A note's role, from its own properties: what it says it is in its `brass`
  * property (#374), even in screenplay format, or else a script if it's a
- * screenplay.
+ * screenplay, or else a character by its tags. Only a note that says
+ * nothing goes by its folder: a character in a character folder (#392).
  */
 export function tabRole(
-  type: NoteType | null,
+  properties: Record<string, unknown> | undefined,
   isScript: boolean,
+  inFolder: boolean,
 ): TabRole | null {
-  return type ?? (isScript ? "script" : null);
+  const type: NoteType | null = noteType(properties);
+  if (type !== null) return type;
+  const kind = pageKind(properties) ?? "";
+  if (kind !== "" && saysCharacter(properties)) return "character";
+  if (isScript) return "script";
+  return saysCharacter(properties) || (kind === "" && inFolder)
+    ? "character"
+    : null;
 }
 
 export class TabIcons {
@@ -88,11 +106,12 @@ export class TabIcons {
     });
   }
 
-  private role(file: TFile): TabRole | null {
+  role(file: TFile): TabRole | null {
     const { plugin } = this;
     return tabRole(
-      noteType(plugin.app.metadataCache.getFileCache(file)?.frontmatter),
+      plugin.app.metadataCache.getFileCache(file)?.frontmatter,
       plugin.isScreenplayFile(file),
+      inCharacterFolder(file.path, plugin.settings.characterFolders),
     );
   }
 }

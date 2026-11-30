@@ -18,9 +18,11 @@
 import { closeCompletion } from "@codemirror/autocomplete";
 import type { Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
+import { characterLineCase } from "./characterLineCase";
 import { forceElement } from "./completion";
 import { dialogueText, nextCycleKind } from "./forceElement";
 import { setLineKind } from "./lineKindOverride";
+import type { SentenceCaseOptions } from "./sentenceCase";
 import { shownKind } from "./shownKind";
 
 /**
@@ -35,33 +37,44 @@ import { shownKind } from "./shownKind";
  */
 const runs = new WeakMap<
   EditorView,
-  { doc: Text; from: number; text: string }
+  {
+    doc: Text;
+    from: number;
+    text: string;
+    /** The text as action or a wryly: a character in sentence case (#390). */
+    cased: string | null;
+  }
 >();
 
-export function cycleElement(view: EditorView): void {
+export function cycleElement(
+  view: EditorView,
+  caps: SentenceCaseOptions | null,
+): void {
   const { state } = view;
   const line = state.doc.lineAt(state.selection.main.head);
   const run = runs.get(view);
-  const source =
+  const { text, cased } =
     run && run.doc === state.doc && run.from === line.from
-      ? run.text
-      : line.text;
-  cycleFrom(view, line, source);
+      ? run
+      : { text: line.text, cased: characterLineCase(view, caps) };
+  cycleFrom(view, line, text, cased);
   const after = view.state.doc.lineAt(view.state.selection.main.head);
-  runs.set(view, { doc: view.state.doc, from: after.from, text: source });
+  runs.set(view, { doc: view.state.doc, from: after.from, text, cased });
 }
 
 function cycleFrom(
   view: EditorView,
   line: { from: number; to: number; number: number; text: string },
   source: string,
+  cased: string | null,
 ): void {
   const next = nextCycleKind(
     shownKind(view, line.number),
     inSpeechAt(view, line),
   );
   if (next !== "dialogue") {
-    forceElement(view, next, source);
+    const usesCased = next === "action" || next === "parenthetical";
+    forceElement(view, next, usesCased ? (cased ?? source) : source);
     return;
   }
   makeDialogue(view, line, source);

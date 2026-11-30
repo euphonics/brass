@@ -38,16 +38,27 @@ const { migrateSettings } = await import("../src/settings/settings");
 
 describe("tab icons (#364)", () => {
   it("goes by the note's own properties (#376)", () => {
-    expect(tabRole(null, false)).toBeNull();
-    expect(tabRole(null, true)).toBe("script");
-    expect(tabRole("outline", false)).toBe("outline");
+    expect(tabRole(undefined, false, false)).toBeNull();
+    expect(tabRole(undefined, true, false)).toBe("script");
+    expect(tabRole({ brass: "outline" }, false, false)).toBe("outline");
     // A boneyard in screenplay format (#372).
-    expect(tabRole("boneyard", true)).toBe("boneyard");
+    expect(tabRole({ brass: "boneyard" }, true, false)).toBe("boneyard");
     expect(TAB_ICONS).toEqual({
       script: "🎞️",
       outline: "📄",
       boneyard: "🦴",
+      character: "🧑",
     });
+  });
+
+  it("shows characters: properties first, then their folder (#392)", () => {
+    expect(tabRole({ brass: "character" }, true, false)).toBe("character");
+    expect(tabRole({ tags: ["Character"] }, false, false)).toBe("character");
+    expect(tabRole(undefined, false, true)).toBe("character");
+    // In the folder, but its properties say it's something else.
+    expect(tabRole({ brass: "outline" }, false, true)).toBe("outline");
+    expect(tabRole(undefined, true, true)).toBe("script");
+    expect(tabRole({ brass: "screenplay-project" }, false, true)).toBeNull();
   });
 
   it("never looks for the notes that link to a note (#376)", () => {

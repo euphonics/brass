@@ -673,9 +673,31 @@ Test cases:
   as action, the next press adds the `!` that forces it. The first press
   only changes the view: a real cue with dialogue under it shows as a cue
   again when the cursor leaves. The phone Cycle button still converts in
-  one tap.
-  - [ ] `// MERGE|` shown in the character column, Set line to action:
-        `// MERGE|` at the action margin; again: `!// MERGE|`.
+  one tap. Lines that change to sentence case (next rule) take one press.
+- **Capitals become sentence case** (#390, writer's choice 2026-11-30) when
+  a line in the character column, all in capitals, is set to action or a
+  wryly. Each sentence keeps its first capital, the cursor stays where it
+  was (action), and links, threads and variables don't change. Settings:
+  - **Change capitals to sentence case**, on by default. Off: the rule
+    above, with the text as it is.
+  - **Which lines change**: those with no dialogue right under them (the
+    default, so a mistaken press can't turn a speech into action), every
+    line, or only those that can't be read as a name.
+  - **Keep capitals on character names**, off by default: names on the
+    script's other cues keep theirs.
+  - Cycle does the same for action and wryly, deciding at the first tap;
+    the other elements still use the text from before that tap. Set line
+    to dialogue and centered text keep the text as it is.
+  - [ ] `HELIOS FLA|SHES A GRIN.` in the character column, nothing under
+        it, Set line to action: `Helios fla|shes a grin.` at the action
+        margin. Undo: the capitals are back.
+  - [ ] `// MERGE|` in the character column, Set line to action:
+        `// Merge|`. With the setting off: `// MERGE|` at the action
+        margin; again: `!// MERGE|`.
+  - [ ] `HELIOS GRINS AT BLAKE|`, names kept: `Helios grins at Blake|`.
+  - [ ] `BEAT|` in the character column, Set line to wryly: `(Beat)|`.
+  - [ ] `HELIOS GRINS|` as a character, Cycle ×4: `> HELIOS GRINS`,
+        `.HELIOS GRINS`, `Helios grins`, `HELIOS GRINS`.
   - [ ] `BLAKE|` over `It came back!`, Set line to action: `BLAKE|` at the
         action margin; again: `!BLAKE|`.
 - **Set line to slugline** on a wryly gives `.(TEXT)` at the left margin. A

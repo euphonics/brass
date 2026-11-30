@@ -161,6 +161,7 @@ import {
   projectChoices,
   projectFolderOf,
   type ProjectTests,
+  foldersInside,
 } from "./projects/currentProject";
 import { THREADS_VIEW_TYPE, ThreadsView } from "./ui/threadsView";
 import {
@@ -174,6 +175,12 @@ import { ContinuityInspectorModal } from "./ui/continuityInspectorModal";
 import { NoteContext, resolveNoteProperties } from "./ui/noteContext";
 import type { NoteProperties } from "./ui/noteContext";
 import { TabIcons } from "./ui/tabIcons";
+import { goToLeftOff, LeftOffJump, markLeftOff } from "./commands/leftOff";
+import type { SentenceCaseOptions } from "./editor/sentenceCase";
+import {
+  renameCharacterFolders,
+  type CharacterFolders,
+} from "./projects/characterFolders";
 
 /**
  * Obsidian's command palette lists matching commands shortest name first
@@ -239,6 +246,7 @@ export default class BrassPlugin extends Plugin {
   /** Threads ("[&name]"): the vault index and going between places. */
   threads!: ThreadNavigator;
   readonly tabIcons = new TabIcons(this);
+  private readonly leftOffJump = new LeftOffJump(this);
   private refreshTimer: number | null = null;
   private readonly noteContext = new NoteContext<TFile, MarkdownView>();
   /** Set up and not unloaded yet (see claimLiveInstance). */
@@ -345,6 +353,10 @@ export default class BrassPlugin extends Plugin {
     );
     this.app.workspace.onLayoutReady(() => this.quietCompletrIfOn());
     this.app.workspace.onLayoutReady(() => this.tabIcons.refresh());
+    // Obsidian is starting: go to the markers in the scripts it reopens.
+    // Already running: Brass was reloaded, so leave them alone (#391).
+    if (this.app.workspace.layoutReady) this.leftOffJump.remember();
+    else this.app.workspace.onLayoutReady(() => this.leftOffJump.check());
     this.register(() => this.restoreCompletr());
     this.app.workspace.onLayoutReady(() => this.followLinkOnThreads());
     registerFountainCodeBlockProcessor(this);
@@ -406,6 +418,19 @@ export default class BrassPlugin extends Plugin {
         if (this.currentProject.folder === null) return false;
         if (!checking) this.setCurrentProject(null);
         return true;
+      },
+    });
+    this.addCommand({
+      id: "set-character-folder",
+      name: "Set character folder",
+      icon: "users",
+      callback: () => {
+        const folder = this.currentProject.folder ?? this.openProjectFolder();
+        if (folder !== null) this.pickCharacterFolder(folder);
+        else
+          new Notice(
+            "Brass: open a note in the project's folder first, then set its character folder.",
+          );
       },
     });
     this.addCommand({
@@ -617,7 +642,31 @@ export default class BrassPlugin extends Plugin {
         if (!this.isScreenplayFile(context.file)) return false;
         const cm = (editor as { cm?: unknown }).cm;
         if (!(cm instanceof EditorView)) return false;
-        if (!checking) cycleElement(cm);
+        if (!checking) cycleElement(cm, this.sentenceCaseOptions());
+        return true;
+      },
+    });
+    this.addCommand({
+      id: "screenplay-mark-left-off",
+      name: "Screenplay: Mark where you left off",
+      icon: "anchor",
+      editorCheckCallback: (checking, editor, context) => {
+        if (!this.isScreenplayFile(context.file)) return false;
+        const cm = (editor as { cm?: unknown }).cm;
+        if (!(cm instanceof EditorView)) return false;
+        if (!checking) markLeftOff(this, cm);
+        return true;
+      },
+    });
+    this.addCommand({
+      id: "screenplay-go-to-left-off",
+      name: "Screenplay: Go to where you left off",
+      icon: "anchor",
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+        if (view === null || !this.isScreenplayFile(view.file)) return false;
+        if (!checking && !goToLeftOff(this, view))
+          new Notice("This script has no marker yet. Add one first.");
         return true;
       },
     });
@@ -642,7 +691,8 @@ export default class BrassPlugin extends Plugin {
           if (!this.isScreenplayFile(context.file)) return false;
           const cm = (editor as { cm?: unknown }).cm;
           if (!(cm instanceof EditorView)) return false;
-          if (!checking) forceElement(cm, element);
+          if (!checking)
+            forceElement(cm, element, undefined, this.sentenceCaseOptions());
           return true;
         },
       });
@@ -949,6 +999,7 @@ export default class BrassPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("active-leaf-change", () => {
         this.activeMarkdownView();
+        this.leftOffJump.check();
         this.scheduleRefresh();
         this.scheduleProjectNotes();
         this.obsidianOutline.refresh();
@@ -964,6 +1015,7 @@ export default class BrassPlugin extends Plugin {
           );
         this.tabIcons.refresh();
         this.activeMarkdownView();
+        this.leftOffJump.check();
         this.scheduleRefresh();
         this.scheduleProjectNotes();
       }),
@@ -991,6 +1043,7 @@ export default class BrassPlugin extends Plugin {
           this.forgetProjects();
           this.tabIcons.refresh();
         }
+        if (changed.tags) this.tabIcons.refresh();
         if (changed.project || changed.tags) this.scheduleProjectNotes(true);
         this.obsidianOutline.refresh();
         if (this.scenesOpen() || file === this.activeFile())
@@ -1030,8 +1083,15 @@ export default class BrassPlugin extends Plugin {
     );
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
-        if (file instanceof TFolder)
+        if (file instanceof TFolder) {
           this.currentProject.renamed(oldPath, file.path);
+          const folders = renameCharacterFolders(
+            this.settings.characterFolders,
+            oldPath,
+            file.path,
+          );
+          if (folders !== null) void this.setCharacterFolders(folders);
+        }
         onFolderChange();
       }),
     );
@@ -1181,6 +1241,18 @@ export default class BrassPlugin extends Plugin {
       });
   }
 
+  /** Sentence case for character lines in capitals (#390); null: off. */
+  private sentenceCaseOptions(): SentenceCaseOptions | null {
+    const { settings } = this;
+    return settings.sentenceCaseCharacters
+      ? {
+          lines: settings.sentenceCaseLines,
+          keepNames: settings.sentenceCaseKeepNames,
+          variablePrefix: settings.variablePrefix,
+        }
+      : null;
+  }
+
   /** What a phone toolbar button does. */
   private runPhoneAction(
     action: PhoneAction,
@@ -1189,7 +1261,7 @@ export default class BrassPlugin extends Plugin {
   ): void {
     switch (action) {
       case "cycle":
-        cycleElement(cm);
+        cycleElement(cm, this.sentenceCaseOptions());
         return;
       case "tab-back":
         pressTab(cm, true);
@@ -1204,7 +1276,12 @@ export default class BrassPlugin extends Plugin {
         openMiniSlug(this, editor);
         return;
       case "action":
-        return forceElement(cm, "action");
+        return forceElement(
+          cm,
+          "action",
+          undefined,
+          this.sentenceCaseOptions(),
+        );
       case "character":
         // A new line with the character list open, as Enter then Smart Tab.
         newCharacterLine(cm);
@@ -2114,6 +2191,47 @@ export default class BrassPlugin extends Plugin {
     );
     this.refreshScenes();
     this.refreshProjectNotes();
+  }
+
+  private async setCharacterFolders(folders: CharacterFolders): Promise<void> {
+    this.settings.characterFolders = folders;
+    await this.saveSettings();
+    this.tabIcons.refresh();
+    this.refreshProjectNotes();
+  }
+
+  /** Pick the character folder (#392) of the project in `project`. */
+  pickCharacterFolder(project: TFolder): void {
+    const { [project.path]: current, ...others } =
+      this.settings.characterFolders;
+    const folders = foldersInside(project);
+    if (folders.length === 0 && current === undefined) {
+      new Notice(`Brass: ${project.name} has no folders in it yet.`);
+      return;
+    }
+    const items: (TFolder | null)[] = [
+      ...(current === undefined ? [] : [null]),
+      ...folders,
+    ];
+    new PickerModal(this.app, {
+      title: `Character folder for ${project.name}`,
+      placeholder: "Pick the folder with its character notes",
+      items,
+      itemText: (folder) =>
+        folder === null
+          ? "No character folder"
+          : folder.path.slice(project.path.length + 1),
+      onChoose: (folder) => {
+        void this.setCharacterFolders(
+          folder === null ? others : { ...others, [project.path]: folder.path },
+        );
+        new Notice(
+          folder === null
+            ? `Brass: ${project.name} has no character folder now.`
+            : `Brass: character folder for ${project.name} set to ${folder.name}`,
+        );
+      },
+    }).open();
   }
 
   /** Pick the project from a few folders, not the whole vault. */

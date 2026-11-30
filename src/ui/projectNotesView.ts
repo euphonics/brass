@@ -107,6 +107,7 @@ export class ProjectNotesView extends ItemView {
     const signature = JSON.stringify([
       folder?.path ?? null,
       set !== null,
+      plugin.settings.characterFolders,
       groups,
       excluded,
       notes.map(({ path, role, tags }) => [path, role, tags]),
@@ -164,6 +165,10 @@ export class ProjectNotesView extends ItemView {
     button("folder-search", "Set current project…", () =>
       this.plugin.pickCurrentProject(),
     );
+    if (folder !== null)
+      button("users", "Set character folder…", () =>
+        this.plugin.pickCharacterFolder(folder),
+      );
     if (folder !== null)
       button("chevrons-down-up", "Collapse or expand all", () => {
         const open = ![...this.groups.keys()].some((key) =>
@@ -243,10 +248,10 @@ export class ProjectNotesView extends ItemView {
     const row = container.createDiv({
       cls: "brass-threads-self brass-project-note-row",
     });
+    // The same icon as on its tab.
+    const role = note.role ?? this.plugin.tabIcons.role(note.file);
     const icon =
-      note.role === null || note.role === "project"
-        ? ""
-        : `${TAB_ICONS[note.role]} `;
+      role === null || role === "project" ? "" : `${TAB_ICONS[role]} `;
     row.createSpan({
       cls: "brass-threads-name",
       text: `${icon}${note.name}`,
