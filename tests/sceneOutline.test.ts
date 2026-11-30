@@ -23,8 +23,12 @@ import {
 } from "../src/scenes/model";
 import {
   buildOutline,
+  foldSteps,
+  isBelowHeadings,
+  nextFold,
   outlineText,
   pageLabel,
+  type OutlineFold,
   type OutlineNode,
 } from "../src/scenes/outline";
 import { estimateScreenplayPages } from "../src/screenplay/estimator";
@@ -75,6 +79,105 @@ const outline = (
       ...filters,
     }),
   );
+
+/** The rows that show with `fold`. */
+const shown = (nodes: OutlineNode[], fold: OutlineFold, depth = 0): string[] =>
+  nodes.flatMap((node) => [
+    `${" ".repeat(depth)}${node.title}`,
+    ...(fold.closed.has(node.key)
+      ? []
+      : shown(
+          node.children.filter(
+            (child) =>
+              !fold.headingsOnly.has(node.key) || !isBelowHeadings(node, child),
+          ),
+          fold,
+          depth + 1,
+        )),
+  ]);
+
+const nodesOf = (...texts: string[]): OutlineNode[] =>
+  buildOutline(
+    texts.map((text, at) => sceneFile(`P/${at + 1}.md`, text)),
+    EMPTY_SCENE_FILTERS,
+  );
+
+describe("the collapse button's steps (#387)", () => {
+  const script =
+    "# Act 1\n\nINT. A - DAY\n\n### Aside\n\nINT. B - DAY\n\n## One\n\nINT. C - DAY\n\n### Deep\n\nINT. D - DAY\n\n# Act 2\n\nINT. E - DAY\n\n# Act 3";
+
+  it("shows main headings, then two levels, then everything", () => {
+    const nodes = nodesOf(script);
+    const steps = foldSteps(nodes);
+    expect(steps.map((step) => shown(nodes, step))).toEqual([
+      ["Act 1", "Act 2", "Act 3"],
+      ["Act 1", " One", "Act 2", "Act 3"],
+      [
+        "Act 1",
+        " INT. A - DAY",
+        " Aside",
+        "  INT. B - DAY",
+        " One",
+        "  INT. C - DAY",
+        "  Deep",
+        "   INT. D - DAY",
+        "Act 2",
+        " INT. E - DAY",
+        "Act 3",
+      ],
+    ]);
+  });
+
+  it("goes round, and starts over from rows the writer changed", () => {
+    const nodes = nodesOf(script);
+    const [main, both, all] = foldSteps(nodes);
+    if (!main || !both || !all) throw new Error("expected three steps");
+    expect(nextFold(nodes, all)).toEqual(main);
+    expect(nextFold(nodes, main)).toEqual(both);
+    expect(nextFold(nodes, both)).toEqual(all);
+    const own = {
+      closed: new Set([...main.closed].slice(1)),
+      headingsOnly: new Set<string>(),
+    };
+    expect(nextFold(nodes, own)).toEqual(main);
+    // Rows no longer in the script don't count.
+    const gone = { ...main, closed: new Set([...main.closed, "gone"]) };
+    expect(nextFold(nodes, gone)).toEqual(both);
+  });
+
+  it("leaves out steps that would look the same", () => {
+    const acts = nodesOf("# Act 1\n\nINT. A - DAY\n\n# Act 2");
+    expect(foldSteps(acts).map((step) => shown(acts, step))).toEqual([
+      ["Act 1", "Act 2"],
+      ["Act 1", " INT. A - DAY", "Act 2"],
+    ]);
+    const scenes = nodesOf("INT. A - DAY\n\nINT. B - DAY");
+    expect(foldSteps(scenes)).toHaveLength(1);
+    expect(shown(scenes, nextFold(scenes, foldSteps(scenes)[0]))).toEqual([
+      "INT. A - DAY",
+      "INT. B - DAY",
+    ]);
+    expect(foldSteps([])).toHaveLength(1);
+  });
+
+  it("starts from the highest heading the script uses", () => {
+    const nodes = nodesOf("## Act\n\n### One\n\nINT. A - DAY");
+    expect(foldSteps(nodes).map((step) => shown(nodes, step))).toEqual([
+      ["Act"],
+      ["Act", " One"],
+      ["Act", " One", "  INT. A - DAY"],
+    ]);
+  });
+
+  it("keeps files open, unless they have no headings", () => {
+    const nodes = nodesOf("# Act 1\n\n## One\n\nINT. A - DAY", "INT. B - DAY");
+    expect(foldSteps(nodes).map((step) => shown(nodes, step))).toEqual([
+      ["1", " Act 1", "2"],
+      ["1", " Act 1", "  One", "2"],
+      ["1", " Act 1", "  One", "   INT. A - DAY", "2", " INT. B - DAY"],
+    ]);
+  });
+});
 
 describe("scenes outline (#369)", () => {
   it("nests headings, and sluglines under the heading they follow", () => {

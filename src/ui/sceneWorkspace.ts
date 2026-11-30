@@ -48,6 +48,8 @@ import {
 import {
   buildOutline,
   flattenOutline,
+  isBelowHeadings,
+  nextFold,
   pageLabel,
   type OutlineNode,
 } from "../scenes/outline";
@@ -105,6 +107,8 @@ export interface ScenePanelState {
   toolsOpen: boolean;
   /** The keys of the closed rows (see OutlineNode). */
   collapsed: Set<string>;
+  /** The keys of the open rows that only show headings (#387). */
+  headingsOnly: Set<string>;
 }
 
 export function newScenePanelState(): ScenePanelState {
@@ -113,6 +117,7 @@ export function newScenePanelState(): ScenePanelState {
     searchOpen: false,
     toolsOpen: false,
     collapsed: new Set(),
+    headingsOnly: new Set(),
   };
 }
 
@@ -288,7 +293,7 @@ export async function renderSceneWorkspace(
   }
 
   const current = { workspace: loaded, pages };
-  const { filters, collapsed } = state;
+  const { filters, collapsed, headingsOnly } = state;
   const all = loaded.files.flatMap((file) => file.scenes);
   const writeIssue = loaded.issues[0] ?? null;
   const oldList = container.querySelector(".brass-outline");
@@ -432,8 +437,16 @@ export async function renderSceneWorkspace(
       )
         found = -1;
     }
-    for (let at = found; at >= 0; at = rows[at]?.parent ?? -1)
-      if (rows[at]?.item.hasClass("is-collapsed")) found = at;
+    for (let at = found; at >= 0; at = rows[at]?.parent ?? -1) {
+      const entry = rows[at];
+      const above = rows[entry?.parent ?? -1];
+      if (entry?.item.hasClass("is-collapsed")) found = at;
+      else if (
+        entry?.item.hasClass("brass-outline-below") &&
+        above?.item.hasClass("is-headings-only")
+      )
+        found = entry.parent;
+    }
     for (const [at, { row }] of rows.entries()) {
       row.toggleClass("is-active", at === found);
       if (at === found) row.setAttribute("aria-current", "true");
@@ -537,11 +550,17 @@ export async function renderSceneWorkspace(
       );
       menu.addSeparator();
       add("Expand all inside", "chevrons-up-down", () => {
-        for (const item of inside) collapsed.delete(item.key);
+        for (const item of inside) {
+          collapsed.delete(item.key);
+          headingsOnly.delete(item.key);
+        }
         renderList();
       });
       add("Collapse all inside", "chevrons-down-up", () => {
-        for (const item of inside) collapsed.add(item.key);
+        for (const item of inside) {
+          collapsed.add(item.key);
+          headingsOnly.delete(item.key);
+        }
         renderList();
       });
     }
@@ -565,6 +584,9 @@ export async function renderSceneWorkspace(
       cls: "brass-threads-self brass-outline-row",
     });
     const at = rows.push({ node, row, item, parent }) - 1;
+    const above = rows[parent]?.node;
+    if (above !== undefined && isBelowHeadings(above, node))
+      item.addClass("brass-outline-below");
     const chevron = row.createDiv({ cls: "brass-threads-chevron" });
     const foldable = node.children.length > 0;
     const body = row.createDiv({ cls: "brass-outline-body" });
@@ -582,11 +604,14 @@ export async function renderSceneWorkspace(
     const setOpen = (open: boolean): void => {
       if (!foldable) return;
       item.toggleClass("is-collapsed", !open);
+      // Opened by the writer, it shows everything in it.
+      item.removeClass("is-headings-only");
       body.setAttribute("aria-expanded", String(open));
       // A search shows everything it finds, so closing a row then is brief.
       if (!filtered) {
         if (open) collapsed.delete(node.key);
         else collapsed.add(node.key);
+        headingsOnly.delete(node.key);
       }
       markActive();
     };
@@ -598,6 +623,13 @@ export async function renderSceneWorkspace(
       });
       const open = filtered || !collapsed.has(node.key);
       item.toggleClass("is-collapsed", !open);
+      // Not when its last such heading is gone: it would look empty.
+      item.toggleClass(
+        "is-headings-only",
+        !filtered &&
+          headingsOnly.has(node.key) &&
+          node.children.some((child) => !isBelowHeadings(node, child)),
+      );
       body.setAttribute("aria-expanded", String(open));
     }
     const go = (): void => {
@@ -717,16 +749,20 @@ export async function renderSceneWorkspace(
   const foldAll = iconButton(
     icons,
     "chevrons-down-up",
-    "Collapse or expand all",
+    "Show main headings, more headings or everything",
     () => {
-      const foldable = rows.filter(({ node }) => node.children.length);
-      const anyOpen = foldable.some(
-        ({ item }) => !item.hasClass("is-collapsed"),
+      const next = nextFold(
+        buildOutline(
+          current.workspace.files,
+          EMPTY_SCENE_FILTERS,
+          current.pages,
+        ),
+        { closed: collapsed, headingsOnly },
       );
-      for (const { node } of foldable) {
-        if (anyOpen) collapsed.add(node.key);
-        else collapsed.delete(node.key);
-      }
+      collapsed.clear();
+      headingsOnly.clear();
+      for (const key of next.closed) collapsed.add(key);
+      for (const key of next.headingsOnly) headingsOnly.add(key);
       renderList();
     },
   );

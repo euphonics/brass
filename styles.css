@@ -298,6 +298,9 @@ body {
   svg {
   transform: rotate(-90deg);
 }
+.brass-outline-heading.is-headings-only
+  > .brass-threads-children
+  > .brass-outline-below,
 .brass-threads-item.is-collapsed > .brass-threads-children {
   display: none;
 }
@@ -742,10 +745,45 @@ body {
     Courier,
     var(--font-monospace)
   );
+  line-height: 1.5;
+  /* The theme's own code block look (#389). */
+  position: relative;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
+  background-color: var(--code-background);
+  border: var(--code-border-width, 0) solid var(--code-border-color);
+  border-radius: var(--code-radius);
+}
+
+.brass-fountain-codeblock .brass-codeblock-page {
   max-width: 60.5ch;
   margin-inline: auto;
   padding: var(--size-4-4);
-  line-height: 1.5;
+  /* Room for the label, so a long first line doesn't run into it. */
+  padding-block-start: var(--size-4-8);
+}
+
+.brass-fountain-codeblock .brass-codeblock-label {
+  position: absolute;
+  inset-block-start: var(--size-2-3);
+  inset-inline-end: var(--size-4-3);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Obsidian's edit button takes its place in the corner. */
+.cm-embed-block:hover .brass-codeblock-label {
+  visibility: hidden;
+}
+
+@media print {
+  .brass-fountain-codeblock .brass-codeblock-label {
+    display: none;
+  }
 }
 
 .brass-fountain-codeblock .brass-sp-scene-heading {

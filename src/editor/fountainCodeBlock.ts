@@ -22,6 +22,9 @@ import { classifyLayoutLines } from "./layoutClassifier";
 /** CSS class on the container of a rendered Fountain code block. */
 const BLOCK_CLASS = "brass-fountain-codeblock";
 
+/** The language name after the opening fence, also shown in the corner. */
+const LANGUAGE = "fountain";
+
 /**
  * Register a markdown code block post-processor for `fountain` fenced code
  * blocks. When the "Show fountain code blocks as a script" setting is on, the block
@@ -61,7 +64,7 @@ export function registerFountainCodeBlockProcessor(plugin: BrassPlugin): void {
 const OWN_PROCESSOR = Symbol.for("brass.fountainCodeBlock");
 
 function registerProcessor(plugin: BrassPlugin): void {
-  plugin.registerMarkdownCodeBlockProcessor("fountain", (source, el) => {
+  plugin.registerMarkdownCodeBlockProcessor(LANGUAGE, (source, el) => {
     if (!plugin.settings.renderFountainCodeBlocks) {
       // Recreate the default code block appearance.
       const pre = el.createEl("pre");
@@ -71,6 +74,9 @@ function registerProcessor(plugin: BrassPlugin): void {
     }
 
     el.addClass(BLOCK_CLASS);
+    // Like the language in the corner of other code blocks (#389).
+    el.createDiv({ cls: "brass-codeblock-label", text: LANGUAGE });
+    const page = el.createDiv({ cls: "brass-codeblock-page" });
 
     const lines = source.split("\n");
     const kinds = classifyLayoutLines(lines);
@@ -78,7 +84,7 @@ function registerProcessor(plugin: BrassPlugin): void {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
       const kind = kinds[i];
-      const div = el.createDiv({
+      const div = page.createDiv({
         cls: kind ? `brass-sp-${kind}` : undefined,
       });
       if (line) {

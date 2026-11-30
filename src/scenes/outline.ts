@@ -35,6 +35,8 @@ import {
 
 export interface OutlineNode {
   kind: "part" | "heading" | "scene";
+  /** How many `#` a heading has; 0 for the others. */
+  level: number;
   /** Stays the same while the text around it changes; keeps rows closed. */
   key: string;
   /** Which file, and which of its `sections` or `scenes` (parts: 0). */
@@ -107,6 +109,7 @@ export function buildOutline(
     if (files.length > 1) {
       const part: OutlineNode = {
         kind: "part",
+        level: 0,
         key: file.path,
         file: fileIndex,
         index: 0,
@@ -156,6 +159,7 @@ export function buildOutline(
       seen.set(base, count + 1);
       const node: OutlineNode = {
         kind: scene === null ? "heading" : "scene",
+        level,
         key: `${base}\n${count}`,
         file: fileIndex,
         index,
@@ -243,4 +247,86 @@ export function sceneRows(file: SceneFile): SceneRow[] {
 /** Every node of `nodes`, in order from top to bottom. */
 export function flattenOutline(nodes: readonly OutlineNode[]): OutlineNode[] {
   return nodes.flatMap((node) => [node, ...flattenOutline(node.children)]);
+}
+
+/** Which rows are closed, by their keys. */
+export interface OutlineFold {
+  closed: Set<string>;
+  /** Open rows that only show the headings one level down. */
+  headingsOnly: Set<string>;
+}
+
+/** Whether `child` is hidden when `parent` only shows headings. */
+export function isBelowHeadings(
+  parent: OutlineNode,
+  child: OutlineNode,
+): boolean {
+  return child.kind !== "heading" || child.level > parent.level + 1;
+}
+
+/**
+ * The steps of the collapse button (#387): the main headings, then also the
+ * headings one level down but no scenes, then everything. Steps that would
+ * look the same are left out. The main headings are the highest the script
+ * uses, usually `#`. A file's row stays open, unless the file has no
+ * headings.
+ */
+export function foldSteps(nodes: readonly OutlineNode[]): OutlineFold[] {
+  const all = flattenOutline(nodes);
+  const top = Math.min(
+    ...all.flatMap(({ kind, level }) => (kind === "heading" ? [level] : [])),
+  );
+  const main: OutlineFold = { closed: new Set(), headingsOnly: new Set() };
+  const both: OutlineFold = { closed: new Set(), headingsOnly: new Set() };
+  for (const node of all) {
+    const { kind, level, key, children } = node;
+    if (children.length === 0) continue;
+    if (kind === "part" && children.some((child) => child.kind === "heading"))
+      continue;
+    main.closed.add(key);
+    const below = children.filter((child) => isBelowHeadings(node, child));
+    if (kind !== "heading" || level !== top || below.length === children.length)
+      both.closed.add(key);
+    else if (below.length > 0) both.headingsOnly.add(key);
+  }
+  const steps: OutlineFold[] = [];
+  const everything = {
+    closed: new Set<string>(),
+    headingsOnly: new Set<string>(),
+  };
+  for (const step of [main, both, everything])
+    if (!steps.some((other) => sameFold(other, step))) steps.push(step);
+  return steps;
+}
+
+function sameFold(a: OutlineFold, b: OutlineFold): boolean {
+  const same = (one: Set<string>, two: Set<string>): boolean =>
+    one.size === two.size && [...one].every((key) => two.has(key));
+  return same(a.closed, b.closed) && same(a.headingsOnly, b.headingsOnly);
+}
+
+/**
+ * The step after `current`. When the writer has opened or closed rows
+ * themselves, so it's none of them, that's the first one.
+ */
+export function nextFold(
+  nodes: readonly OutlineNode[],
+  current: OutlineFold,
+): OutlineFold {
+  // Rows that are gone, or have nothing inside now, don't count.
+  const keys = flattenOutline(nodes).flatMap(({ key, children }) =>
+    children.length > 0 ? [key] : [],
+  );
+  const now: OutlineFold = {
+    closed: new Set(keys.filter((key) => current.closed.has(key))),
+    headingsOnly: new Set(keys.filter((key) => current.headingsOnly.has(key))),
+  };
+  const steps = foldSteps(nodes);
+  const at = steps.findIndex((step) => sameFold(step, now));
+  return (
+    steps[(at + 1) % steps.length] ?? {
+      closed: new Set(),
+      headingsOnly: new Set(),
+    }
+  );
 }

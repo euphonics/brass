@@ -47,7 +47,10 @@ function emptyHint({ tags, folders }: NoteGroup): string {
  * typing.
  */
 export class ProjectNotesView extends ItemView {
-  private readonly closed = new Set<string>();
+  /** The groups shown open; they start closed (#388). */
+  private readonly opened = new Set<string>();
+  /** Opens or closes each group in the last drawing, by its key. */
+  private groups = new Map<string, (open: boolean) => void>();
   private shown = "";
   /** Which project was listed last; null before the first time. */
   private listed: string | null = null;
@@ -114,6 +117,7 @@ export class ProjectNotesView extends ItemView {
       const scroll = this.contentEl.scrollTop;
       this.contentEl.empty();
       this.rows = [];
+      this.groups.clear();
       this.renderHeader(folder, set !== null);
       if (folder !== null) this.renderNotes(folder, notes, groups, excluded);
       this.contentEl.scrollTop = scroll;
@@ -160,6 +164,13 @@ export class ProjectNotesView extends ItemView {
     button("folder-search", "Set current project…", () =>
       this.plugin.pickCurrentProject(),
     );
+    if (folder !== null)
+      button("chevrons-down-up", "Collapse or expand all", () => {
+        const open = ![...this.groups.keys()].some((key) =>
+          this.opened.has(key),
+        );
+        for (const set of this.groups.values()) set(open);
+      });
     if (folder === null)
       this.contentEl.createDiv({
         cls: "brass-threads-empty",
@@ -208,17 +219,18 @@ export class ProjectNotesView extends ItemView {
     const set = (open: boolean): void => {
       item.toggleClass("is-collapsed", !open);
       row.setAttribute("aria-expanded", String(open));
-      if (open) this.closed.delete(key);
-      else this.closed.add(key);
+      if (open) this.opened.add(key);
+      else this.opened.delete(key);
     };
-    set(!this.closed.has(key));
+    set(this.opened.has(key));
+    this.groups.set(key, set);
     row.setAttribute("role", "button");
     row.setAttribute("tabindex", "0");
-    row.addEventListener("click", () => set(this.closed.has(key)));
+    row.addEventListener("click", () => set(!this.opened.has(key)));
     row.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        set(this.closed.has(key));
+        set(!this.opened.has(key));
       } else if (event.key === "ArrowRight") set(true);
       else if (event.key === "ArrowLeft") set(false);
     });

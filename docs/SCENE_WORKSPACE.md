@@ -49,7 +49,11 @@ Act 1 synopsis
 - The **search** icon shows a search field, as in Obsidian's outline. It looks in
   sluglines, headings and synopses, and keeps the headings above what it finds.
   Click the icon again, or press Escape in the field, to end the search.
-- The other icons collapse or expand everything, and show or hide the filters
+- The **collapse** icon goes through three steps: only the main headings (`#`),
+  then `#` and `##` headings with no sluglines, then everything. Steps that
+  would look the same are skipped. If you've opened or closed rows yourself, it
+  starts with the main headings. Scenes before the first heading always show.
+- The last icon shows or hides the filters
   (part, character, location, time) and the buttons below. The filter icon
   changes color while a filter is on.
 - The icons and the search field stay in view while the outline scrolls.
@@ -115,7 +119,8 @@ Refresh a stale workspace before retrying.
 **Show project notes** opens a panel with the notes of a project: its project
 note, scripts, outlines and boneyards first, then your groups, then Other notes.
 Click a note to open it, or to go to its tab if it's open; Ctrl+click (Cmd+click
-on a Mac) opens a new tab. Right-click for Obsidian's file menu.
+on a Mac) opens a new tab. Right-click for Obsidian's file menu. Groups start
+closed: click one to open it, or the collapse icon to open or close them all.
 
 A note is a boneyard (🦴) or an outline (📄) when its own properties say so:
 
