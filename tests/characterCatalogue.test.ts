@@ -47,7 +47,7 @@ describe("character catalogue", () => {
     });
   });
 
-  it("still reads First Draft's firstdraft key", () => {
+  it("still reads the original plugin's key", () => {
     expect(
       characterPageFromFrontmatter("Characters/Jane.md", {
         firstdraft: "character",

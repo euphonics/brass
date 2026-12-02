@@ -50,7 +50,7 @@ const ROOT_FILES = ["esbuild.config.mjs", "eslint.config.mjs", "styles.css"];
 const SOURCE_DIRECTORIES = ["scripts", "src", "tests"];
 const checkOnly = process.argv.includes("--check");
 
-// Files from First Draft may carry the original header without the
+// Files from the original project may carry the original header without the
 // modifications line; both forms are accepted.
 const MODIFICATIONS_LINE = " * Modifications copyright 2026 arvn\n";
 

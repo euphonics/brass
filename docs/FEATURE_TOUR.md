@@ -32,8 +32,6 @@ as 🧵) tie lines together: click to go to the next place in the thread.
 A project note owns the explicit reading order. Parts can live in different
 folders, and the `parts` property stays readable one link per line.
 
-![Multi-file screenplay project](images/multi-file-project.png)
-
 Project statistics, checks, preview, and Fountain and FDX
 exports operate on the combined screenplay. Previous/next actions move between
 parts without the command palette.
@@ -46,7 +44,7 @@ The panel outlines your headings and sluglines, which open and close, with their
 for search is at the top, beside the one for filters (part, character, location,
 time).
 
-![Scene workspace with source part and portable synopsis](images/scene-workspace.png)
+![The Scene outline: main headings, then more headings, then everything; click a scene to go to it](images/outline.gif)
 
 Create scenes, edit synopses and rearrange complete scene blocks. Cross-part moves
 require confirmation and saved, unchanged notes; **Restore last move** retains a
@@ -61,7 +59,7 @@ The toolbar exports a new Fountain file without changing or overwriting the
 source. Import it into Final Draft, Fade In or another screenplay app to make
 the PDF.
 
-![Screenplay preview](images/screenplay-preview.png)
+![The page preview, scrolling from the title page through the script](images/preview.gif)
 
 The configured US Letter or A4 size controls the preview and page counts.
 
@@ -70,8 +68,6 @@ The configured US Letter or A4 size controls the preview and page counts.
 Character dossiers hold background, wants, voice, relationships, and
 continuity notes. Brass derives appearances and dialogue usage from the
 screenplay and offers the normal Obsidian Local Graph for relationships.
-
-![Character dossier and derived screenplay context](images/character-workspace.png)
 
 Deterministic checks report missing pages, duplicate identities, ambiguous
 aliases, broken relationships, unused pages, and likely spelling variants.
@@ -85,8 +81,6 @@ advice about optional dossiers, empty scenes and missing time-of-day labels.
 Evidence opens the original cue, heading or character page; changed sources
 require **Refresh** before navigation.
 
-![Read-only continuity inspector with original-source links](images/continuity-inspector.png)
-
 Only the current screenplay/project parts and configured character folder are
 checked. **Checks incomplete** explicitly discloses unsupported or unresolved
 scope. This is not an assessment of story logic, chronology, props or inferred
@@ -95,17 +89,12 @@ character presence, and it never rewrites your text. See the
 
 ## Keep the terminology close
 
-The offline cheat sheet explains screenplay terms, Fountain syntax, and First
-Draft project concepts. Its examples are selectable and use the normal system
+The offline cheat sheet explains screenplay terms, Fountain syntax, and Brass
+project concepts. Its examples are selectable and use the normal system
 copy shortcut; the plugin itself never reads the clipboard. It writes to it
 only for the command **Copy configuration to clipboard**.
-
-![Offline screenplay cheat sheet](images/cheat-sheet.png)
 
 ## Try it safely
 
 Run **Create example screenplay** from the command palette. It creates a self-contained tour with a project, parts, and character
 dossiers. Existing vault content is never overwritten.
-
-The 13-second [preview demo](images/brass-demo.mp4), recorded when Brass still had PDF export, is also
-available as a compact video.

@@ -20,7 +20,7 @@ releases.
 
 BRAT only installs Brass; Brass itself never goes online.
 
-If you used First Draft before, turn it off first. Both plugins open
+If you use another Fountain plugin, turn it off first. Both plugins open
 `.fountain` files and lay out the editor, so having both on causes clashes.
 Hotkeys and settings don't carry over; set them again.
 

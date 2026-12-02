@@ -1,7 +1,7 @@
 # Development dependency security
 
 The Obsidian development package pins Moment 2.29.4, including through the
-Obsidian lint plugin. [Dependabot alert 1](https://github.com/grobmeier/firstdraft/security/dependabot/1)
+Obsidian lint plugin. A Dependabot alert
 reports GHSA-4p3w-j4w9-5jqw, patched in Moment 2.31.0.
 
 `package.json` narrowly overrides Moment to **2.31.0** and the lockfile resolves

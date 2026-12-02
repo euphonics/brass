@@ -53,8 +53,8 @@ from releases.
 
 9. Confirm README, feature tour, compatibility/privacy guides and screenshots
    distinguish the published version from unreleased features. Capture scene and
-   inspector screenshots; the existing video shows an older PDF export and needs replacing.
-10. Confirm the complete audit is clean and [Dependabot alert 1](https://github.com/grobmeier/firstdraft/security/dependabot/1)
+   inspector screenshots. Re-record the README GIFs when what they show changes.
+10. Confirm the complete audit is clean and the Moment Dependabot alert
     is closed after pushing the Moment fix. See [dependency security](DEPENDENCY_SECURITY.md).
 
 ## Publish

@@ -3,7 +3,7 @@
   "name": "Brass",
   "version": "0.3.0",
   "minAppVersion": "1.13.7",
-  "description": "Write screenplays efficiently in portable Fountain text. Derived from First Draft by Christian Grobmeier.",
+  "description": "Write screenplays efficiently in portable Fountain text.",
   "author": "arvn",
   "authorUrl": "https://github.com/euphonics",
   "isDesktopOnly": false

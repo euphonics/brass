@@ -114,8 +114,8 @@ than screenshots when testing other apps.
   GitHub release only on the writer's explicit approval, once per checked
   batch (see docs/RELEASING.md). Before every public release, run the speed
   check (`& tools/perf/check.ps1` in the Dev vault, about 2 minutes); it
-  must pass. Never push to the upstream First Draft
-  repository (grobmeier/firstdraft).
+  must pass. Never push to the upstream repository Brass was forked from
+  (see NOTICE), or to the `firstdraft-fork` remote.
 - **Keep Apache 2.0 credit.** Changed or new code files carry the license
   header with the "Modifications copyright 2026 arvn" line
   (`npm run license:headers:check`).

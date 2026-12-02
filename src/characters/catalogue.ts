@@ -40,7 +40,7 @@ function stringValues(value: unknown): string[] {
 export const PAGE_KIND_KEY = "brass";
 /** Key used before the rename to Brass, still read so older notes keep working. */
 export const SCRIBIDIAN_PAGE_KIND_KEY = "scribidian";
-/** Key used by First Draft, still read so older notes keep working. */
+/** Key used by the plugin Brass was forked from, still read so older notes keep working. */
 export const LEGACY_PAGE_KIND_KEY = "firstdraft";
 
 /** The page kind ("character", "screenplay-project"), new key first. */

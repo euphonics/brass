@@ -104,8 +104,8 @@ PDF export, plus the Courier Prime font. Their versions are pinned. Build
 and test tools run only on the developer's computer and are not part of the
 installed plugin.
 
-Brass is an independent project. Nothing from First Draft, the plugin it
-was forked from, reaches it automatically; changes arrive only when they are
+Brass is an independent project. Nothing from the plugin it was forked from
+(see [NOTICE](NOTICE)) reaches it automatically; changes arrive only when they are
 deliberately merged and reviewed here.
 
 Obsidian, other plugins, sync services and your operating system are outside
@@ -116,8 +116,8 @@ Brass's control and have their own privacy rules.
 Report suspected security problems privately, not in a public issue:
 
 - **Problems in Brass**: follow [SECURITY.md](SECURITY.md).
-- **Problems that also affect First Draft**: report them to its author through
-  [First Draft's security page](https://github.com/grobmeier/firstdraft/security).
+- **Problems that also affect the plugin Brass was forked from**: report them
+  to its author too, through that project's security page.
 
 Never attach real screenplay content, passwords or other personal data to a
 report.

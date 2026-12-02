@@ -46,7 +46,13 @@ typing help you want. Coming from Fade In? Several settings can match it.
 **Follow your setups to their payoffs.** Give a setup and its payoff the
 same tag, like `[&the-gun]`, and jump between them anywhere in the script.
 
-![Writing in Brass, then previewing it as pages](docs/images/firstdraft-demo.gif)
+![Typing a scene: the slugline list, Tab to the time of day, then a character, a wryly and dialogue](docs/images/writing.gif)
+
+![Typing + in action to add character names](docs/images/names.gif)
+
+![The Scene outline: main headings, then more headings, then everything; click a scene to go to it](docs/images/outline.gif)
+
+![The page preview, scrolling from the title page through the script](docs/images/preview.gif)
 
 **This is a beta.** Brass 0.1.0 has so far been tested by one writer.
 Keep backups of your scripts, and please
@@ -70,9 +76,6 @@ To install by hand instead, download `main.js`, `manifest.json` and
 put them in a folder called `brass` inside your vault's
 `.obsidian/plugins` folder. Then enable Brass under
 **Settings → Community plugins**.
-
-**Used First Draft before?** Turn it off: both plugins open the same files.
-See [Moving from First Draft](docs/releases/0.1.0.md#moving-from-first-draft).
 
 ## Your first five minutes
 
@@ -207,7 +210,7 @@ toolbar above the keyboard.
 - **Natural Language Dates** opens a date list when you type `@`, which
   Fountain uses to mark a character name. Keep typing to close it, or change
   that plugin's trigger.
-- **First Draft**: turn it off. Both plugins open `.fountain` files.
+- **Another Fountain plugin**: turn it off. Both open `.fountain` files.
 
 **Fountain rules worth knowing.**
 
