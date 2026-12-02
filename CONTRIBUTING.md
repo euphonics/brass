@@ -26,9 +26,11 @@ npm run format:check
 npm run lint
 npm test
 npm run build
+npm run license:headers:check
 ```
 
-Use a separate test vault for manual Obsidian checks. Do not include vault data,
+Changed and new code files keep the Apache 2.0 license header. Use a
+separate test vault for manual Obsidian checks. Do not include vault data,
 private screenplays, generated `main.js`, or credentials in a contribution.
 
 Maintainers should follow [docs/RELEASING.md](docs/RELEASING.md) rather than

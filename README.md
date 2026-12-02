@@ -2,8 +2,6 @@
 
 # Brass
 
-Formerly Scribidian.
-
 Write your screenplay in Obsidian, right beside your outlines, research and
 character notes. Brass lays the page out like a real script as you
 type, finishes character names and places for you, keeps a running page

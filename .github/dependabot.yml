@@ -12,3 +12,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # One pull request for all action updates, not one each.
+    groups:
+      github-actions:
+        patterns:
+          - "*"
