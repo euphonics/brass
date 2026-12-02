@@ -27,6 +27,8 @@ wrylies rather than leaving a stray `)`.
 `~` lyrics are their own element. Threads (`[&zosia red herring]`, shown
 as 🧵) tie lines together: click to go to the next place in the thread.
 
+![A thread: typing && to tag a line, then going from one place in the thread to the next, and the Threads panel](images/threads.gif)
+
 ## Combine a screenplay from several files
 
 A project note owns the explicit reading order. Parts can live in different

@@ -54,6 +54,10 @@ same tag, like `[&the-gun]`, and jump between them anywhere in the script.
 
 ![The page preview, scrolling from the title page through the script](docs/images/preview.gif)
 
+![Plain mode shows the Fountain text exactly as written; script mode lays it out like screenwriting software](docs/images/modes.gif)
+
+![A thread: typing && to tag a line, then going from one place in the thread to the next, and the Threads panel](docs/images/threads.gif)
+
 **This is a beta.** Brass 0.1.0 has so far been tested by one writer.
 Keep backups of your scripts, and please
 [report problems](https://github.com/euphonics/brass/issues).
