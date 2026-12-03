@@ -25,13 +25,13 @@ character line above dialogue and in the middle of an action line, where a
 character first walks on. Type `+` and the first letters to get the name in
 regular case. Every name is spelled the same on page 90 as on page 1.
 
-![Typing in an action line: + and a letter gives a name in regular case; capitals in mid-line offer the full character name](docs/images/names.gif)
+![Typing an action line: + and two letters give each name in regular case, then HA in capitals offers HAROLD](docs/images/names.gif)
 
-**Notes stay in the script and off the page.** Put a link to your research, a
-to-do, a comment or a highlight right under the scene it's about. The
+**Notes stay in the script and off the page.** Put a comment with a link to
+your research, a to-do or a highlight right under the scene it's about. The
 preview, the PDF and the clean exports leave all of it out.
 
-![A research comment, a link and a highlight under a scene, a to-do typed in, then the preview without any of them](docs/images/notes.gif)
+![A highlight and a comment with a research link under a scene, a to-do typed in, then the preview without any of them](docs/images/notes.gif)
 
 **Write now, name it later.** Don't know a detail yet? Type a placeholder
 like `$camp-population` and keep going. It stays highlighted, Brass suggests
@@ -44,13 +44,35 @@ left to fill in.
 page out like screenwriting software. Plain mode shows the Fountain text
 exactly as written, for precise control. Both edit the same file.
 
-![A script's opening as Fountain text in plain mode, then laid out in script mode](docs/images/modes.gif)
+![A dialogue scene laid out in script mode, then as Fountain text in plain mode, then back](docs/images/modes.gif)
 
 **Follow your setups to their payoffs.** Give a setup and its payoff the
 same tag, like `[&photo]`, and jump between them anywhere in the script.
 The Threads panel lists every place a thread appears.
 
 ![A thread: typing && to tag a prop, going from one place it appears to the next, and the Threads panel](docs/images/threads.gif)
+
+**Your outline and your script, side by side.** Keep the outline in its own
+note next to the script. **Link scene headings across documents** links each
+scene to its outline heading and back, and a thread can run through both:
+**Next in thread, across notes** goes from the script to the outline and
+back.
+
+![The script and its outline side by side: the link command adds links in both, then a thread goes from the script to the outline](docs/images/outline-script.gif)
+
+**See the whole script at a glance.** Obsidian's Outline lists your scenes
+with their page numbers. The **Scene outline** panel shows your headings
+and scenes with synopses; its button steps from the main headings to more
+headings to everything. Click any of them to go there.
+
+![Obsidian's Outline with sluglines and page numbers, then the Scene outline stepping from main headings to everything, with clicks that jump to a scene](docs/images/outline.gif)
+
+**Cut scenes go to the boneyard, not the trash.** Move a selection, or
+everything wrapped in `/* */`, to the script's boneyard note. The first time,
+Brass asks which note to use or creates one next to the script. Each piece
+keeps its scene heading, the date and a link back to where it came from.
+
+![Moving a paragraph to the boneyard: the first time, Brass creates the boneyard note; then a second paragraph wrapped in /* */ moves straight there](docs/images/boneyard.gif)
 
 **Set it up your way.** Choose what Tab and Enter start after each part of
 the script, what Tab does inside a line, which suggestions appear and in
@@ -146,8 +168,6 @@ and examples of the Fountain format.
 - A **continuity inspector** that points out possible problems, such as a
   scene with no time of day, and links to the exact line.
 
-![The Scene outline: main headings, then more headings, then everything; click a heading or scene to go to it](docs/images/outline.gif)
-
 **Sharing your script**
 
 - **PDF** in Courier Prime, US Letter or A4, with a title page. Your notes,
@@ -157,7 +177,7 @@ and examples of the Fountain format.
   needs the PDF doesn't cover yet, like scene numbers).
 - Exports always create a new file. Your script is never changed.
 
-![The page preview, from the title page through the opening pages](docs/images/preview.gif)
+![The page preview, from the title page through the first pages](docs/images/preview.gif)
 
 Single pages, each in script mode, as Fountain text in plain mode, and in the
 page preview: dual dialogue on a phone call, `(PHONE)` extensions, quick time
