@@ -46,25 +46,27 @@ typing help you want. Coming from Fade In? Several settings can match it.
 **Follow your setups to their payoffs.** Give a setup and its payoff the
 same tag, like `[&the-gun]`, and jump between them anywhere in the script.
 
-![Typing a scene: the slugline list, Tab to the time of day, then a character, a wryly and dialogue](docs/images/writing.gif)
+Every example below uses the author's own screenplays, _Road to Cold
+Valley_ and _The Light at the End_.
 
-![Typing + in action to add character names](docs/images/names.gif)
+![Writing a scene of Road to Cold Valley: the slugline and its location list, then action, character names and dialogue](docs/images/writing.gif)
 
-![The Scene outline: main headings, then more headings, then everything; click a scene to go to it](docs/images/outline.gif)
+![Typing + in an action line of The Light at the End to add character names](docs/images/names.gif)
 
-![The page preview, scrolling from the title page through the script](docs/images/preview.gif)
+![The Scene outline of Road to Cold Valley: main headings, then more headings, then everything; click a heading or scene to go to it](docs/images/outline.gif)
 
-![Plain mode shows the Fountain text exactly as written; script mode lays it out like screenwriting software](docs/images/modes.gif)
+![The page preview of Road to Cold Valley, from the title page through the opening pages](docs/images/preview.gif)
 
-![A thread: typing && to tag a line, then going from one place in the thread to the next, and the Threads panel](docs/images/threads.gif)
+![The opening of The Light at the End as Fountain text in plain mode, then laid out in script mode](docs/images/modes.gif)
 
-**Real script pages.** Two pages from the author's own screenplays, each
-shown in script mode, as Fountain text in plain mode, and in the page
-preview. _Road to Cold Valley_ has dual dialogue on a phone call, phone
-extensions, quick time jumps and the transitions `MATCH TO:` and
-`PULL BACK:`. _The Light at the End_ has short scene headings, a flashback
-and a voice-over that runs onto the next page, where the preview adds
-`(MORE)` and `(CONT'D)`.
+![A thread in Road to Cold Valley: typing && to tag the photograph, going from one place it appears to the next, and the Threads panel](docs/images/threads.gif)
+
+**Single pages.** Each shown in script mode, as Fountain text in plain mode,
+and in the page preview. The _Road to Cold Valley_ page has dual dialogue on a
+phone call, phone extensions, quick time jumps and the transitions `MATCH TO:`
+and `PULL BACK:`. The _The Light at the End_ page has short scene headings, a
+flashback and a voice-over that runs onto the next page, where the preview
+adds `(MORE)` and `(CONT'D)`.
 
 ![A page of Road to Cold Valley in script mode, as Fountain text, and in the page preview](docs/images/road-to-cold-valley.gif)
 
