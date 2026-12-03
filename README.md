@@ -60,6 +60,14 @@ back.
 
 ![The script and its outline side by side: the link command adds links in both, then a thread goes from the script to the outline](docs/images/outline-script.gif)
 
+**A page for every character.** Select a name in the script and type `[[` to
+link it to the character's note; on the printed page it's just the name.
+Ctrl+click (Cmd+click on a Mac) to open the note and add what you know about
+them. A note tagged `Character`, or kept in the project's character folder,
+shows 🧑 on its tab.
+
+![Selecting HAROLD KELTON in an action line and typing two square brackets to link it, then Ctrl+clicking into his character note, tagged Character with 🧑 on its tab, and typing a line about him](docs/images/character.gif)
+
 **See the whole script at a glance.** Obsidian's Outline lists your scenes
 with their page numbers. The **Scene outline** panel shows your headings
 and scenes with synopses; its button steps from the main headings to more
@@ -164,7 +172,7 @@ and examples of the Fountain format.
 - **Longer scripts** can be split across several files and treated as one
   screenplay (see [Screenplay projects](#screenplay-projects)).
 - **Character pages**: ordinary notes about each character, linked to the
-  scripts they appear in, with checks for missing pages and misspelt names.
+  scripts they appear in, with checks for missing pages and misspelled names.
 - A **continuity inspector** that points out possible problems, such as a
   scene with no time of day, and links to the exact line.
 
