@@ -12,61 +12,52 @@ Your script is an ordinary text file that you own, written in
 [Fountain](https://fountain.io/), the plain-text screenplay format that most
 screenplay apps can open.
 
-## Why writers use it
+## What makes Brass unique
+
+Most screenwriting apps keep your script in their own file format, apart from
+the rest of your writing. Brass is a screenwriting editor inside Obsidian: the
+script is a plain Fountain file in your vault, next to your outline, research
+and character notes, and it lays out like a printed page as you type.
 
 **Character names finish themselves, even in action.** Type the first few
-letters of a character in capitals and Brass offers the full name. That
-works on the character line above dialogue and in the middle of an action
-line, where a character first walks on:
+letters of a character in capitals and Brass offers the full name, on the
+character line above dialogue and in the middle of an action line, where a
+character first walks on. Type `+` and the first letters to get the name in
+regular case. Every name is spelled the same on page 90 as on page 1.
 
-```
-The door bangs open. MARG
-                     MARGARET
-                     MARGOT
-```
+![Typing in an action line: + and a letter gives a name in regular case; capitals in mid-line offer the full character name](docs/images/names.gif)
 
-Pick one and keep writing. Want the name in regular case later in the
-scene? Type `+` and the first letters instead (`+marg`) to get `Margaret`.
-Every name is spelled the same on page 90 as on page 1.
+**Notes stay in the script and off the page.** Put a link to your research, a
+to-do, a comment or a highlight right under the scene it's about. The
+preview, the PDF and the clean exports leave all of it out.
 
-**Keep your notes in the script. They stay out of the finished page.** Put a
-link to your research, a photo of the location, a to-do, a comment or a
-highlighted line right under the scene it's about. When you export,
-Brass takes all of it out, so the script you send is clean.
+![A research comment, a link and a highlight under a scene, a to-do typed in, then the preview without any of them](docs/images/notes.gif)
 
-**Write now, name it later.** Don't know the villain's name yet? Type
-`$villain` and keep going. It stays highlighted until you decide, and
-Brass suggests it each time you start typing it, so it's spelled the
-same everywhere and easy to find when you finally choose.
+**Write now, name it later.** Don't know a detail yet? Type a placeholder
+like `$camp-population` and keep going. It stays highlighted, Brass suggests
+it each time you start typing it, and **Show placeholders** lists every one
+left to fill in.
 
-**Set it up your way.** Choose what Tab and Enter do after each part
-of the script, which suggestions appear and in what order, and how much
-typing help you want. Coming from Fade In? Several settings can match it.
+![A number replaced by a placeholder, highlighted in the line, then listed in the Placeholders panel](docs/images/placeholders.gif)
 
-**Follow your setups to their payoffs.** Give a setup and its payoff the
-same tag, like `[&the-gun]`, and jump between them anywhere in the script.
-
-![Writing a scene: the slugline and its location list, then action, character names and dialogue](docs/images/writing.gif)
-
-![Typing + in an action line to add character names](docs/images/names.gif)
-
-![The Scene outline: main headings, then more headings, then everything; click a heading or scene to go to it](docs/images/outline.gif)
-
-![The page preview, from the title page through the opening pages](docs/images/preview.gif)
+**Script layout or plain text, one command apart.** Script mode lays the
+page out like screenwriting software. Plain mode shows the Fountain text
+exactly as written, for precise control. Both edit the same file.
 
 ![A script's opening as Fountain text in plain mode, then laid out in script mode](docs/images/modes.gif)
 
+**Follow your setups to their payoffs.** Give a setup and its payoff the
+same tag, like `[&photo]`, and jump between them anywhere in the script.
+The Threads panel lists every place a thread appears.
+
 ![A thread: typing && to tag a prop, going from one place it appears to the next, and the Threads panel](docs/images/threads.gif)
 
-**Single pages,** each in script mode, as Fountain text in plain mode, and in
-the page preview: dual dialogue on a phone call, `(PHONE)` extensions, quick
-time jumps, the transitions `MATCH TO:` and `PULL BACK:`, short scene
-headings, a flashback, and a voice-over that runs onto the next page, where
-the preview adds `(MORE)` and `(CONT'D)`.
+**Set it up your way.** Choose what Tab and Enter start after each part of
+the script, what Tab does inside a line, which suggestions appear and in
+what order, and how much typing help you want. Coming from Fade In? Several
+settings can match it.
 
-![A page with dual dialogue and transitions in script mode, as Fountain text, and in the page preview](docs/images/page-dual-dialogue.gif)
-
-![A page with a flashback and a voice-over across a page break in script mode, as Fountain text, and in the page preview](docs/images/page-flashback.gif)
+![Brass's settings: what Tab and Enter start after each element, and what Tab does inside a line](docs/images/settings.gif)
 
 **This is a beta.** Brass 0.1.0 has so far been tested by one writer.
 Keep backups of your scripts, and please
@@ -133,6 +124,8 @@ and examples of the Fountain format.
 - Placeholders like `$dead-teacher-name` show in your theme's accent color,
   so blanks to fill in later stand out. Dollar amounts don't.
 
+![Writing a scene: the slugline and its location list, then action, character names and dialogue](docs/images/writing.gif)
+
 **Organizing a script**
 
 - **Scenes in Obsidian's own Outline**, for scripts: sluglines, page numbers
@@ -153,6 +146,8 @@ and examples of the Fountain format.
 - A **continuity inspector** that points out possible problems, such as a
   scene with no time of day, and links to the exact line.
 
+![The Scene outline: main headings, then more headings, then everything; click a heading or scene to go to it](docs/images/outline.gif)
+
 **Sharing your script**
 
 - **PDF** in Courier Prime, US Letter or A4, with a title page. Your notes,
@@ -162,7 +157,19 @@ and examples of the Fountain format.
   needs the PDF doesn't cover yet, like scene numbers).
 - Exports always create a new file. Your script is never changed.
 
-See the [feature tour](docs/FEATURE_TOUR.md) for pictures of each part.
+![The page preview, from the title page through the opening pages](docs/images/preview.gif)
+
+Single pages, each in script mode, as Fountain text in plain mode, and in the
+page preview: dual dialogue on a phone call, `(PHONE)` extensions, quick time
+jumps, the transitions `MATCH TO:` and `PULL BACK:`, short scene headings, a
+flashback, and a voice-over that runs onto the next page, where the preview
+adds `(MORE)` and `(CONT'D)`.
+
+![A page with dual dialogue and transitions in script mode, as Fountain text, and in the page preview](docs/images/page-dual-dialogue.gif)
+
+![A page with a flashback and a voice-over across a page break in script mode, as Fountain text, and in the page preview](docs/images/page-flashback.gif)
+
+See the [feature tour](docs/FEATURE_TOUR.md) for more on each part.
 
 ## Guides
 
