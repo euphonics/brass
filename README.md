@@ -58,6 +58,18 @@ same tag, like `[&the-gun]`, and jump between them anywhere in the script.
 
 ![A thread: typing && to tag a line, then going from one place in the thread to the next, and the Threads panel](docs/images/threads.gif)
 
+**Real script pages.** Two pages from the author's own screenplays, each
+shown in script mode, as Fountain text in plain mode, and in the page
+preview. _Road to Cold Valley_ has dual dialogue on a phone call, phone
+extensions, quick time jumps and the transitions `MATCH TO:` and
+`PULL BACK:`. _The Light at the End_ has short scene headings, a flashback
+and a voice-over that runs onto the next page, where the preview adds
+`(MORE)` and `(CONT'D)`.
+
+![A page of Road to Cold Valley in script mode, as Fountain text, and in the page preview](docs/images/road-to-cold-valley.gif)
+
+![A page of The Light at the End in script mode, as Fountain text, and in the page preview](docs/images/the-light-at-the-end.gif)
+
 **This is a beta.** Brass 0.1.0 has so far been tested by one writer.
 Keep backups of your scripts, and please
 [report problems](https://github.com/euphonics/brass/issues).
