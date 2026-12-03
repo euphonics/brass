@@ -38,6 +38,7 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Fixed
 
+- **Dual dialogue shows side by side as soon as a script opens.** It used to show as written, one speech under the other, until something redrew the editor (#395).
 - **A line made into a `#` heading goes to the action margin.** It stayed in the character column while the cursor was on it, if the line was set to character (#382).
 - **Less work after each save in large vaults.** Finding the script or project a note belongs to goes through every link in the vault. Brass now remembers the answer until something that could change it does, such as a link, a type or a note's place, instead of looking again after each save (#376).
 - **Synopses after a blank line.** The Scenes panel now shows a synopsis with a blank line between it and its slugline, and editing it changes that line; before, it added a second synopsis (#369).

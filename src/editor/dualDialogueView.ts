@@ -17,6 +17,7 @@
 
 import {
   RangeSetBuilder,
+  StateEffect,
   StateField,
   type EditorState,
   type Extension,
@@ -25,8 +26,10 @@ import {
 import {
   Decoration,
   EditorView,
+  ViewPlugin,
   WidgetType,
   type DecorationSet,
+  type ViewUpdate,
 } from "@codemirror/view";
 import { editorInfoField } from "obsidian";
 import type BrassPlugin from "../main";
@@ -82,12 +85,22 @@ class DualDialogueWidget extends WidgetType {
 }
 
 interface DualState {
+  /** The note this was worked out for (#395). */
+  path: string | null;
   active: boolean;
   pairs: DualDialogue[];
   decorations: DecorationSet;
 }
 
 const CARET = /\^\s*$/u;
+
+/** Look again: the editor now knows which note it shows (#395). */
+const recheck = StateEffect.define<null>();
+
+/** The path of the note the editor shows, or null before it knows. */
+function notePath(state: EditorState): string | null {
+  return state.field(editorInfoField, false)?.file?.path ?? null;
+}
 
 /**
  * Whether an edit could change the dual dialogue: it touches a line ending
@@ -180,16 +193,25 @@ export function createDualDialogueExtension(plugin: BrassPlugin): Extension {
   const build = (state: EditorState): DualState => {
     const active = isActive(state);
     const pairs = active ? findPairs(state) : [];
-    return { active, pairs, decorations: decorate(state, pairs) };
+    return {
+      path: notePath(state),
+      active,
+      pairs,
+      decorations: decorate(state, pairs),
+    };
   };
 
-  return StateField.define<DualState>({
+  // An editor can start before Obsidian says which note it shows, and the
+  // note it shows can change without a new editor. Comparing the note
+  // itself before and after a change doesn't see that (Obsidian changes it
+  // in place), so the field keeps the path it was built for (#395).
+  const field = StateField.define<DualState>({
     create: build,
     update(value, tr) {
       if (
         tr.reconfigured ||
-        tr.startState.field(editorInfoField, false)?.file !==
-          tr.state.field(editorInfoField, false)?.file
+        tr.effects.some((effect) => effect.is(recheck)) ||
+        notePath(tr.state) !== value.path
       ) {
         return build(tr.state);
       }
@@ -215,4 +237,52 @@ export function createDualDialogueExtension(plugin: BrassPlugin): Extension {
     provide: (field) =>
       EditorView.decorations.from(field, (value) => value.decorations),
   });
+
+  // Whether the note is a script is read from the editor, and inside the
+  // field's update the editor still shows the text from before the change:
+  // when a note opens, an empty note. So this checks again just after the
+  // editor has updated, as the screenplay layout does, and asks the field
+  // to look again if the answers differ. Only when the answer could have
+  // changed: another note, a change near the top (the properties) or new
+  // settings.
+  const watcher = ViewPlugin.fromClass(
+    class {
+      private asked = false;
+
+      constructor(view: EditorView) {
+        this.check(view);
+      }
+
+      update(update: ViewUpdate): void {
+        let nearTop = false;
+        if (update.docChanged)
+          update.changes.iterChangedRanges((_fromA, _toA, fromB) => {
+            if (update.state.doc.lineAt(fromB).number <= 60) nearTop = true;
+          });
+        if (
+          nearTop ||
+          update.transactions.some((tr) => tr.reconfigured) ||
+          notePath(update.state) !== update.state.field(field).path
+        )
+          this.check(update.view);
+      }
+
+      private check(view: EditorView): void {
+        if (this.asked) return;
+        const value = view.state.field(field);
+        if (
+          notePath(view.state) === value.path &&
+          isActive(view.state) === value.active
+        )
+          return;
+        this.asked = true;
+        window.setTimeout(() => {
+          this.asked = false;
+          view.dispatch({ effects: recheck.of(null) });
+        });
+      }
+    },
+  );
+
+  return [field, watcher];
 }
