@@ -39,38 +39,34 @@ Brass takes all of it out, so the script you send is clean.
 Brass suggests it each time you start typing it, so it's spelled the
 same everywhere and easy to find when you finally choose.
 
-**It works the way you work.** Choose what Tab and Enter do after each part
+**Set it up your way.** Choose what Tab and Enter do after each part
 of the script, which suggestions appear and in what order, and how much
 typing help you want. Coming from Fade In? Several settings can match it.
 
 **Follow your setups to their payoffs.** Give a setup and its payoff the
 same tag, like `[&the-gun]`, and jump between them anywhere in the script.
 
-Every example below uses the author's own screenplays, _Road to Cold
-Valley_ and _The Light at the End_.
+![Writing a scene: the slugline and its location list, then action, character names and dialogue](docs/images/writing.gif)
 
-![Writing a scene of Road to Cold Valley: the slugline and its location list, then action, character names and dialogue](docs/images/writing.gif)
+![Typing + in an action line to add character names](docs/images/names.gif)
 
-![Typing + in an action line of The Light at the End to add character names](docs/images/names.gif)
+![The Scene outline: main headings, then more headings, then everything; click a heading or scene to go to it](docs/images/outline.gif)
 
-![The Scene outline of Road to Cold Valley: main headings, then more headings, then everything; click a heading or scene to go to it](docs/images/outline.gif)
+![The page preview, from the title page through the opening pages](docs/images/preview.gif)
 
-![The page preview of Road to Cold Valley, from the title page through the opening pages](docs/images/preview.gif)
+![A script's opening as Fountain text in plain mode, then laid out in script mode](docs/images/modes.gif)
 
-![The opening of The Light at the End as Fountain text in plain mode, then laid out in script mode](docs/images/modes.gif)
+![A thread: typing && to tag a prop, going from one place it appears to the next, and the Threads panel](docs/images/threads.gif)
 
-![A thread in Road to Cold Valley: typing && to tag the photograph, going from one place it appears to the next, and the Threads panel](docs/images/threads.gif)
+**Single pages,** each in script mode, as Fountain text in plain mode, and in
+the page preview: dual dialogue on a phone call, `(PHONE)` extensions, quick
+time jumps, the transitions `MATCH TO:` and `PULL BACK:`, short scene
+headings, a flashback, and a voice-over that runs onto the next page, where
+the preview adds `(MORE)` and `(CONT'D)`.
 
-**Single pages.** Each shown in script mode, as Fountain text in plain mode,
-and in the page preview. The _Road to Cold Valley_ page has dual dialogue on a
-phone call, phone extensions, quick time jumps and the transitions `MATCH TO:`
-and `PULL BACK:`. The _The Light at the End_ page has short scene headings, a
-flashback and a voice-over that runs onto the next page, where the preview
-adds `(MORE)` and `(CONT'D)`.
+![A page with dual dialogue and transitions in script mode, as Fountain text, and in the page preview](docs/images/page-dual-dialogue.gif)
 
-![A page of Road to Cold Valley in script mode, as Fountain text, and in the page preview](docs/images/road-to-cold-valley.gif)
-
-![A page of The Light at the End in script mode, as Fountain text, and in the page preview](docs/images/the-light-at-the-end.gif)
+![A page with a flashback and a voice-over across a page break in script mode, as Fountain text, and in the page preview](docs/images/page-flashback.gif)
 
 **This is a beta.** Brass 0.1.0 has so far been tested by one writer.
 Keep backups of your scripts, and please
@@ -230,7 +226,7 @@ toolbar above the keyboard.
   that plugin's trigger.
 - **Another Fountain plugin**: turn it off. Both open `.fountain` files.
 
-**Fountain rules worth knowing.**
+**Fountain rules.**
 
 - A line in capitals with text right below it reads as a character and
   dialogue, unless it ends in punctuation: `BANG!` or `SILENCE.` stays action

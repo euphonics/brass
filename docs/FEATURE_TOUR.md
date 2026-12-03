@@ -27,7 +27,7 @@ wrylies rather than leaving a stray `)`.
 `~` lyrics are their own element. Threads (`[&zosia red herring]`, shown
 as 🧵) tie lines together: click to go to the next place in the thread.
 
-![A thread in Road to Cold Valley: typing && to tag the photograph, going from one place it appears to the next, and the Threads panel](images/threads.gif)
+![A thread: typing && to tag a prop, going from one place it appears to the next, and the Threads panel](images/threads.gif)
 
 ## Combine a screenplay from several files
 
@@ -46,7 +46,7 @@ The panel outlines your headings and sluglines, which open and close, with their
 for search is at the top, beside the one for filters (part, character, location,
 time).
 
-![The Scene outline of Road to Cold Valley: main headings, then more headings, then everything; click a heading or scene to go to it](images/outline.gif)
+![The Scene outline: main headings, then more headings, then everything; click a heading or scene to go to it](images/outline.gif)
 
 Create scenes, edit synopses and rearrange complete scene blocks. Cross-part moves
 require confirmation and saved, unchanged notes; **Restore last move** retains a
@@ -61,7 +61,7 @@ The toolbar exports a new Fountain file without changing or overwriting the
 source. Import it into Final Draft, Fade In or another screenplay app to make
 the PDF.
 
-![The page preview of Road to Cold Valley, from the title page through the opening pages](images/preview.gif)
+![The page preview, from the title page through the opening pages](images/preview.gif)
 
 The configured US Letter or A4 size controls the preview and page counts.
 
