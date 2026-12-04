@@ -56,7 +56,7 @@ import {
 } from "./projects/relatedNotes";
 import { renderThreads } from "./threads/threadRender";
 import { openCharacterPicker } from "./commands/character";
-import { registerBrassIcons } from "./ui/brassIcon";
+import { BRASS_ICON, registerBrassIcons } from "./ui/brassIcon";
 import { registerBundledFont } from "./editor/bundledFont";
 import { createHiddenTextExtension, KIND_NAMES } from "./editor/hiddenText";
 import { createBoneyardCloseExtension } from "./editor/boneyardClose";
@@ -150,8 +150,15 @@ import { ObsidianOutline } from "./integrations/obsidianOutline";
 import { NoteChanges } from "./projects/noteChanges";
 import {
   PROJECT_NOTES_VIEW_TYPE,
-  ProjectNotesView,
+  ProjectNotesTab,
 } from "./ui/projectNotesView";
+import {
+  BRASS_PANEL_VIEW_TYPE,
+  BrassPanelView,
+  type PanelTab,
+  type PanelTabName,
+} from "./ui/brassPanel";
+import { ShownTab } from "./ui/shownTab";
 import {
   CurrentProject,
   projectChoices,
@@ -159,11 +166,8 @@ import {
   type ProjectTests,
   foldersInside,
 } from "./projects/currentProject";
-import { THREADS_VIEW_TYPE, ThreadsView } from "./ui/threadsView";
-import {
-  PLACEHOLDERS_VIEW_TYPE,
-  PlaceholdersView,
-} from "./ui/placeholdersView";
+import { THREADS_VIEW_TYPE, ThreadsTab } from "./ui/threadsView";
+import { PLACEHOLDERS_VIEW_TYPE, PlaceholdersTab } from "./ui/placeholdersView";
 import { CheatSheetModal } from "./ui/cheatSheetModal";
 import { StatisticsModal } from "./ui/statisticsModal";
 import { StatisticsWorker } from "./workers/statisticsClient";
@@ -398,18 +402,45 @@ export default class BrassPlugin extends Plugin {
     this.app.workspace.onLayoutReady(() =>
       this.app.workspace.detachLeavesOfType("brass-palette"),
     );
+    // One Brass panel with a tab for each of Brass's panels (#414).
     this.registerOwnView(
-      THREADS_VIEW_TYPE,
-      (leaf) => new ThreadsView(leaf, this),
+      BRASS_PANEL_VIEW_TYPE,
+      (leaf) =>
+        new BrassPanelView(leaf, this, (name, panel) =>
+          this.makePanelTab(name, panel),
+        ),
     );
-    this.registerOwnView(
-      PLACEHOLDERS_VIEW_TYPE,
-      (leaf) => new PlaceholdersView(leaf, this),
+    this.addRibbonIcon(BRASS_ICON, "Open Brass panel", () =>
+      this.openPanel(null),
     );
-    this.registerOwnView(
-      PROJECT_NOTES_VIEW_TYPE,
-      (leaf) => new ProjectNotesView(leaf, this),
-    );
+    this.addCommand({
+      id: "show-brass-panel",
+      name: "Show panel",
+      icon: BRASS_ICON,
+      callback: () => void this.openPanel(null),
+    });
+    this.addCommand({
+      id: "show-show-and-hide",
+      name: "Show and hide headings, synopses and comments",
+      icon: "eye",
+      callback: () => void this.openPanel("shown"),
+    });
+    // Project notes, Threads and Placeholders were panels of their own:
+    // put their tabs in the Brass panel instead.
+    this.app.workspace.onLayoutReady(() => {
+      const { workspace } = this.app;
+      const old = [
+        PROJECT_NOTES_VIEW_TYPE,
+        THREADS_VIEW_TYPE,
+        PLACEHOLDERS_VIEW_TYPE,
+      ].filter((type) => workspace.getLeavesOfType(type).length > 0);
+      for (const type of old) workspace.detachLeavesOfType(type);
+      if (
+        old.length > 0 &&
+        workspace.getLeavesOfType(BRASS_PANEL_VIEW_TYPE).length === 0
+      )
+        void this.openPanel(null, false);
+    });
     this.addCommand({
       id: "show-project-notes",
       name: "Show project notes",
@@ -1065,7 +1096,8 @@ export default class BrassPlugin extends Plugin {
       }),
     );
     const onVaultChange = () => {
-      if (this.threadsOpen() || this.placeholdersOpen()) this.scheduleRefresh();
+      if (this.panelShows("threads") || this.panelShows("placeholders"))
+        this.scheduleRefresh();
     };
     // Notes coming, going or moving change which script a note belongs with.
     const onFolderChange = () => {
@@ -2122,65 +2154,79 @@ export default class BrassPlugin extends Plugin {
         leaf.view.previewMode.rerender(true);
       }
     }
-    if (!this.settings.threadsEnabled) {
-      for (const leaf of this.app.workspace.getLeavesOfType(
-        THREADS_VIEW_TYPE,
-      )) {
-        leaf.detach();
-      }
+    // The Threads tab shows only while threads are on.
+    for (const panel of this.panels()) panel.drawBar();
+  }
+
+  /** The Brass panels open now (#414). */
+  private panels(): BrassPanelView[] {
+    return this.app.workspace
+      .getLeavesOfType(BRASS_PANEL_VIEW_TYPE)
+      .map((leaf) => leaf.view)
+      .filter((view) => view instanceof BrassPanelView);
+  }
+
+  private makePanelTab(name: PanelTabName, panel: BrassPanelView): PanelTab {
+    switch (name) {
+      case "project":
+        return new ProjectNotesTab(panel, this);
+      case "threads":
+        return new ThreadsTab(panel, this);
+      case "placeholders":
+        return new PlaceholdersTab(panel, this);
+      case "shown":
+        return new ShownTab(panel, this);
     }
   }
 
-  /** Open the Threads sidebar, showing thread `key` (or all of them). */
-  async openThreads(key: string | null): Promise<void> {
-    this.activeMarkdownView();
+  /**
+   * Open the Brass panel in the right sidebar, at tab `tab` (or the one it
+   * showed last), and return that tab.
+   */
+  async openPanel(
+    tab: PanelTabName | null,
+    reveal = true,
+  ): Promise<PanelTab | null> {
+    const { workspace } = this.app;
     let leaf: WorkspaceLeaf | null =
-      this.app.workspace.getLeavesOfType(THREADS_VIEW_TYPE)[0] ?? null;
+      workspace.getLeavesOfType(BRASS_PANEL_VIEW_TYPE)[0] ?? null;
     if (leaf === null) {
-      leaf = this.app.workspace.getRightLeaf(false);
-      if (leaf === null) return;
-      await leaf.setViewState({ type: THREADS_VIEW_TYPE, active: false });
+      leaf = workspace.getRightLeaf(false);
+      if (leaf === null) return null;
+      await leaf.setViewState({
+        type: BRASS_PANEL_VIEW_TYPE,
+        active: false,
+        ...(tab === null ? {} : { state: { tab } }),
+      });
     }
-    await this.app.workspace.revealLeaf(leaf);
-    if (leaf.view instanceof ThreadsView) leaf.view.select(key);
+    if (reveal) await workspace.revealLeaf(leaf);
+    const view = leaf.view;
+    if (!(view instanceof BrassPanelView)) return null;
+    return view.pick(tab ?? view.current);
   }
 
-  private threadsOpen(): boolean {
-    return this.app.workspace.getLeavesOfType(THREADS_VIEW_TYPE).length > 0;
+  /** Open the Threads tab, showing thread `key` (or all of them). */
+  async openThreads(key: string | null): Promise<void> {
+    const tab = await this.openPanel("threads");
+    if (tab instanceof ThreadsTab) tab.select(key);
+  }
+
+  /** Is a Brass panel showing tab `name`? */
+  private panelShows(name: PanelTabName): boolean {
+    return this.panels().some((panel) => panel.current === name);
   }
 
   private refreshThreads(): void {
-    for (const leaf of this.app.workspace.getLeavesOfType(THREADS_VIEW_TYPE)) {
-      if (leaf.view instanceof ThreadsView) leaf.view.refresh();
-    }
+    for (const panel of this.panels()) panel.refresh("threads");
   }
 
-  /** Open the Placeholders panel (#341) in the right sidebar. */
+  /** Open the Placeholders tab (#341). */
   async openPlaceholders(): Promise<void> {
-    this.activeMarkdownView();
-    let leaf: WorkspaceLeaf | null =
-      this.app.workspace.getLeavesOfType(PLACEHOLDERS_VIEW_TYPE)[0] ?? null;
-    if (leaf === null) {
-      leaf = this.app.workspace.getRightLeaf(false);
-      if (leaf === null) return;
-      await leaf.setViewState({ type: PLACEHOLDERS_VIEW_TYPE, active: false });
-    }
-    await this.app.workspace.revealLeaf(leaf);
-    if (leaf.view instanceof PlaceholdersView) leaf.view.refresh();
-  }
-
-  private placeholdersOpen(): boolean {
-    return (
-      this.app.workspace.getLeavesOfType(PLACEHOLDERS_VIEW_TYPE).length > 0
-    );
+    await this.openPanel("placeholders");
   }
 
   private refreshPlaceholders(): void {
-    for (const leaf of this.app.workspace.getLeavesOfType(
-      PLACEHOLDERS_VIEW_TYPE,
-    )) {
-      if (leaf.view instanceof PlaceholdersView) leaf.view.refresh();
-    }
+    for (const panel of this.panels()) panel.refresh("placeholders");
   }
 
   /** Tell projects and scripts apart, for the project functions. */
@@ -2318,27 +2364,15 @@ export default class BrassPlugin extends Plugin {
     return leaf;
   }
 
-  /** Open the Project notes panel (#371) in the right sidebar. */
+  /** Open the Project notes tab (#371). */
   async openProjectNotes(): Promise<void> {
-    this.activeMarkdownView();
-    let leaf: WorkspaceLeaf | null =
-      this.app.workspace.getLeavesOfType(PROJECT_NOTES_VIEW_TYPE)[0] ?? null;
-    if (leaf === null) {
-      leaf = this.app.workspace.getRightLeaf(false);
-      if (leaf === null) return;
-      await leaf.setViewState({ type: PROJECT_NOTES_VIEW_TYPE, active: true });
-    }
-    await this.app.workspace.revealLeaf(leaf);
-    this.refreshProjectNotes();
+    const tab = await this.openPanel("project");
+    tab?.refresh(true);
   }
 
   /** `listChanged` false: only another note may be open. */
   refreshProjectNotes(listChanged = true): void {
-    for (const leaf of this.app.workspace.getLeavesOfType(
-      PROJECT_NOTES_VIEW_TYPE,
-    )) {
-      if (leaf.view instanceof ProjectNotesView) leaf.view.refresh(listChanged);
-    }
+    for (const panel of this.panels()) panel.refresh("project", listChanged);
   }
 
   /** Refresh Project notes once, a moment from now. Never while typing. */
@@ -2367,8 +2401,7 @@ export default class BrassPlugin extends Plugin {
       direct,
       this.app.workspace.getActiveFile(),
       views,
-      this.app.workspace.getActiveViewOfType(ThreadsView) !== null ||
-        this.app.workspace.getActiveViewOfType(ProjectNotesView) !== null,
+      this.app.workspace.getActiveViewOfType(BrassPanelView) !== null,
     );
   }
 

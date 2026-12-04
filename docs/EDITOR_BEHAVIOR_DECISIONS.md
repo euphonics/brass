@@ -131,7 +131,8 @@ flowchart TD
   can each be Shown, Folded or Hidden, per mode (Fountain, Script, Reading).
   Off means the whole line, marker and text. A comment inside a line of
   other text hides only the comment part. Default: all shown in Fountain and
-  Script, all hidden in Reading.
+  Script, all hidden in Reading. Set in the Brass panel's Show and hide tab
+  (the eye; #414), not in Settings, so it's a click away while writing.
 - **Folded:** the line folds away and comes back while the cursor is on it.
   A mark on the nearest visible line above shows it's there: 🔖 heading,
   📝 synopsis, 💬 comment.

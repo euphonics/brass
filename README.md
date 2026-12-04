@@ -165,7 +165,10 @@ examples of the Fountain format.
 
 - **Scenes in Obsidian's own Outline**, for scripts: sluglines, page numbers
   and synopses. Click one to go there; drag one to move the scene.
-- A **Project notes** panel with the project's script, outline, boneyard and
+- The **Brass panel** (the Brass logo in the ribbon) has a tab each for
+  Project notes, Threads, Placeholders, and Show and hide (headings,
+  synopses and comments, per mode).
+- **Project notes** lists the project's script, outline, boneyard and
   other notes, grouped by tag or folder. Run **Show project notes**.
   **Set current project** keeps it on one project wherever you go.
 - **Move selection to the outline** and **Move selection to the pages** move

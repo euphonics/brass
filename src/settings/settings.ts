@@ -94,14 +94,9 @@ import { TAB_ICONS, TAB_ICON_SETTINGS } from "../ui/tabIcons";
 import {
   DEFAULT_PLAIN_LINKS,
   DEFAULT_SHOWN_TEXT,
-  HIDE_KINDS,
-  SHOWN_MODES,
   normalizePlainLinks,
   normalizeShownText,
-  type HideKind,
   type PlainLinks,
-  type ShowWay,
-  type ShownMode,
   type ShownText,
 } from "../screenplay/hiddenText";
 import {
@@ -866,8 +861,6 @@ export const TYPING_CHANGE_ROWS: {
 ];
 
 const TYPING_CHANGES_NAME = "Typing in each mode";
-const SHOWN_TEXT_NAME = "What shows in each mode";
-const SHOWN_TEXT_KEY = "shownTextTable";
 const ENTER_TARGETS_NAME = "What Tab and Enter start after each element";
 /** Placeholder keys that put the tables in their settings sections. */
 const TYPING_CHANGES_KEY = "typingChangesTable";
@@ -885,7 +878,6 @@ const PHONE_BUTTONS_KEY = "phoneButtonList";
 /** Items without a control, placed in their section by name. */
 const NAMED_ITEM_KEYS: Record<string, string> = {
   [TYPING_CHANGES_NAME]: TYPING_CHANGES_KEY,
-  [SHOWN_TEXT_NAME]: SHOWN_TEXT_KEY,
   [ENTER_TARGETS_NAME]: ENTER_TARGETS_KEY,
   [HOTKEYS_NAME]: HOTKEYS_KEY,
   [SLUG_ORDER_NAME]: SLUG_ORDER_KEY,
@@ -929,7 +921,6 @@ export const SETTING_SECTIONS: {
       "bottomTypingMargin",
       "lineCommentColor",
       "threadColor",
-      SHOWN_TEXT_KEY,
       "tabIcons",
       "tabIconScript",
       "tabIconOutline",
@@ -1082,7 +1073,6 @@ export function storedKeys(key: string): (keyof BrassSettings)[] {
     ];
   }
   if (key === SLUG_FILL_KEY) return ["slugFillTime", "slugFillModifier"];
-  if (key === SHOWN_TEXT_KEY) return ["shownText", "plainLinks"];
   if (key === SLUG_ORDER_KEY) return ["slugSuggestionOrder"];
   if (key === PHONE_BUTTONS_KEY) return ["phoneButtonItems"];
   if (key === CLEAN_EXPORT_KEY) return Object.values(CLEAN_EXPORT_KEYS);
@@ -1613,91 +1603,6 @@ export class BrassSettingTab extends PluginSettingTab {
     }
     syncMaster("plain");
     syncMaster("script");
-  }
-
-  /**
-   * Draw "What shows in each mode" (#407): one row per kind of text that
-   * doesn't print, one column per mode, each a dropdown; then a row of
-   * checkboxes for links as plain text.
-   */
-  private renderShownText(setting: Setting): void {
-    setting.settingEl.addClass("brass-settings-table-row");
-    setting.infoEl.remove();
-    setting.controlEl.remove();
-    const settings = this.plugin.settings;
-    setting.settingEl.createDiv({
-      cls: "setting-item-description brass-settings-table-intro",
-      text: "Text that Fountain apps and the PDF don't print. Folded: the line folds away and comes back while the cursor is on it; a mark on the line above shows it's there. Hidden: the cursor goes past it and deleting around it keeps it; going to it from the outline or a link shows that kind again. Reading is Obsidian's reading view.",
-    });
-    const table = setting.settingEl.createEl("table", {
-      cls: "brass-settings-table brass-shown-table",
-    });
-    const head = table.createEl("thead").createEl("tr");
-    head.createEl("th", { text: "Text" });
-    const titles: Record<ShownMode, string> = {
-      fountain: "Fountain",
-      script: "Script",
-      reading: "Reading",
-    };
-    for (const mode of SHOWN_MODES) head.createEl("th", { text: titles[mode] });
-    const body = table.createEl("tbody");
-    const rows: Record<HideKind, [string, string]> = {
-      heading: ["Headings", "# Act one, ## The heist"],
-      synopsis: ["Synopses", "= The heist goes wrong."],
-      comment: ["Comments", "// a note, /* cut text */"],
-    };
-    const save = (): void => {
-      void this.plugin.saveSettings();
-      this.app.workspace.updateOptions();
-      this.plugin.refreshReadingViews();
-    };
-    for (const kind of HIDE_KINDS) {
-      const tr = body.createEl("tr");
-      const info = tr.createEl("td", { cls: "brass-typing-info" });
-      info.createDiv({ cls: "setting-item-name", text: rows[kind][0] });
-      info.createDiv({ cls: "setting-item-description", text: rows[kind][1] });
-      for (const mode of SHOWN_MODES) {
-        const select = tr.createEl("td").createEl("select", {
-          cls: "dropdown",
-        });
-        const ways: [ShowWay, string][] =
-          mode === "reading"
-            ? [
-                ["show", "Shown"],
-                ["hide", "Hidden"],
-              ]
-            : [
-                ["show", "Shown"],
-                ["fold", "Folded"],
-                ["hide", "Hidden"],
-              ];
-        for (const [way, label] of ways) {
-          select.createEl("option", { value: way, text: label });
-        }
-        select.value = settings.shownText[kind][mode];
-        select.setAttr("aria-label", `${rows[kind][0]} in ${titles[mode]}`);
-        select.addEventListener("change", () => {
-          settings.shownText[kind][mode] = select.value as ShowWay;
-          save();
-        });
-      }
-    }
-    const links = body.createEl("tr");
-    const info = links.createEl("td", { cls: "brass-typing-info" });
-    info.createDiv({ cls: "setting-item-name", text: "Links as plain text" });
-    info.createDiv({
-      cls: "setting-item-description",
-      text: "Only the link's text or alias, without the link color.",
-    });
-    for (const mode of SHOWN_MODES) {
-      const box = links.createEl("td").createEl("input", { type: "checkbox" });
-      box.checked = settings.plainLinks[mode];
-      box.setAttr("aria-label", `Links as plain text in ${titles[mode]}`);
-      box.addEventListener("change", () => {
-        settings.plainLinks[mode] = box.checked;
-        save();
-      });
-    }
   }
 
   /**
@@ -2466,11 +2371,6 @@ export class BrassSettingTab extends PluginSettingTab {
           options: { emoji: "Emoji", words: "Words" },
           defaultValue: DEFAULT_SETTINGS.phoneButtonLabels,
         },
-      },
-      {
-        name: SHOWN_TEXT_NAME,
-        searchable: false,
-        render: (setting) => this.renderShownText(setting),
       },
       {
         name: "Show icons on tabs",

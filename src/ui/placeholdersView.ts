@@ -15,9 +15,8 @@
  * limitations under the License.
  */
 
-import { ItemView, TFile, TFolder, setIcon } from "obsidian";
-import type { IconName, WorkspaceLeaf } from "obsidian";
-import type BrassPlugin from "../main";
+import { TFile, TFolder, setIcon } from "obsidian";
+import { PanelTab } from "./brassPanel";
 import { variablesFolder } from "../editor/projectVariables";
 import { variableRanges } from "../editor/variables";
 
@@ -74,37 +73,14 @@ export function collectPlaceholders(
  * Threads panel. Each placeholder opens to its notes and lines; click a
  * line to go there. Read when the panel refreshes, not while you type.
  */
-export class PlaceholdersView extends ItemView {
+export class PlaceholdersTab extends PanelTab {
   private readonly expanded = new Set<string>();
   private generation = 0;
   private shown = "";
 
-  constructor(
-    leaf: WorkspaceLeaf,
-    private readonly plugin: BrassPlugin,
-  ) {
-    super(leaf);
-  }
-
-  getViewType(): string {
-    return PLACEHOLDERS_VIEW_TYPE;
-  }
-
-  getDisplayText(): string {
-    return "Placeholders";
-  }
-
-  getIcon(): IconName {
-    return "dollar-sign";
-  }
-
-  async onOpen(): Promise<void> {
+  onOpen(): void {
     this.contentEl.addClass("brass-threads", "brass-placeholders");
     this.refresh();
-  }
-
-  async onClose(): Promise<void> {
-    this.contentEl.empty();
   }
 
   refresh(): void {

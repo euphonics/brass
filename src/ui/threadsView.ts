@@ -15,9 +15,8 @@
  * limitations under the License.
  */
 
-import { ItemView, MarkdownView, Notice, TFile, setIcon } from "obsidian";
-import type { IconName, WorkspaceLeaf } from "obsidian";
-import type BrassPlugin from "../main";
+import { MarkdownView, Notice, TFile, setIcon } from "obsidian";
+import { PanelTab } from "./brassPanel";
 import {
   orderedPlaces,
   removeThread,
@@ -66,7 +65,7 @@ function groupByNote(
  * notes, and each note to its lines, in script order. Click a line to go
  * there. Like Obsidian's tag search, for `[&name]`.
  */
-export class ThreadsView extends ItemView {
+export class ThreadsTab extends PanelTab {
   /** The thread last picked in the editor (highlighted, kept open). */
   private selected: string | null = null;
   /** Thread keys shown open. */
@@ -78,32 +77,9 @@ export class ThreadsView extends ItemView {
   /** Every thread key in the last drawing (for Expand all). */
   private keys: string[] = [];
 
-  constructor(
-    leaf: WorkspaceLeaf,
-    private readonly plugin: BrassPlugin,
-  ) {
-    super(leaf);
-  }
-
-  getViewType(): string {
-    return THREADS_VIEW_TYPE;
-  }
-
-  getDisplayText(): string {
-    return "Threads";
-  }
-
-  getIcon(): IconName {
-    return "spool";
-  }
-
-  async onOpen(): Promise<void> {
+  onOpen(): void {
     this.contentEl.addClass("brass-threads");
     this.refresh();
-  }
-
-  async onClose(): Promise<void> {
-    this.contentEl.empty();
   }
 
   /**

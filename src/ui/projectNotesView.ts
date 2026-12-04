@@ -15,9 +15,9 @@
  * limitations under the License.
  */
 
-import { ItemView, Menu, setIcon } from "obsidian";
-import type { IconName, TFile, TFolder, WorkspaceLeaf } from "obsidian";
-import type BrassPlugin from "../main";
+import { Menu, setIcon } from "obsidian";
+import type { TFile, TFolder } from "obsidian";
+import { PanelTab } from "./brassPanel";
 import { MAX_PROJECT_NOTES, projectNotes } from "../projects/currentProject";
 import {
   groupNotes,
@@ -45,7 +45,7 @@ function emptyHint({ tags, folders }: NoteGroup): string {
  * note, a note's properties or tags, or the folders change; never while
  * typing.
  */
-export class ProjectNotesView extends ItemView {
+export class ProjectNotesTab extends PanelTab {
   /** The groups shown open; they start closed (#388). */
   private readonly opened = new Set<string>();
   /** Opens or closes each group in the last drawing, by its key. */
@@ -55,32 +55,9 @@ export class ProjectNotesView extends ItemView {
   private listed: string | null = null;
   private rows: { path: string; row: HTMLElement }[] = [];
 
-  constructor(
-    leaf: WorkspaceLeaf,
-    private readonly plugin: BrassPlugin,
-  ) {
-    super(leaf);
-  }
-
-  getViewType(): string {
-    return PROJECT_NOTES_VIEW_TYPE;
-  }
-
-  getDisplayText(): string {
-    return "Project notes";
-  }
-
-  getIcon(): IconName {
-    return "folder-open";
-  }
-
-  async onOpen(): Promise<void> {
+  onOpen(): void {
     this.contentEl.addClass("brass-scenes", "brass-project-notes");
     this.refresh();
-  }
-
-  async onClose(): Promise<void> {
-    this.contentEl.empty();
   }
 
   /**

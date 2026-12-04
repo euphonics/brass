@@ -21,7 +21,7 @@ changes them, Brass tells you and brings back the normal Outline.
 
 ## Project notes
 
-**Show project notes** opens a panel with the notes of a project: its project
+**Show project notes** opens the Project notes tab of the Brass panel (#414), with the notes of a project: its project
 note, scripts, outlines and boneyards first, then your groups, then Other notes.
 Click a note to open it, or to go to its tab if it's open; Ctrl+click (Cmd+click
 on a Mac) opens a new tab. Right-click for Obsidian's file menu. Groups start
