@@ -75,7 +75,7 @@ property `brass_emoji`, for example `brass_emoji: 👻`.
 For screenplay notes, Brass tweaks Obsidian's Outline to list your scenes with
 their page numbers.
 
-![Obsidian's Outline with sluglines and page numbers, then the Scene outline stepping from main headings to everything, with clicks that jump to a scene](docs/images/outline.gif)
+![Obsidian's Outline with sluglines and page numbers](docs/images/outline.gif)
 
 **Cut scenes go to the boneyard, not the trash.**
 
@@ -164,14 +164,10 @@ examples of the Fountain format.
 **Organizing a script**
 
 - **Scenes in Obsidian's own Outline**, for scripts: sluglines, page numbers
-  and synopses.
-- A **Scene outline** panel in the sidebar: an outline of your headings and
-  scenes, with synopses and page numbers. Jump to a scene, add a synopsis, and
-  move scenes around. Click the clapperboard icon or run
-  **Show scene outline**.
+  and synopses. Click one to go there; drag one to move the scene.
 - A **Project notes** panel with the project's script, outline, boneyard and
   other notes, grouped by tag or folder. Run **Show project notes**.
-  **Set current project** keeps both panels on one project wherever you go.
+  **Set current project** keeps it on one project wherever you go.
 - **Move selection to the outline** and **Move selection to the pages** move
   text between a script and its outline, under the same heading.
 - **Longer scripts** can be split across several files and treated as one
@@ -211,7 +207,7 @@ See the [feature tour](docs/FEATURE_TOUR.md) for more on each part.
   do.
 - [Using Brass on a phone](docs/MOBILE_TESTING.md): installing, and putting
   Smart Tab on the toolbar.
-- [Scene outline and Project notes](docs/SCENE_WORKSPACE.md) and
+- [Scenes in the outline, and Project notes](docs/SCENE_WORKSPACE.md) and
   [continuity inspector](docs/CONTINUITY_INSPECTOR.md).
 - [PDF export](docs/PDF_COMPATIBILITY.md) and
   [Final Draft export](docs/FDX_COMPATIBILITY.md): what each can and can't do.

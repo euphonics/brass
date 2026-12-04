@@ -1276,3 +1276,50 @@ body {
 .view-action.brass-hidden-view-button {
   display: none;
 }
+
+/* What shows in each mode (#407). */
+.markdown-rendered .brass-reading-hidden {
+  display: none;
+}
+
+.brass-plain-links .cm-hmd-internal-link,
+.brass-plain-links .cm-hmd-internal-link .cm-underline,
+.brass-plain-links .cm-link,
+.brass-plain-links .cm-link .cm-underline,
+.brass-plain-links .cm-url,
+.markdown-rendered a.brass-plain-link,
+.markdown-rendered a.brass-plain-link.internal-link,
+.markdown-rendered a.brass-plain-link.is-unresolved,
+.markdown-rendered a.brass-plain-link.external-link {
+  color: inherit;
+  opacity: 1;
+  text-decoration: none;
+  background-image: none;
+  padding-right: 0;
+}
+
+/* Shown when the writer went to hidden text: at the side, not a pop-up. */
+.brass-reveal-banner {
+  position: absolute;
+  top: calc(var(--header-height, 40px) + 12px);
+  right: 16px;
+  z-index: var(--layer-popover);
+  max-width: 260px;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--interactive-accent);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  box-shadow: var(--shadow-s);
+  font-size: var(--font-ui-small);
+}
+
+.brass-reveal-buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.brass-shown-table select {
+  width: 100%;
+}

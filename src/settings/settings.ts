@@ -92,6 +92,19 @@ import {
 import { DEFAULT_LEFT_OFF_TEXT, leftOffProblem } from "../screenplay/leftOff";
 import { TAB_ICONS, TAB_ICON_SETTINGS } from "../ui/tabIcons";
 import {
+  DEFAULT_PLAIN_LINKS,
+  DEFAULT_SHOWN_TEXT,
+  HIDE_KINDS,
+  SHOWN_MODES,
+  normalizePlainLinks,
+  normalizeShownText,
+  type HideKind,
+  type PlainLinks,
+  type ShowWay,
+  type ShownMode,
+  type ShownText,
+} from "../screenplay/hiddenText";
+import {
   DEFAULT_SLUG_MODIFIERS,
   DEFAULT_SCENE_TYPES,
   DEFAULT_TIMES_OF_DAY,
@@ -180,8 +193,12 @@ export interface BrassSettings {
   phoneButtonItems: PhoneButtonItem[];
   /** Phone toolbar labels: short words or emoji. */
   phoneButtonLabels: "words" | "emoji";
-  /** Off: synopsis lines ("= ...") fold away until the cursor is on them (#352). */
-  showSynopses: boolean;
+  /** What shows in each mode (#407): headings, synopses, comments. */
+  shownText: ShownText;
+  /** Links look like plain text, per mode (#407). */
+  plainLinks: PlainLinks;
+  /** Typing "/*" adds "*\/" after the cursor (#407). */
+  autoCloseBoneyard: boolean;
   /** Icons on the tabs of a script, its outline and its boneyard (#364). */
   tabIcons: boolean;
   /** A script's view button goes Fountain, script, reading (#406). */
@@ -504,7 +521,9 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   phoneButtons: true,
   phoneButtonItems: DEFAULT_PHONE_BUTTONS.map((item) => ({ ...item })),
   phoneButtonLabels: "emoji",
-  showSynopses: true,
+  shownText: structuredClone(DEFAULT_SHOWN_TEXT),
+  plainLinks: { ...DEFAULT_PLAIN_LINKS },
+  autoCloseBoneyard: true,
   tabIcons: true,
   threeWayViewButton: true,
   tabIconScript: TAB_ICONS.script,
@@ -676,6 +695,9 @@ export function migrateSettings(
     }
   }
   settings.characterFolders = normalizeCharacterFolders(rest.characterFolders);
+  settings.shownText = normalizeShownText(rest.shownText, rest.showSynopses);
+  settings.plainLinks = normalizePlainLinks(rest.plainLinks);
+  delete (settings as unknown as Record<string, unknown>).showSynopses;
   if (!isSentenceCaseLines(rest.sentenceCaseLines)) {
     settings.sentenceCaseLines = DEFAULT_SETTINGS.sentenceCaseLines;
   }
@@ -844,6 +866,8 @@ export const TYPING_CHANGE_ROWS: {
 ];
 
 const TYPING_CHANGES_NAME = "Typing in each mode";
+const SHOWN_TEXT_NAME = "What shows in each mode";
+const SHOWN_TEXT_KEY = "shownTextTable";
 const ENTER_TARGETS_NAME = "What Tab and Enter start after each element";
 /** Placeholder keys that put the tables in their settings sections. */
 const TYPING_CHANGES_KEY = "typingChangesTable";
@@ -861,6 +885,7 @@ const PHONE_BUTTONS_KEY = "phoneButtonList";
 /** Items without a control, placed in their section by name. */
 const NAMED_ITEM_KEYS: Record<string, string> = {
   [TYPING_CHANGES_NAME]: TYPING_CHANGES_KEY,
+  [SHOWN_TEXT_NAME]: SHOWN_TEXT_KEY,
   [ENTER_TARGETS_NAME]: ENTER_TARGETS_KEY,
   [HOTKEYS_NAME]: HOTKEYS_KEY,
   [SLUG_ORDER_NAME]: SLUG_ORDER_KEY,
@@ -904,7 +929,7 @@ export const SETTING_SECTIONS: {
       "bottomTypingMargin",
       "lineCommentColor",
       "threadColor",
-      "showSynopses",
+      SHOWN_TEXT_KEY,
       "tabIcons",
       "tabIconScript",
       "tabIconOutline",
@@ -916,6 +941,7 @@ export const SETTING_SECTIONS: {
     heading: "Typing helpers",
     keys: [
       "smartTabEnabled",
+      "autoCloseBoneyard",
       "smartEnterEnabled",
       "tabAtDialogueStartAddsWryly",
       "backspaceEmptyCueToAction",
@@ -1056,6 +1082,7 @@ export function storedKeys(key: string): (keyof BrassSettings)[] {
     ];
   }
   if (key === SLUG_FILL_KEY) return ["slugFillTime", "slugFillModifier"];
+  if (key === SHOWN_TEXT_KEY) return ["shownText", "plainLinks"];
   if (key === SLUG_ORDER_KEY) return ["slugSuggestionOrder"];
   if (key === PHONE_BUTTONS_KEY) return ["phoneButtonItems"];
   if (key === CLEAN_EXPORT_KEY) return Object.values(CLEAN_EXPORT_KEYS);
@@ -1586,6 +1613,91 @@ export class BrassSettingTab extends PluginSettingTab {
     }
     syncMaster("plain");
     syncMaster("script");
+  }
+
+  /**
+   * Draw "What shows in each mode" (#407): one row per kind of text that
+   * doesn't print, one column per mode, each a dropdown; then a row of
+   * checkboxes for links as plain text.
+   */
+  private renderShownText(setting: Setting): void {
+    setting.settingEl.addClass("brass-settings-table-row");
+    setting.infoEl.remove();
+    setting.controlEl.remove();
+    const settings = this.plugin.settings;
+    setting.settingEl.createDiv({
+      cls: "setting-item-description brass-settings-table-intro",
+      text: "Text that Fountain apps and the PDF don't print. Folded: the line folds away and comes back while the cursor is on it; a mark on the line above shows it's there. Hidden: the cursor goes past it and deleting around it keeps it; going to it from the outline or a link shows that kind again. Reading is Obsidian's reading view.",
+    });
+    const table = setting.settingEl.createEl("table", {
+      cls: "brass-settings-table brass-shown-table",
+    });
+    const head = table.createEl("thead").createEl("tr");
+    head.createEl("th", { text: "Text" });
+    const titles: Record<ShownMode, string> = {
+      fountain: "Fountain",
+      script: "Script",
+      reading: "Reading",
+    };
+    for (const mode of SHOWN_MODES) head.createEl("th", { text: titles[mode] });
+    const body = table.createEl("tbody");
+    const rows: Record<HideKind, [string, string]> = {
+      heading: ["Headings", "# Act one, ## The heist"],
+      synopsis: ["Synopses", "= The heist goes wrong."],
+      comment: ["Comments", "// a note, /* cut text */"],
+    };
+    const save = (): void => {
+      void this.plugin.saveSettings();
+      this.app.workspace.updateOptions();
+      this.plugin.refreshReadingViews();
+    };
+    for (const kind of HIDE_KINDS) {
+      const tr = body.createEl("tr");
+      const info = tr.createEl("td", { cls: "brass-typing-info" });
+      info.createDiv({ cls: "setting-item-name", text: rows[kind][0] });
+      info.createDiv({ cls: "setting-item-description", text: rows[kind][1] });
+      for (const mode of SHOWN_MODES) {
+        const select = tr.createEl("td").createEl("select", {
+          cls: "dropdown",
+        });
+        const ways: [ShowWay, string][] =
+          mode === "reading"
+            ? [
+                ["show", "Shown"],
+                ["hide", "Hidden"],
+              ]
+            : [
+                ["show", "Shown"],
+                ["fold", "Folded"],
+                ["hide", "Hidden"],
+              ];
+        for (const [way, label] of ways) {
+          select.createEl("option", { value: way, text: label });
+        }
+        select.value = settings.shownText[kind][mode];
+        select.setAttr("aria-label", `${rows[kind][0]} in ${titles[mode]}`);
+        select.addEventListener("change", () => {
+          settings.shownText[kind][mode] = select.value as ShowWay;
+          save();
+        });
+      }
+    }
+    const links = body.createEl("tr");
+    const info = links.createEl("td", { cls: "brass-typing-info" });
+    info.createDiv({ cls: "setting-item-name", text: "Links as plain text" });
+    info.createDiv({
+      cls: "setting-item-description",
+      text: "Only the link's text or alias, without the link color.",
+    });
+    for (const mode of SHOWN_MODES) {
+      const box = links.createEl("td").createEl("input", { type: "checkbox" });
+      box.checked = settings.plainLinks[mode];
+      box.setAttr("aria-label", `Links as plain text in ${titles[mode]}`);
+      box.addEventListener("change", () => {
+        settings.plainLinks[mode] = box.checked;
+        save();
+      });
+    }
   }
 
   /**
@@ -2356,13 +2468,9 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "Show synopses",
-        desc: "Off: synopsis lines (= The heist goes wrong.) are hidden until the cursor is on one, and the slugline or heading above shows 📝. Click it to see the synopsis.",
-        control: {
-          type: "toggle",
-          key: "showSynopses",
-          defaultValue: DEFAULT_SETTINGS.showSynopses,
-        },
+        name: SHOWN_TEXT_NAME,
+        searchable: false,
+        render: (setting) => this.renderShownText(setting),
       },
       {
         name: "Show icons on tabs",
@@ -2461,7 +2569,7 @@ export class BrassSettingTab extends PluginSettingTab {
       },
       {
         name: "Show scenes in Obsidian's outline",
-        desc: "For scripts only, Obsidian's own outline also shows sluglines, page numbers and synopses. It updates when the script is saved and you pause. Other notes don't change. If an Obsidian update stops this from working, its normal outline comes back, and you can use Show scene outline instead.",
+        desc: "For scripts only, Obsidian's own outline also shows sluglines, page numbers and synopses. It updates when the script is saved and you pause. Other notes don't change. If an Obsidian update stops this from working, its normal outline comes back.",
         control: {
           type: "toggle",
           key: "outlineScenes",
@@ -2702,6 +2810,15 @@ export class BrassSettingTab extends PluginSettingTab {
         name: ENTER_TARGETS_NAME,
         searchable: false,
         render: (setting) => this.renderEnterTargets(setting),
+      },
+      {
+        name: "Close boneyards as you type",
+        desc: "Typing /* adds */ after the cursor, so a boneyard never runs on to the end of the script by accident. Typing */ just before it steps over it. Off: /* stays as typed.",
+        control: {
+          type: "toggle",
+          key: "autoCloseBoneyard",
+          defaultValue: DEFAULT_SETTINGS.autoCloseBoneyard,
+        },
       },
       {
         name: "Smart Tab",
@@ -3004,8 +3121,7 @@ export class BrassSettingTab extends PluginSettingTab {
       key === "bottomTypingMargin" ||
       key === "highlightVariablesScript" ||
       key === "highlightVariablesPlain" ||
-      key === "variablePrefix" ||
-      key === "showSynopses"
+      key === "variablePrefix"
     ) {
       this.app.workspace.updateOptions();
     }
@@ -3063,7 +3179,7 @@ export class BrassSettingTab extends PluginSettingTab {
       case "lockBlankLinesScript":
       case "lockBlankLinesPlain":
       case "renderFountainCodeBlocks":
-      case "showSynopses":
+      case "autoCloseBoneyard":
       case "tabIcons":
       case "threeWayViewButton":
       case "sentenceCaseCharacters":

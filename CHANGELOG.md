@@ -7,6 +7,9 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Added
 
+- **Choose what shows in each mode.** Settings → Look of the page → What shows in each mode lets you show, fold or hide headings, synopses and comments in Fountain mode, Script mode and reading view. Off means the whole line goes, not only its `#` or `=`. By default everything shows while you write, and reading view hides all three, so reading a script looks like the page. Folded lines come back while the cursor is on them. Hidden lines can't be reached: the arrow keys skip them, a deletion across them keeps them, and going to one from the outline or a link shows that kind again with a banner at the side to hide it again (#407).
+- **Links as plain text.** In the same table: links show as their text, without link color. On in reading view by default (#407).
+- **Close boneyards as you type.** Typing `/*` adds the closing `*/` after the cursor, so a boneyard you start never hides the rest of the script. On by default; Settings → Typing helpers (#407).
 - **Script mode in the view button.** In a script, the button at the top right that switches between editing and reading now goes round three ways and shows where you are: the pencil for Fountain text, a clapperboard for screenplay layout, and the book for reading. Each click goes to the next, and the Toggle script/Fountain mode command changes it too. Turn it off in Settings → Look of the page for Obsidian's own button (#406).
 
 ### Changed
@@ -15,6 +18,12 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 - **Pick the tab emoji.** Settings → Look of the page has a box for each kind of note: script, outline, boneyard and character. Leave one empty for the default.
 - **A note's own tab emoji.** Add the property `brass_emoji` to any note, for example `brass_emoji: 👻`, and its tab and its row in Project notes show that instead (#404).
 - **The wryly list doesn't start with the speaker.** Under BLAKE, `(to Blake)` goes to the bottom of the list instead of the top (#408).
+- **Show synopses is now part of What shows in each mode.** Your choice carries over to the Script column (#407).
+- **The archive note in the boneyard is a synopsis.** `= Archived on … from …`, so it doesn't print (#409).
+
+### Removed
+
+- **The Scene outline panel.** Obsidian's own Outline now shows a script's sluglines, page numbers and synopses, and you drag rows there to move scenes, so the Brass panel and its clapperboard icon are gone. For a synopsis, type a `= ` line under the slugline (#411).
 
 ## [0.4.0] - 2026-12-03
 

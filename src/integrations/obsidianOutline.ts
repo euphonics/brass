@@ -263,7 +263,7 @@ export class ObsidianOutline {
     this.broken = true;
     console.error("Brass: scenes in Obsidian's Outline are off.", error);
     new Notice(
-      "Brass: couldn't add scenes to the outline, so it's back to normal. You can still open the scene outline.",
+      "Brass: couldn't add scenes to the outline, so it's back to normal.",
       10000,
     );
     // Not from inside one of the Outline's own steps.

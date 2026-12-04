@@ -83,7 +83,7 @@ describe("Move to boneyard (#288)", () => {
       [
         "## INT. BARN - DAY",
         "",
-        "Archived on November 23, 2026 from [[Script]]",
+        "= Archived on November 23, 2026 from [[Script]]",
         "",
         "A cut beat.",
         "",
@@ -91,7 +91,7 @@ describe("Move to boneyard (#288)", () => {
         "",
         "## EXT. YARD - NIGHT",
         "",
-        "Archived on November 23, 2026 from [[Script]]",
+        "= Archived on November 23, 2026 from [[Script]]",
         "",
         "old ending",
         "",
@@ -184,10 +184,10 @@ describe("boneyard for a selection (#294)", () => {
       true,
     );
     expect(section).toContain(
-      "## Act 1\n\nArchived on November 24, 2026 from [[Outline#Act 1]]\n\nOld beat.",
+      "## Act 1\n\n= Archived on November 24, 2026 from [[Outline#Act 1]]\n\nOld beat.",
     );
     expect(section).toContain(
-      "## Act 2\n\nArchived on November 24, 2026 from [[Outline#Act 2]]\n\nCut chase.",
+      "## Act 2\n\n= Archived on November 24, 2026 from [[Outline#Act 2]]\n\nCut chase.",
     );
     expect(section).not.toContain("Before the first scene");
   });

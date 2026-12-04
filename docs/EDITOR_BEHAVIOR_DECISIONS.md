@@ -117,6 +117,56 @@ flowchart TD
         `BLAKE`, type `(t`: `(to Jen)` first, `(to Blake)` last.
   - [ ] Under `JEN`, type `(t`: `(to Blake)` first.
 
+## What shows in each mode (#407)
+
+- Headings (`# ...`), synopses (`= ...`) and comments (`// ...`, `/* ... */`)
+  can each be Shown, Folded or Hidden, per mode (Fountain, Script, Reading).
+  Off means the whole line, marker and text. A comment inside a line of
+  other text hides only the comment part. Default: all shown in Fountain and
+  Script, all hidden in Reading.
+- **Folded:** the line folds away and comes back while the cursor is on it.
+  A mark on the nearest visible line above shows it's there: 🔖 heading,
+  📝 synopsis, 💬 comment.
+- **Hidden:** the cursor never rests on it.
+  - Arrow keys and clicks go past it, the way they were going, and past the
+    blank lines next to it (strict placement would send the cursor back).
+  - A deletion that crosses it keeps it and its line breaks and removes the
+    rest. Typing inside it does nothing.
+  - Going there on purpose (outline, a link to a heading, search) shows that
+    kind again, with a banner at the top right of the note: Hide again, Keep
+    showing. Never a pop-up (the writer's choice).
+- Test cases (Script mode, strict on), with this note:
+  ```
+  Jen waits.        (line 6)
+
+  ## The heist      (line 8)
+
+  = It goes wrong.  (line 10)
+
+  She runs. // too fast
+  ```
+  - [ ] Headings Folded: `## The heist` gone, 🔖 at the end of `Jen waits.`.
+        Cursor to line 8: the line shows.
+  - [ ] Headings, synopses, comments Hidden: shows `Jen waits.`, `She runs.`.
+  - [ ] Cursor on `Jen| waits.`, Down: `She| runs.` (lines 8 and 10 skipped).
+  - [ ] Select from `Jen|` to `She|` and Backspace: `## The heist` and
+        `= It goes wrong.` stay, the rest of the selection goes.
+  - [ ] Click the heading in the outline: headings show, banner "Headings
+        are showing"; Hide again hides them.
+
+## Close boneyards as you type (#407)
+
+- Typing `*` right after `/` (not after `//`) adds `*/` after the cursor.
+  Typing `*` before that `*/`, or `/` between its `*` and `/`, steps over it.
+  Setting: Close boneyards as you type (on). Scripts only.
+  ```
+  Jen waits. /|        type *        Jen waits. /*|*/
+  /* cut|*/             type */       /* cut*/|
+  ```
+  - [ ] Type ` /*` after `Jen waits.`: `Jen waits. /*|*/`.
+  - [ ] Then type `x*/!`: `Jen waits. /*x*/!`.
+  - [ ] Type `//*`: no `*/` added.
+
 ## + character names in action (Brass addition)
 
 - Typing `+` lists the characters, narrowed as you type (`+je`,

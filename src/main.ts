@@ -56,13 +56,12 @@ import {
 } from "./projects/relatedNotes";
 import { renderThreads } from "./threads/threadRender";
 import { openCharacterPicker } from "./commands/character";
-import {
-  BRASS_ICON,
-  SCENE_OUTLINE_ICON,
-  registerBrassIcons,
-} from "./ui/brassIcon";
+import { registerBrassIcons } from "./ui/brassIcon";
 import { registerBundledFont } from "./editor/bundledFont";
-import { createSynopsisHideExtension } from "./editor/synopsisHide";
+import { createHiddenTextExtension, KIND_NAMES } from "./editor/hiddenText";
+import { createBoneyardCloseExtension } from "./editor/boneyardClose";
+import { hideInReading } from "./ui/hiddenTextReading";
+import type { HideKind, ShowWay } from "./screenplay/hiddenText";
 import { createPhoneBarExtension, type PhoneButton } from "./editor/phoneBar";
 import {
   normalizePhoneButtons,
@@ -149,15 +148,12 @@ import { pageAt, withPages } from "./screenplay/pageMap";
 import { moveSelectionTo, scriptsNamedLike } from "./commands/moveToLinked";
 import { ObsidianOutline } from "./integrations/obsidianOutline";
 import { NoteChanges } from "./projects/noteChanges";
-import { SCENES_VIEW_TYPE, ScenesView } from "./ui/scenesView";
 import {
   PROJECT_NOTES_VIEW_TYPE,
   ProjectNotesView,
 } from "./ui/projectNotesView";
 import {
   CurrentProject,
-  isInFolder,
-  mainScript,
   projectChoices,
   projectFolderOf,
   type ProjectTests,
@@ -288,8 +284,15 @@ export default class BrassPlugin extends Plugin {
       createBlankLineLockExtension(this),
       createBoneyardMarkerExtension(this),
       createLineCommentExtension(this),
-      createSynopsisHideExtension({
-        showSynopses: () => this.settings.showSynopses,
+      createHiddenTextExtension({
+        way: (kind) => this.shownWay(kind),
+        plainLinks: () =>
+          this.settings.plainLinks[this.isScriptMode() ? "script" : "fountain"],
+        isScreenplayFile: (file) => this.isScreenplayFile(file),
+        reveal: (kind, view) => this.revealHidden(kind, view),
+      }),
+      createBoneyardCloseExtension({
+        enabled: () => this.settings.autoCloseBoneyard,
         isScreenplayFile: (file) => this.isScreenplayFile(file),
       }),
       // Phones and tablets only: buttons for screenplay elements.
@@ -322,6 +325,19 @@ export default class BrassPlugin extends Plugin {
     this.registerOwnEditorExtensions(editorExtensions);
     // Threads in rendered Markdown: callouts in Live Preview and the
     // reading view (#323).
+    // What shows in reading view (#407), for scripts only.
+    this.registerMarkdownPostProcessor((el, context) => {
+      const file = this.app.vault.getFileByPath(context.sourcePath);
+      if (file === null || !this.isScreenplayFile(file)) return;
+      // Live Preview draws callouts and embeds this way too: not those.
+      const container = (context as unknown as { containerEl?: HTMLElement })
+        .containerEl;
+      if (container?.closest(".markdown-source-view")) return;
+      hideInReading(el, context, {
+        way: (kind) => this.settings.shownText[kind].reading,
+        plainLinks: this.settings.plainLinks.reading,
+      });
+    });
     this.registerMarkdownPostProcessor((el, context) => {
       if (!this.settings.threadsEnabled) return;
       renderThreads(el, this.settings.threadDisplay, (mark, nth, event) => {
@@ -377,9 +393,10 @@ export default class BrassPlugin extends Plugin {
         ),
       ),
     );
-    this.registerOwnView(
-      SCENES_VIEW_TYPE,
-      (leaf) => new ScenesView(leaf, this),
+    // The Scene outline sidebar is gone (#411): Obsidian's own Outline shows
+    // scenes (#377). Close any left in the layout.
+    this.app.workspace.onLayoutReady(() =>
+      this.app.workspace.detachLeavesOfType("brass-palette"),
     );
     this.registerOwnView(
       THREADS_VIEW_TYPE,
@@ -393,16 +410,6 @@ export default class BrassPlugin extends Plugin {
       PROJECT_NOTES_VIEW_TYPE,
       (leaf) => new ProjectNotesView(leaf, this),
     );
-    this.addRibbonIcon(BRASS_ICON, "Show scene outline", () => {
-      void this.openScenes();
-    });
-
-    this.addCommand({
-      id: "open-scene-workspace",
-      name: "Show scene outline",
-      icon: SCENE_OUTLINE_ICON,
-      callback: () => void this.openScenes(),
-    });
     this.addCommand({
       id: "show-project-notes",
       name: "Show project notes",
@@ -1054,13 +1061,11 @@ export default class BrassPlugin extends Plugin {
         if (changed.tags) this.tabIcons.refresh();
         if (changed.project || changed.tags) this.scheduleProjectNotes(true);
         this.obsidianOutline.refresh();
-        if (this.scenesOpen() || file === this.activeFile())
-          this.scheduleRefresh();
+        if (file === this.activeFile()) this.scheduleRefresh();
       }),
     );
     const onVaultChange = () => {
-      if (this.scenesOpen() || this.threadsOpen() || this.placeholdersOpen())
-        this.scheduleRefresh();
+      if (this.threadsOpen() || this.placeholdersOpen()) this.scheduleRefresh();
     };
     // Notes coming, going or moving change which script a note belongs with.
     const onFolderChange = () => {
@@ -1469,6 +1474,66 @@ export default class BrassPlugin extends Plugin {
     );
   }
 
+  /** Kinds shown again after the writer went to them (#407), until hidden. */
+  private readonly revealed = new Set<HideKind>();
+
+  /** How a kind of text shows in the editor now (#407). */
+  shownWay(kind: HideKind): ShowWay {
+    if (this.revealed.has(kind)) return "show";
+    return this.settings.shownText[kind][
+      this.isScriptMode() ? "script" : "fountain"
+    ];
+  }
+
+  /**
+   * The writer went to hidden text on purpose (the outline, a link to a
+   * heading, a search): show that kind again, and say so in a banner at
+   * the side of the note, with a button to hide it again (#407).
+   */
+  revealHidden(kind: HideKind, view: EditorView): void {
+    if (this.revealed.has(kind)) return;
+    this.revealed.add(kind);
+    // After this update: changing the editors inside it isn't allowed.
+    window.setTimeout(() => this.app.workspace.updateOptions(), 0);
+    const host = view.dom.closest<HTMLElement>(".workspace-leaf-content");
+    if (!host) return;
+    host.querySelector(".brass-reveal-banner")?.remove();
+    const plural: Record<HideKind, string> = {
+      heading: "Headings",
+      synopsis: "Synopses",
+      comment: "Comments",
+    };
+    const banner = host.createDiv({ cls: "brass-reveal-banner" });
+    banner.setAttribute("role", "status");
+    banner.createDiv({
+      cls: "brass-reveal-text",
+      text: `${plural[kind]} are showing: you went to a hidden ${KIND_NAMES[kind]}.`,
+    });
+    const buttons = banner.createDiv({ cls: "brass-reveal-buttons" });
+    const hide = buttons.createEl("button", { text: "Hide again" });
+    const close = buttons.createEl("button", {
+      text: "Keep showing",
+      cls: "brass-reveal-keep",
+    });
+    hide.addEventListener("click", () => {
+      this.revealed.delete(kind);
+      this.app.workspace.updateOptions();
+      banner.remove();
+    });
+    close.addEventListener("click", () => banner.remove());
+  }
+
+  /** Draw open reading views again, after "What shows" changes (#407). */
+  refreshReadingViews(): void {
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      const view = leaf.view;
+      if (!(view instanceof MarkdownView) || view.getMode() !== "preview") {
+        return;
+      }
+      view.previewMode.rerender(true);
+    });
+  }
+
   /** Turn script mode on or off (the view button, #406, and the toggle). */
   async setEditorMode(script: boolean): Promise<void> {
     this.settings.editorLayout = script ? "screenplay" : "plain";
@@ -1500,15 +1565,12 @@ export default class BrassPlugin extends Plugin {
   private readonly scriptForNoteCache = new Map<string, TFile | null>();
   /** The project folder of each note asked about. */
   private readonly projectFolderCache = new Map<string, TFolder | null>();
-  /** The set project's script, when another note is open. */
-  private readonly mainScriptCache = new Map<string, TFile | null>();
   private readonly noteChanges = new NoteChanges();
 
   /** Look for scripts and projects again when next asked (#376). */
   private forgetProjects(): void {
     this.scriptForNoteCache.clear();
     this.projectFolderCache.clear();
-    this.mainScriptCache.clear();
     forgetLinkedNotes(this.app);
   }
 
@@ -1599,7 +1661,6 @@ export default class BrassPlugin extends Plugin {
 
   refreshStatus(): void {
     this.refreshProjectViewClasses();
-    this.refreshScenes();
     this.refreshThreads();
     this.refreshPlaceholders();
     if (this.refreshTimer !== null) {
@@ -1736,7 +1797,6 @@ export default class BrassPlugin extends Plugin {
     changed: () => {
       const view = this.activeMarkdownView();
       if (view !== null) this.renderStatus(view);
-      this.refreshScenes();
       this.obsidianOutline.pagesChanged();
     },
   });
@@ -1940,24 +2000,6 @@ export default class BrassPlugin extends Plugin {
     return kind ? (ELEMENT_LABELS[kind] ?? null) : null;
   }
 
-  /** Open the Scenes sidebar, or bring it forward if it is already open. */
-  async openScenes(): Promise<void> {
-    this.activeMarkdownView();
-    const existing = this.app.workspace.getLeavesOfType(SCENES_VIEW_TYPE)[0];
-    if (existing) {
-      await this.app.workspace.revealLeaf(existing);
-      return;
-    }
-
-    const leaf = this.app.workspace.getRightLeaf(true);
-    if (leaf === null) return;
-    await leaf.setViewState({
-      type: SCENES_VIEW_TYPE,
-      active: true,
-    });
-    await this.app.workspace.revealLeaf(leaf);
-  }
-
   /**
    * Obsidian's "Follow link" (Alt+Enter by default, or the writer's own
    * hotkey) with the cursor on, in or right next to a thread goes to the
@@ -2148,8 +2190,6 @@ export default class BrassPlugin extends Plugin {
   };
 
   readonly currentProject = new CurrentProject(this.app);
-  /** The script or project note that was open most recently. */
-  private lastScript: string | null = null;
   private projectNotesTimer: number | null = null;
   private projectListChanged = false;
 
@@ -2168,34 +2208,6 @@ export default class BrassPlugin extends Plugin {
     return this.activeFile()?.path ?? null;
   }
 
-  /**
-   * The script the Scene outline shows (#371). With a project set, always
-   * one of its scripts: the open one, the open note's, or the last one
-   * open. Otherwise the open script, or the script of the open note.
-   */
-  sceneTarget(): TFile | null {
-    const file = this.activeMarkdownView()?.file ?? null;
-    const open =
-      file === null || this.isScreenplayFile(file) || this.isProjectFile(file)
-        ? file
-        : this.scriptForNote(file);
-    if (open !== null && open === file) this.lastScript = open.path;
-    const folder = this.currentProject.folder;
-    if (folder === null) return open;
-    if (open !== null && isInFolder(open.path, folder)) return open;
-    const key = `${folder.path}\n${this.lastScript ?? ""}`;
-    const known = this.mainScriptCache.get(key);
-    if (known !== undefined) return known;
-    const script = mainScript(
-      this.app,
-      folder,
-      this.lastScript,
-      this.projectTests,
-    );
-    this.mainScriptCache.set(key, script);
-    return script;
-  }
-
   /** Set the project the panels stay on; null follows the open note. */
   setCurrentProject(folder: TFolder | null): void {
     this.currentProject.set(folder);
@@ -2204,7 +2216,6 @@ export default class BrassPlugin extends Plugin {
         ? "Brass: no current project. The panels follow the open note."
         : `Brass: current project set to ${folder.name}`,
     );
-    this.refreshScenes();
     this.refreshProjectNotes();
   }
 
@@ -2356,8 +2367,7 @@ export default class BrassPlugin extends Plugin {
       direct,
       this.app.workspace.getActiveFile(),
       views,
-      this.app.workspace.getActiveViewOfType(ScenesView) !== null ||
-        this.app.workspace.getActiveViewOfType(ThreadsView) !== null ||
+      this.app.workspace.getActiveViewOfType(ThreadsView) !== null ||
         this.app.workspace.getActiveViewOfType(ProjectNotesView) !== null,
     );
   }
@@ -2366,16 +2376,6 @@ export default class BrassPlugin extends Plugin {
     return (
       this.activeMarkdownView()?.file ?? this.app.workspace.getActiveFile()
     );
-  }
-
-  private scenesOpen(): boolean {
-    return this.app.workspace.getLeavesOfType(SCENES_VIEW_TYPE).length > 0;
-  }
-
-  private refreshScenes(): void {
-    for (const leaf of this.app.workspace.getLeavesOfType(SCENES_VIEW_TYPE)) {
-      if (leaf.view instanceof ScenesView) leaf.view.refresh();
-    }
   }
 
   private refreshProjectViewClasses(): void {

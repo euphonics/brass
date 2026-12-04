@@ -261,7 +261,7 @@ export function boneyardSection(
           outline
             ? (heading ?? "Before the first heading")
             : (scene ?? "Before the first scene")
-        }\n\nArchived on ${date} from [[${scriptName}${
+        }\n\n= Archived on ${date} from [[${scriptName}${
           heading === null ? "" : `#${heading}`
         }]]\n\n${texts.filter((text) => text !== "").join("\n\n")}\n`,
     )
@@ -314,7 +314,7 @@ const sameHeading = (a: string, b: string): boolean =>
  * headings in the boneyard note: found where they are, or added at the end
  * of their parent heading's section (or of the note). Under them, each
  * scene's text gets a heading of its own one level down, then the
- * "Archived on" line, as before. Text under no heading goes at the end.
+ * "= Archived on" line (a synopsis, so it never prints; #409), as before. Text under no heading goes at the end.
  */
 export function addToBoneyard(
   note: string,

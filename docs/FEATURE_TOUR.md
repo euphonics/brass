@@ -40,19 +40,12 @@ parts without the command palette.
 
 ## Plan and navigate scenes
 
-Click the clapperboard icon or run **Show scene outline** with Cmd/Ctrl+P.
-The panel outlines your headings and sluglines, which open and close, with their
-`= Synopsis` notes and approximate page positions. Click one to go to it. The icon
-for search is at the top, beside the one for filters (part, character, location,
-time).
+For scripts, Obsidian's own Outline lists your headings and sluglines, with
+their `= Synopsis` notes and approximate page positions. Click one to go to it,
+or drag it to move the scene, or a heading with everything under it. See the
+[outline guide](SCENE_WORKSPACE.md).
 
-![The Scene outline: main headings, then more headings, then everything; click a heading or scene to go to it](images/outline.gif)
-
-Create scenes, edit synopses and rearrange complete scene blocks. Cross-part moves
-require confirmation and saved, unchanged notes; **Restore last move** retains a
-local recovery copy and refuses to overwrite later writing. Unsupported syntax
-disables editing with an explanation. See the [Scenes panel guide](SCENE_WORKSPACE.md)
-for safety boundaries and the remaining desktop acceptance checks.
+![Obsidian's Outline with sluglines and page numbers](images/outline.gif)
 
 ## Preview and export
 

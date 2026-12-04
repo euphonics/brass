@@ -32,7 +32,7 @@ import { noteByProperty, scriptByOutline } from "./relatedNotes";
 import { projectForFile } from "./vault";
 
 /*
- * The project the Scene outline and Project notes panels show (#371): the
+ * The project the Project notes panel shows (#371): the
  * folder the writer set, or else the folder of the open note's project.
  */
 

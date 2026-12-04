@@ -87,7 +87,7 @@ describe("boneyard keeps the script's headings (#355)", () => {
         "",
         "### INT. BANK - NIGHT",
         "",
-        "Archived on November 26, 2026 from [[Script#The heist]]",
+        "= Archived on November 26, 2026 from [[Script#The heist]]",
         "",
         "Jen counts the money.",
         "",
@@ -123,7 +123,7 @@ describe("boneyard keeps the script's headings (#355)", () => {
         "",
         "### INT. BANK - NIGHT",
         "",
-        "Archived on November 26, 2026 from [[Script#The heist]]",
+        "= Archived on November 26, 2026 from [[Script#The heist]]",
         "",
         "Jen counts the money.",
         "",
@@ -161,7 +161,7 @@ describe("boneyard keeps the script's headings (#355)", () => {
       scriptHeadings(script),
     );
     expect(result).toBe(
-      "# Act 1\n\n## Before the first scene\n\nArchived on D from [[Script#Act 1]]\n\nearly\n\n# Act 2\n\nTwo.\n\n# Act 3\n\nThree.\n",
+      "# Act 1\n\n## Before the first scene\n\n= Archived on D from [[Script#Act 1]]\n\nearly\n\n# Act 2\n\nTwo.\n\n# Act 3\n\nThree.\n",
     );
   });
 
@@ -169,14 +169,14 @@ describe("boneyard keeps the script's headings (#355)", () => {
     const loose = findBoneyard("INT. BANK - NIGHT\n\n/* x */\n").blocks;
     const result = addToBoneyard("# Act 1\n\nOld.\n", loose, "D", "Script");
     expect(result).toBe(
-      "# Act 1\n\nOld.\n\n## INT. BANK - NIGHT\n\nArchived on D from [[Script]]\n\nx\n",
+      "# Act 1\n\nOld.\n\n## INT. BANK - NIGHT\n\n= Archived on D from [[Script]]\n\nx\n",
     );
   });
 
   it("from an outline, dates the entry under the heading", () => {
     const outline = findBoneyard("# Act 1\n\n/* idea */\n").blocks;
     expect(addToBoneyard("", outline, "D", "Outline", true)).toBe(
-      "# Act 1\n\n## D\n\nArchived on D from [[Outline#Act 1]]\n\nidea\n",
+      "# Act 1\n\n## D\n\n= Archived on D from [[Outline#Act 1]]\n\nidea\n",
     );
   });
 });

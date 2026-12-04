@@ -46,8 +46,7 @@ Expected result:
 - setting `character-folder: People` on the project changes the destination to
   `Long Night/People`; a leading slash makes the override vault-relative;
 
-- click the clapperboard ribbon icon or run `Show scene outline`; the Scene outline
-  opens in the right sidebar and lists every scene;
+- open Obsidian's Outline: it lists every scene, with page numbers;
 - put the caret on JANE or MILLER and run
   `Screenplay: Open or create character page`, then confirm the dossier shows
   linked screenplay usage and relationships;
