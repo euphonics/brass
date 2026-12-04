@@ -18,6 +18,7 @@
 import type { MarkdownPostProcessorContext } from "obsidian";
 import { findLineComment } from "../screenplay/lines";
 import { stripThreads } from "../screenplay/threads";
+import { classifyLines, type LineKind } from "../screenplay/lines";
 import {
   scanText,
   type HideKind,
@@ -36,18 +37,32 @@ import {
  * text), not once per section.
  */
 
-let cached: { text: string; scan: TextScan } | null = null;
+let cached: {
+  text: string;
+  scan: TextScan;
+  kinds: (LineKind | null)[] | null;
+} | null = null;
 
 function scanOf(text: string): TextScan {
   if (cached?.text !== text) {
-    cached = { text, scan: scanText(text.split("\n")) };
+    cached = { text, scan: scanText(text.split("\n")), kinds: null };
   }
   return cached.scan;
+}
+
+/** Each line's screenplay element, for the layout (#416); once per text. */
+function kindsOf(text: string): (LineKind | null)[] {
+  scanOf(text);
+  if (cached === null) return [];
+  cached.kinds ??= classifyLines(text.split("\n"));
+  return cached.kinds;
 }
 
 export interface ReadingOptions {
   way: (kind: HideKind) => ShowWay;
   plainLinks: boolean;
+  /** Lay the script out like the page (#416). */
+  layout: boolean;
 }
 
 export function hideInReading(
@@ -93,6 +108,7 @@ export function hideInReading(
   }
   const paragraph = el.querySelector("p");
   if (paragraph === null) return;
+  const kept: { nodes: ChildNode[]; number: number; text: string }[] = [];
   const segments = splitAtBreaks(paragraph);
   const lines = source.filter((_, index) => !blank[index]);
   const lineOff = off.filter((_, index) => !blank[index]);
@@ -106,11 +122,56 @@ export function hideInReading(
       segment.br?.remove();
       return;
     }
-    if (!comments) return;
     const number = lineNumbers[index] ?? 0;
+    kept.push({ nodes: segment.nodes, number, text: lines[index] ?? "" });
+    if (!comments) return;
     if (!scan.comments.some(([line]) => line === number)) return;
     removeComment(segment.nodes);
   });
+  if (options.layout) layOut(paragraph, kept, kindsOf(info.text));
+}
+
+/** Forced-element marks that don't show on the page: `.`, `@`, `!`, `~`. */
+const FORCED = /^\s*[.@!~]/u;
+
+/**
+ * Lay a paragraph out like the page (#416): one block per line, with the
+ * same classes as script mode, so characters, dialogue and wrylies are
+ * indented. A ">" line Obsidian drew as a quote (centered text, a forced
+ * transition) comes out of the quote.
+ */
+function layOut(
+  paragraph: HTMLElement,
+  kept: { nodes: ChildNode[]; number: number; text: string }[],
+  kinds: readonly (LineKind | null)[],
+): void {
+  if (!kept.some(({ number }) => kinds[number - 1])) return;
+  const block = createDiv({ cls: "brass-reading-block" });
+  for (const { nodes, number, text } of kept) {
+    const kind = kinds[number - 1] ?? null;
+    const line = block.createDiv(kind ? { cls: `brass-sp-${kind}` } : {});
+    for (const node of nodes) line.appendChild(node);
+    if (kind !== null && FORCED.test(text)) trimText(line, FORCED);
+    if (kind === "centered") trimText(line, /\s*<\s*$/u, true);
+  }
+  for (const br of Array.from(paragraph.querySelectorAll(":scope > br")))
+    br.remove();
+  const quote = paragraph.parentElement;
+  const target =
+    quote?.tagName === "BLOCKQUOTE" && quote.children.length === 1
+      ? quote
+      : paragraph;
+  target.replaceWith(block);
+}
+
+/** Take `pattern` off the first (or last) text in `el`. */
+function trimText(el: HTMLElement, pattern: RegExp, last = false): void {
+  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode())
+    texts.push(node as Text);
+  const text = last ? texts[texts.length - 1] : texts[0];
+  if (text) text.data = text.data.replace(pattern, "");
 }
 
 interface Segment {

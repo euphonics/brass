@@ -182,6 +182,8 @@ export interface BrassSettings {
   screenplayFont: string;
   screenplayFontCustom: string;
   renderFountainCodeBlocks: boolean;
+  /** Reading view shows a script laid out like the page (#416). */
+  readingLayout: boolean;
   /** Phones and tablets: a row of element buttons under scripts. */
   phoneButtons: boolean;
   /** Every phone toolbar action, in order, and whether it is shown. */
@@ -513,6 +515,7 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   screenplayFont: "Courier Prime",
   screenplayFontCustom: "",
   renderFountainCodeBlocks: false,
+  readingLayout: true,
   phoneButtons: true,
   phoneButtonItems: DEFAULT_PHONE_BUTTONS.map((item) => ({ ...item })),
   phoneButtonLabels: "emoji",
@@ -916,6 +919,7 @@ export const SETTING_SECTIONS: {
     keys: [
       "editorLayout",
       "threeWayViewButton",
+      "readingLayout",
       "screenplayFont",
       "screenplayFontCustom",
       "bottomTypingMargin",
@@ -2296,6 +2300,15 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
+        name: "Screenplay layout in reading view",
+        desc: "In reading view, a script looks like the page: the screenplay font, the 60-character column, characters, dialogue and wrylies indented, transitions on the right. Off: Obsidian's normal reading view.",
+        control: {
+          type: "toggle",
+          key: "readingLayout",
+          defaultValue: DEFAULT_SETTINGS.readingLayout,
+        },
+      },
+      {
         name: "Script mode in the view button",
         desc: "In a script, the button at the top right that switches between editing and reading also has script mode. It shows where you are, and each click goes to the next: the pencil (Fountain text), then the clapperboard (screenplay layout), then the book (reading), then back to the pencil. Off: Obsidian's own button, which switches between editing and reading only.",
         control: {
@@ -3033,6 +3046,10 @@ export class BrassSettingTab extends PluginSettingTab {
       this.plugin.refreshProjectNotes();
     }
     if (key === "outlineScenes") this.plugin.obsidianOutline.refresh();
+    if (key === "readingLayout") {
+      this.plugin.refreshStatus();
+      this.plugin.refreshReadingViews();
+    }
     if (key === "projectNoteGroups" || key === "projectNoteExcludedTags")
       this.plugin.refreshProjectNotes();
     if (key === "phoneButtons" || key === "phoneButtonLabels") {

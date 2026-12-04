@@ -11,6 +11,13 @@ button) goes round three ways and shows where the note is now: the pencil
 (reading), then back to the pencil (#406). Setting **Script mode in the view
 button**, on by default; off brings back Obsidian's own button.
 
+Reading view lays a script out like the page too (#416): the screenplay
+font, the 60-character column, characters, dialogue and wrylies indented,
+transitions on the right, centered text centered, and forced marks (`@`,
+`!`, `.`, `~`, `> <`) left off. Markdown in the note keeps the theme's look.
+Setting **Screenplay layout in reading view** (Look of the page), on by
+default; off gives Obsidian's normal reading view.
+
 - **Script mode** (screenplay layout): the page is laid out like a
   screenplay, and Brass may shape typing (for example Smart Enter). The
   [strict typing plan](ROADMAP.md#strict-typing-plan) grows this mode towards

@@ -39,7 +39,7 @@ stay highlighted. Brass suggests it each time you type `$`, and
 
 Script mode lays the page out like screenwriting software. Plain mode shows
 the Fountain text exactly as written, for precise text control. Both edit the
-same file.
+same file. Reading view shows the script laid out like the page.
 
 ![A dialogue scene laid out in script mode, then as Fountain text in plain mode, then back](docs/images/modes.gif)
 

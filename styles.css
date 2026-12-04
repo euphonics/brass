@@ -733,6 +733,69 @@ body {
 }
 
 /*
+ * Reading view laid out like the page (#416; Settings > Screenplay layout in
+ * reading view). The same column, font and indents as script mode. Markdown
+ * in the note (headings, lists, callouts) keeps the theme's look.
+ */
+.brass-reading-layout .markdown-reading-view .markdown-preview-sizer {
+  --brass-layout-font: var(
+    --brass-screenplay-font,
+    "Courier Prime",
+    "Courier New",
+    Courier,
+    var(--font-monospace)
+  );
+  font-family: var(--brass-layout-font);
+  max-width: min(60.5ch, 100%);
+  margin-inline: auto;
+}
+
+.brass-reading-block {
+  margin-block: var(--p-spacing);
+}
+
+.brass-reading-block > div {
+  font-family: var(--brass-layout-font);
+  text-align: start;
+}
+
+.brass-reading-block > .brass-sp-scene-heading {
+  font-weight: var(--font-bold);
+}
+
+.brass-reading-block > .brass-sp-character {
+  padding-inline-start: 36.667%;
+}
+
+.brass-reading-block > .brass-sp-dialogue {
+  padding-inline-start: 16.667%;
+  padding-inline-end: 25%;
+}
+
+.brass-reading-block > .brass-sp-parenthetical {
+  padding-inline-start: 26.667%;
+  padding-inline-end: 31.667%;
+}
+
+.brass-reading-block > .brass-sp-transition {
+  text-align: end;
+}
+
+.brass-reading-block > .brass-sp-centered {
+  text-align: center;
+  font-weight: var(--font-bold);
+}
+
+.brass-reading-block > .brass-sp-lyric {
+  font-style: italic;
+  padding-inline-start: 16.667%;
+}
+
+.brass-reading-block > .brass-sp-note {
+  color: var(--text-muted);
+}
+
+/*
  * Fountain code block rendering (Settings > Render Fountain code blocks).
  * Applies screenplay indentation to ```fountain fenced blocks in any note.
  * Mirrors the editor screenplay-layout percentages so the two look alike.

@@ -340,6 +340,7 @@ export default class BrassPlugin extends Plugin {
       hideInReading(el, context, {
         way: (kind) => this.settings.shownText[kind].reading,
         plainLinks: this.settings.plainLinks.reading,
+        layout: this.settings.readingLayout,
       });
     });
     this.registerMarkdownPostProcessor((el, context) => {
@@ -2420,6 +2421,14 @@ export default class BrassPlugin extends Plugin {
           "brass-project-note",
           this.isProjectFile(leaf.view.file),
         );
+        // Reading view laid out like the page (#416).
+        const file = leaf.view.file;
+        leaf.view.containerEl.classList.toggle(
+          "brass-reading-layout",
+          this.settings.readingLayout &&
+            file !== null &&
+            this.isScreenplayFile(file),
+        );
       }
     }
   }
@@ -2427,7 +2436,10 @@ export default class BrassPlugin extends Plugin {
   private clearProjectViewClasses(): void {
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       if (leaf.view instanceof MarkdownView) {
-        leaf.view.containerEl.classList.remove("brass-project-note");
+        leaf.view.containerEl.classList.remove(
+          "brass-project-note",
+          "brass-reading-layout",
+        );
       }
     }
   }
