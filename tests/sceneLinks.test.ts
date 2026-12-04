@@ -136,8 +136,32 @@ describe("outline links under headings (#292)", () => {
     const [jen] = sceneUnits(script);
     const links = new Map<SceneUnit, string>([[jen, "Jen finds the key"]]);
     expect(scriptLinkInserts(script, links, "Outline")).toEqual([
-      { after: 6, text: "= [[Outline#Jen finds the key]]" },
+      { after: 6, text: "\n= [[Outline#Jen finds the key]]" },
     ]);
+  });
+
+  it("leaves a blank line around the link under a heading (#413)", () => {
+    const lines = [
+      "## Jen hides",
+      "Her worst night.",
+      "",
+      "INT. HALL - NIGHT",
+      "",
+      "Hides.",
+    ];
+    const [unit] = sceneUnits(lines);
+    expect(
+      scriptLinkInserts(lines, new Map([[unit, "Hiding"]]), "Outline"),
+    ).toEqual([{ after: 0, text: "\n= [[Outline#Hiding]]\n" }]);
+    const linked = [
+      "## Jen hides",
+      "",
+      "= [[Outline#Hiding]]",
+      "",
+      "INT. HALL - NIGHT",
+    ];
+    const [done] = sceneUnits(linked);
+    expect(existingLink(done, linked, "Outline")).toBe("Hiding");
   });
 
   it("uses the slugline when there's no heading, and skips linked scenes", () => {

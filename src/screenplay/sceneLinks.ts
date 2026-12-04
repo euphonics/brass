@@ -111,6 +111,16 @@ export function matchingHeading(
  * The outline heading a scene is already linked to (a synopsis line
  * `= [[Outline#Heading]]` under one of its sluglines), or null.
  */
+/** The first line with text below `line` (a heading's link has a blank
+ * line before it, #413), or "". */
+function lineBelow(lines: readonly string[], line: number): string {
+  for (let at = line + 1; at < lines.length; at += 1) {
+    const text = lines[at] ?? "";
+    if (text.trim() !== "") return text;
+  }
+  return "";
+}
+
 export function existingLink(
   unit: SceneUnit,
   lines: readonly string[],
@@ -122,7 +132,7 @@ export function existingLink(
       ? unit.slugLines
       : [unit.headingLine, ...unit.slugLines];
   for (const line of under) {
-    const below = lines[line + 1] ?? "";
+    const below = lineBelow(lines, line);
     const at = below.indexOf(prefix);
     if (at === -1) continue;
     const end = below.indexOf("]]", at);
@@ -159,14 +169,23 @@ export function scriptLinkInserts(
         ? [unit.headingLine]
         : unit.slugLines;
     for (const line of targets) {
-      const below = lines[line + 1] ?? "";
+      const below = lineBelow(lines, line);
       if (
         below.includes(`[[${outlineName}#`) ||
         below.includes(`[[${outlineName}]]`)
       ) {
         continue;
       }
-      inserts.push({ after: line, text: `= [[${outlineName}#${heading}]]` });
+      const link = `= [[${outlineName}#${heading}]]`;
+      // Under a Markdown heading, a blank line before the link, and one
+      // after it when text follows right away (#413). Under a slugline the
+      // synopsis goes right below, as Fountain writes it.
+      const underHeading = line === unit.headingLine;
+      const next = lines[line + 1];
+      const text = !underHeading
+        ? link
+        : `\n${link}${next !== undefined && next.trim() !== "" ? "\n" : ""}`;
+      inserts.push({ after: line, text });
     }
   }
   return inserts.sort((a, b) => a.after - b.after);
