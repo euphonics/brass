@@ -17,7 +17,7 @@ offers the same function for action lines.
 Type `+` to autocomplete the name of a character—or multiple characters at
 once.
 
-![Typing an action line: + and two letters give each name in regular case, then HA in capitals offers HAROLD](docs/images/names.gif)
+![Typing +lam in an action line offers Liam, Allegra, and Mahesh; Enter writes all three names at once](docs/images/names.gif)
 
 **Notes stay in the script and off the page.**
 
