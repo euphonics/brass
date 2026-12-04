@@ -17,6 +17,7 @@
 
 import type { MarkdownPostProcessorContext } from "obsidian";
 import { findLineComment } from "../screenplay/lines";
+import { stripThreads } from "../screenplay/threads";
 import {
   scanText,
   type HideKind,
@@ -63,6 +64,16 @@ export function hideInReading(
   }
   const hidden = (kind: HideKind | undefined): boolean =>
     kind !== undefined && options.way(kind) !== "show";
+  // Threads and tasks (#415): wherever they are in the section.
+  if (hidden("thread")) removeThreads(el);
+  if (hidden("task")) {
+    const tasks = Array.from(el.querySelectorAll("li.task-list-item"));
+    for (const task of tasks) task.remove();
+    if (tasks.length > 0 && el.querySelector("li") === null) {
+      el.addClass("brass-reading-hidden");
+      return;
+    }
+  }
   const info = context.getSectionInfo(el);
   if (info === null) {
     // No source to go by: headings are still headings.
@@ -168,4 +179,20 @@ function deleteText(nodes: ChildNode[], from: number, to: number): void {
     if (last) range.setEnd(last, last.data.length);
     range.deleteContents();
   }
+}
+
+/** Take threads out of drawn text: `[&name]` goes, `[&gun|the pistol]`
+ * leaves "the pistol". Spools Brass already drew go too. */
+function removeThreads(el: HTMLElement): void {
+  for (const spool of Array.from(el.querySelectorAll(".brass-thread")))
+    spool.remove();
+  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const text = node as Text;
+    if (!text.data.includes("[&")) continue;
+    if (text.parentElement?.closest("code, pre")) continue;
+    texts.push(text);
+  }
+  for (const text of texts) text.data = stripThreads(text.data);
 }

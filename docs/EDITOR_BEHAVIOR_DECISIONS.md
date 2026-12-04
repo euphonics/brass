@@ -133,6 +133,14 @@ flowchart TD
   other text hides only the comment part. Default: all shown in Fountain and
   Script, all hidden in Reading. Set in the Brass panel's Show and hide tab
   (the eye; #414), not in Settings, so it's a click away while writing.
+- **Threads and tasks** (#415) too. A task is a whole line (`- [ ] call
+Sam`); so is a line of only threads. A thread inside a line hides with the
+  space before it (after it, at the start of a line); `[&gun|the pistol]`
+  keeps "the pistol". Marks: 🧵 thread, ☑️ task. Default: shown while
+  writing, hidden in Reading.
+  - [ ] Threads Hidden: `Jen grabs it. [&gun] Runs.` shows `Jen grabs it.
+Runs.`; `Jen grabs [&gun|the pistol].` shows `Jen grabs the pistol.`
+  - [ ] Tasks Hidden: `- [ ] call Sam` is gone; arrows skip it.
 - **Folded:** the line folds away and comes back while the cursor is on it.
   A mark on the nearest visible line above shows it's there: 🔖 heading,
   📝 synopsis, 💬 comment.

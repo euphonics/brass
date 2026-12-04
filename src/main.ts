@@ -1534,6 +1534,8 @@ export default class BrassPlugin extends Plugin {
       heading: "Headings",
       synopsis: "Synopses",
       comment: "Comments",
+      thread: "Threads",
+      task: "Tasks",
     };
     const banner = host.createDiv({ cls: "brass-reveal-banner" });
     banner.setAttribute("role", "status");

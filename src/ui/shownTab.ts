@@ -34,6 +34,8 @@ const ROWS: Record<HideKind, [string, string]> = {
   heading: ["Headings", "# Act one"],
   synopsis: ["Synopses", "= It goes wrong."],
   comment: ["Comments", "// a note, /* cut */"],
+  thread: ["Threads", "[&gun]"],
+  task: ["Tasks", "- [ ] call Sam"],
 };
 
 /**

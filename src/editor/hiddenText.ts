@@ -37,6 +37,7 @@ import {
 } from "@codemirror/view";
 import { editorInfoField, type TFile } from "obsidian";
 import {
+  HIDE_KINDS,
   fenceMarker,
   frontmatterEnd,
   scanLine,
@@ -67,12 +68,16 @@ export const FOLD_MARKS: Record<HideKind, string> = {
   heading: "🔖",
   synopsis: "📝",
   comment: "💬",
+  thread: "🧵",
+  task: "☑️",
 };
 
 const KIND_NAMES: Record<HideKind, string> = {
   heading: "heading",
   synopsis: "synopsis",
   comment: "comment",
+  thread: "thread",
+  task: "task",
 };
 
 export interface HiddenTextHost {
@@ -123,6 +128,21 @@ class MarkWidget extends WidgetType {
   }
 }
 
+/** Text shown in place of a hidden part (a thread's own text, #415). */
+class TextWidget extends WidgetType {
+  constructor(readonly text: string) {
+    super();
+  }
+
+  eq(other: TextWidget): boolean {
+    return other.text === this.text;
+  }
+
+  toDOM(): HTMLElement {
+    return createSpan({ text: this.text });
+  }
+}
+
 /** Where something is open at the end of a line (boneyard, code fence). */
 interface Open {
   boneyard: boolean;
@@ -146,6 +166,8 @@ interface HideState {
   lines: Map<number, HideKind>;
   /** Comment parts of other lines, by line number. */
   comments: Map<number, Span[]>;
+  /** Thread parts of other lines (#415), by line number. */
+  threads: Map<number, Span[]>;
   /** Lines that end inside a boneyard or a code fence. */
   open: Map<number, Open>;
   decorations: DecorationSet;
@@ -175,16 +197,21 @@ function cursorLines(state: EditorState): Set<number> {
 /** Read the whole note (see the speed note at the top). */
 function fullScan(
   doc: Text,
-): Pick<HideState, "top" | "lines" | "comments" | "open"> {
+): Pick<HideState, "top" | "lines" | "comments" | "threads" | "open"> {
   const lines: string[] = [];
   for (const text of doc.iterLines()) lines.push(text);
   const scan = scanText(lines);
-  const comments = new Map<number, Span[]>();
-  for (const [number, span] of scan.comments) {
-    const list = comments.get(number) ?? [];
-    list.push(span);
-    comments.set(number, list);
-  }
+  const byLine = (parts: [number, Span][]): Map<number, Span[]> => {
+    const map = new Map<number, Span[]>();
+    for (const [number, span] of parts) {
+      const list = map.get(number) ?? [];
+      list.push(span);
+      map.set(number, list);
+    }
+    return map;
+  };
+  const comments = byLine(scan.comments);
+  const threads = byLine(scan.threads);
   // Which lines end inside a boneyard or a fence, for later edits.
   const open = new Map<number, Open>();
   const top = frontmatterEnd(lines);
@@ -203,7 +230,7 @@ function fullScan(
     }
     if (boneyard || fence !== null) open.set(index + 1, { boneyard, fence });
   }
-  return { top, lines: scan.lines, comments, open };
+  return { top, lines: scan.lines, comments, threads, open };
 }
 
 /** The nearest line with text above `number` that isn't hidden. */
@@ -221,7 +248,10 @@ function lineAbove(
 
 function decorate(
   state: EditorState,
-  value: Pick<HideState, "lines" | "comments" | "wanted" | "editing">,
+  value: Pick<
+    HideState,
+    "lines" | "comments" | "threads" | "wanted" | "editing"
+  >,
 ): Pick<HideState, "decorations" | "locked"> {
   const { doc } = state;
   const { ways } = value.wanted;
@@ -265,11 +295,17 @@ function decorate(
     mark.targets.push(line.from);
     marks.set(above, mark);
   }
-  const commentWay = ways.comment;
-  if (commentWay !== "show") {
-    for (const [number, spans] of value.comments) {
+  // Parts of lines: comments, and threads (#415).
+  const parts: [HideKind, Map<number, Span[]>][] = [
+    ["comment", value.comments],
+    ["thread", value.threads],
+  ];
+  for (const [partKind, partLines] of parts) {
+    const partWay = ways[partKind];
+    if (partWay === "show") continue;
+    for (const [number, spans] of partLines) {
       if (number > doc.lines) continue;
-      if (commentWay === "fold" && shown.has(number)) continue;
+      if (partWay === "fold" && shown.has(number)) continue;
       if (value.lines.has(number) && hiddenLine(number)) continue;
       const line = doc.line(number);
       for (const span of spans) {
@@ -277,9 +313,13 @@ function decorate(
         const to = Math.min(line.to, line.from + span.to);
         if (to <= from) continue;
         if (editing !== null && editing >= from && editing <= to) continue;
-        points.push({ from, to, order: 2, deco: Decoration.replace({}) });
-        if (commentWay === "hide") {
-          locked.push({ from, to, kind: "comment", line: false });
+        const deco =
+          span.text === undefined
+            ? Decoration.replace({})
+            : Decoration.replace({ widget: new TextWidget(span.text) });
+        points.push({ from, to, order: 2, deco });
+        if (partWay === "hide") {
+          locked.push({ from, to, kind: partKind, line: false });
         }
       }
     }
@@ -355,11 +395,9 @@ export function createHiddenTextExtension(host: HiddenTextHost): Extension {
     const file = state.field(editorInfoField, false)?.file ?? null;
     const path = file?.path ?? null;
     const screenplay = file !== null && host.isScreenplayFile(file);
-    const ways = {
-      heading: screenplay ? host.way("heading") : "show",
-      synopsis: screenplay ? host.way("synopsis") : "show",
-      comment: screenplay ? host.way("comment") : "show",
-    } satisfies Record<HideKind, ShowWay>;
+    const ways = Object.fromEntries(
+      HIDE_KINDS.map((kind) => [kind, screenplay ? host.way(kind) : "show"]),
+    ) as Record<HideKind, ShowWay>;
     const on = Object.values(ways).some((way) => way !== "show");
     const plainLinks = screenplay && host.plainLinks();
     return {
@@ -379,6 +417,7 @@ export function createHiddenTextExtension(host: HiddenTextHost): Extension {
         top: 0,
         lines: new Map(),
         comments: new Map(),
+        threads: new Map(),
         open: new Map(),
         decorations: Decoration.none,
         locked: [],
@@ -429,6 +468,7 @@ export function createHiddenTextExtension(host: HiddenTextHost): Extension {
       });
       const lines = mapLines(value.lines, tr, touched);
       const comments = mapLines(value.comments, tr, touched);
+      const threads = mapLines(value.threads, tr, touched);
       const open = mapLines(value.open, tr, touched);
       for (const [first, last] of ranges) {
         let state: Open = open.get(first - 1) ?? {
@@ -441,16 +481,20 @@ export function createHiddenTextExtension(host: HiddenTextHost): Extension {
             const scan = scanLine(text, state.boneyard);
             if (scan.kind !== null) lines.set(at, scan.kind);
             if (scan.comments.length > 0) comments.set(at, scan.comments);
+            if (scan.threads.length > 0) threads.set(at, scan.threads);
             state = { boneyard: scan.inBoneyard, fence: null };
           }
           if (state.boneyard || state.fence !== null) open.set(at, state);
         }
       }
-      const next = { ...value, lines, comments, open, editing };
+      const next = { ...value, lines, comments, threads, open, editing };
       return { ...next, ...decorate(tr.state, next) };
     },
     provide: (f) => [
-      EditorView.decorations.from(f, (value) => value.decorations),
+      // Above the thread spools (Prec.high): hidden text wins (#415).
+      Prec.highest(
+        EditorView.decorations.from(f, (value) => value.decorations),
+      ),
       EditorView.atomicRanges.of((view) => {
         const { locked } = view.state.field(f);
         const builder = new RangeSetBuilder<Decoration>();

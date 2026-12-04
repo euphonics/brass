@@ -42,6 +42,7 @@ const {
   normalizeShownText,
   scanLine,
   scanText,
+  threadSpans,
 } = await import("../src/screenplay/hiddenText");
 const { boneyardTyping } = await import("../src/editor/boneyardClose");
 const { FOLD_MARKS } = await import("../src/editor/hiddenText");
@@ -151,12 +152,58 @@ describe("what shows in each mode (#407)", () => {
       heading: "🔖",
       synopsis: "📝",
       comment: "💬",
+      thread: "🧵",
+      task: "☑️",
     });
   });
 
   it("does no whole-note work per keystroke", () => {
     const source = readFileSync("src/editor/hiddenText.ts", "utf8");
     expect(source).not.toMatch(/doc\.toString\(\)|getValue\(\)/u);
+  });
+});
+
+describe("threads and tasks can hide too (#415)", () => {
+  it("hides task lines and lines of only threads whole", () => {
+    expect(scanLine("- [ ] call Sam", false).kind).toBe("task");
+    expect(scanLine("  * [x] done", false).kind).toBe("task");
+    expect(scanLine("- a bullet", false).kind).toBeNull();
+    expect(scanLine("[&gun] [&key]", false).kind).toBe("thread");
+    expect(scanLine("[&gun|the pistol]", false).kind).toBeNull();
+  });
+
+  it("hides a thread inside a line with the space before it", () => {
+    const text = "Jen grabs it. [&gun] Runs.";
+    const [span] = threadSpans(text);
+    expect(span && text.slice(0, span.from) + text.slice(span.to)).toBe(
+      "Jen grabs it. Runs.",
+    );
+    const start = "[&gun] Jen grabs it.";
+    const [first] = threadSpans(start);
+    expect(first && start.slice(first.to)).toBe("Jen grabs it.");
+  });
+
+  it("keeps a thread's own text", () => {
+    const text = "Jen grabs [&gun|the pistol].";
+    expect(threadSpans(text)).toEqual([
+      { from: 10, to: 27, text: "the pistol" },
+    ]);
+  });
+
+  it("leaves threads inside a comment to the comment", () => {
+    expect(scanLine("Runs. // [&gun] later", false).threads).toEqual([]);
+    expect(scanText(["# Act [&gun]"]).threads).toEqual([
+      [1, { from: 5, to: 12 }],
+    ]);
+  });
+
+  it("shows them while writing and hides them in reading view", () => {
+    expect(DEFAULT_SHOWN_TEXT.thread).toEqual({
+      fountain: "show",
+      script: "show",
+      reading: "hide",
+    });
+    expect(DEFAULT_SHOWN_TEXT.task).toEqual(DEFAULT_SHOWN_TEXT.thread);
   });
 });
 
