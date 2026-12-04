@@ -175,6 +175,7 @@ import { ContinuityInspectorModal } from "./ui/continuityInspectorModal";
 import { NoteContext, resolveNoteProperties } from "./ui/noteContext";
 import type { NoteProperties } from "./ui/noteContext";
 import { TabIcons } from "./ui/tabIcons";
+import { ModeButtons } from "./ui/modeButton";
 import { goToLeftOff, LeftOffJump, markLeftOff } from "./commands/leftOff";
 import type { SentenceCaseOptions } from "./editor/sentenceCase";
 import {
@@ -246,6 +247,7 @@ export default class BrassPlugin extends Plugin {
   /** Threads ("[&name]"): the vault index and going between places. */
   threads!: ThreadNavigator;
   readonly tabIcons = new TabIcons(this);
+  readonly modeButtons = new ModeButtons(this);
   private readonly leftOffJump = new LeftOffJump(this);
   private refreshTimer: number | null = null;
   private readonly noteContext = new NoteContext<TFile, MarkdownView>();
@@ -352,7 +354,10 @@ export default class BrassPlugin extends Plugin {
       }),
     );
     this.app.workspace.onLayoutReady(() => this.quietCompletrIfOn());
-    this.app.workspace.onLayoutReady(() => this.tabIcons.refresh());
+    this.app.workspace.onLayoutReady(() => {
+      this.tabIcons.refresh();
+      this.modeButtons.refresh();
+    });
     // Obsidian is starting: go to the markers in the scripts it reopens.
     // Already running: Brass was reloaded, so leave them alone (#391).
     if (this.app.workspace.layoutReady) this.leftOffJump.remember();
@@ -1014,6 +1019,7 @@ export default class BrassPlugin extends Plugin {
             this.app.metadataCache.getFileCache(file),
           );
         this.tabIcons.refresh();
+        this.modeButtons.refresh();
         this.activeMarkdownView();
         this.leftOffJump.check();
         this.scheduleRefresh();
@@ -1024,6 +1030,7 @@ export default class BrassPlugin extends Plugin {
       this.app.workspace.on("layout-change", () => {
         this.scheduleRefresh();
         this.tabIcons.refresh();
+        this.modeButtons.refresh();
         this.obsidianOutline.refresh();
       }),
     );
@@ -1042,6 +1049,7 @@ export default class BrassPlugin extends Plugin {
         if (changed.project) {
           this.forgetProjects();
           this.tabIcons.refresh();
+          this.modeButtons.refresh();
         }
         if (changed.tags) this.tabIcons.refresh();
         if (changed.project || changed.tags) this.scheduleProjectNotes(true);
@@ -1146,6 +1154,7 @@ export default class BrassPlugin extends Plugin {
     if (holder[LIVE_INSTANCE] === this) delete holder[LIVE_INSTANCE];
     applyScreenplayFont(null);
     this.tabIcons.clear();
+    this.modeButtons.clear();
     this.obsidianOutline.detachAll();
     this.pageCounts.stop();
     this.statisticsWorker.dispose();
@@ -1452,14 +1461,20 @@ export default class BrassPlugin extends Plugin {
 
   /** Switch between script and plain mode, and say which one is on. */
   async toggleEditorMode(): Promise<void> {
-    this.settings.editorLayout = this.isScriptMode() ? "plain" : "screenplay";
-    await this.saveSettings();
-    this.app.workspace.updateOptions();
+    await this.setEditorMode(!this.isScriptMode());
     new Notice(
       this.isScriptMode()
         ? "Brass: script mode (screenplay layout)"
         : "Brass: plain mode (Fountain text)",
     );
+  }
+
+  /** Turn script mode on or off (the view button, #406, and the toggle). */
+  async setEditorMode(script: boolean): Promise<void> {
+    this.settings.editorLayout = script ? "screenplay" : "plain";
+    await this.saveSettings();
+    this.app.workspace.updateOptions();
+    this.modeButtons.refresh();
   }
 
   /** Turn strict cursor placement on or off for the current mode. */

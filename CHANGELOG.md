@@ -5,6 +5,10 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ## [Unreleased]
 
+### Added
+
+- **Script mode in the view button.** In a script, the button at the top right that switches between editing and reading now goes round three ways and shows where you are: the pencil for Fountain text, a clapperboard for screenplay layout, and the book for reading. Each click goes to the next, and the Toggle script/Fountain mode command changes it too. Turn it off in Settings → Look of the page for Obsidian's own button (#406).
+
 ### Changed
 
 - **Character notes show 🧍** on their tabs and in Project notes, instead of 🧑.

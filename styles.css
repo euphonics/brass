@@ -1271,3 +1271,8 @@ body {
 .workspace-tab-header-inner-title[data-brass-tab-icon]::before {
   content: attr(data-brass-tab-icon) " ";
 }
+
+/* A script's view button (#406): Brass's three-way one replaces Obsidian's. */
+.view-action.brass-hidden-view-button {
+  display: none;
+}

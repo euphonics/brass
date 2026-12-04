@@ -5,6 +5,12 @@ mode**, or switched with the command **Screenplay: Toggle script/Fountain
 mode**. Both edit the same plain Fountain text; only the display and the
 typing help differ.
 
+In a script, the view button at the top right (Obsidian's editing/reading
+button) goes round three ways and shows where the note is now: the pencil
+(Fountain text), then the clapperboard (screenplay layout), then the book
+(reading), then back to the pencil (#406). Setting **Script mode in the view
+button**, on by default; off brings back Obsidian's own button.
+
 - **Script mode** (screenplay layout): the page is laid out like a
   screenplay, and Brass may shape typing (for example Smart Enter). The
   [strict typing plan](ROADMAP.md#strict-typing-plan) grows this mode towards

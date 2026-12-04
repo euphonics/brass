@@ -184,6 +184,8 @@ export interface BrassSettings {
   showSynopses: boolean;
   /** Icons on the tabs of a script, its outline and its boneyard (#364). */
   tabIcons: boolean;
+  /** A script's view button goes Fountain, script, reading (#406). */
+  threeWayViewButton: boolean;
   /** Each kind's tab emoji (#404); empty means the default. */
   tabIconScript: string;
   tabIconOutline: string;
@@ -504,6 +506,7 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   phoneButtonLabels: "emoji",
   showSynopses: true,
   tabIcons: true,
+  threeWayViewButton: true,
   tabIconScript: TAB_ICONS.script,
   tabIconOutline: TAB_ICONS.outline,
   tabIconBoneyard: TAB_ICONS.boneyard,
@@ -895,6 +898,7 @@ export const SETTING_SECTIONS: {
     open: true,
     keys: [
       "editorLayout",
+      "threeWayViewButton",
       "screenplayFont",
       "screenplayFontCustom",
       "bottomTypingMargin",
@@ -2275,6 +2279,15 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
+        name: "Script mode in the view button",
+        desc: "In a script, the button at the top right that switches between editing and reading also has script mode. It shows where you are, and each click goes to the next: the pencil (Fountain text), then the clapperboard (screenplay layout), then the book (reading), then back to the pencil. Off: Obsidian's own button, which switches between editing and reading only.",
+        control: {
+          type: "toggle",
+          key: "threeWayViewButton",
+          defaultValue: DEFAULT_SETTINGS.threeWayViewButton,
+        },
+      },
+      {
         name: "Screenplay font",
         desc: "The font for scripts in the editor. Courier Prime comes with Brass, so it works on every device, phones included. PDFs and the page preview always use it, like a printed script.",
         control: {
@@ -2996,6 +3009,9 @@ export class BrassSettingTab extends PluginSettingTab {
     ) {
       this.app.workspace.updateOptions();
     }
+    if (key === "threeWayViewButton" || key === "editorLayout") {
+      this.plugin.modeButtons.refresh();
+    }
     if (key === "tabIcons" || isTabIconSetting(key)) {
       this.plugin.tabIcons.refresh();
       this.plugin.refreshProjectNotes();
@@ -3049,6 +3065,7 @@ export class BrassSettingTab extends PluginSettingTab {
       case "renderFountainCodeBlocks":
       case "showSynopses":
       case "tabIcons":
+      case "threeWayViewButton":
       case "sentenceCaseCharacters":
       case "sentenceCaseKeepNames":
       case "leftOffJump":
