@@ -2,95 +2,84 @@
 
 # Brass
 
-Write your screenplay in Obsidian, right beside your outlines, research and
-character notes. Brass lays the page out like a real script as you
-type, finishes character names and places for you, keeps a running page
-count, and gives you a clean script to take into Final Draft, Fade In or any
-other screenplay app.
-
-Your script is an ordinary text file that you own, written in
-[Fountain](https://fountain.io/), the plain-text screenplay format that most
-screenplay apps can open.
+Write your screenplay while benefiting from Fountain's flexibility and Obsidian's linked thinking. Connect your outlines, research, character notes, and other meta documents with tags and wikilinks while exporting clean scripts to fountain, FDX, or PDF. 
 
 ## What makes Brass unique
 
-Most screenwriting apps keep your script in their own file format, apart from
-the rest of your writing. Brass is a screenwriting editor inside Obsidian: the
-script is a plain Fountain file in your vault, next to your outline, research
-and character notes, and it lays out like a printed page as you type.
+**Character names finish themselves, even in action.** 
 
-**Character names finish themselves, even in action.** Type the first few
-letters of a character in capitals and Brass offers the full name, on the
-character line above dialogue and in the middle of an action line, where a
-character first walks on. Type `+` and the first letters to get the name in
-regular case. Every name is spelled the same on page 90 as on page 1.
+All screenwriting software autocompletes names in character elements; Brass offers the same function for action lines.
+
+Type `+` to autocomplete the name of a character--or multiple characters at once.
 
 ![Typing an action line: + and two letters give each name in regular case, then HA in capitals offers HAROLD](docs/images/names.gif)
 
-**Notes stay in the script and off the page.** Put a comment with a link to
-your research, a to-do or a highlight right under the scene it's about. The
-preview, the PDF and the clean exports leave all of it out.
+**Notes stay in the script and off the page.** 
+
+Put a comment with a link to your research, a to-do, or a highlight anywhere. The preview, the PDF, and the clean exports leave all of it out.
 
 ![A highlight and a comment with a research link under a scene, a to-do typed in, then the preview without any of them](docs/images/notes.gif)
 
-**Write now, name it later.** Don't know a detail yet? Type a placeholder
-like `$camp-population` and keep going. It stays highlighted, Brass suggests
-it each time you start typing it, and **Show placeholders** lists every one
-left to fill in.
+**Write now, name it later.** 
+
+Don't know a detail yet? Don't disrupt your flow with research or brainstorming. Type a placeholder
+with `$` and keep writing. Your variables stay highlighted. Brass suggests
+it each time you `$`, and **Show placeholders** lists every one that needs to be filled in. 
 
 ![A number replaced by a placeholder, highlighted in the line, then listed in the Placeholders panel](docs/images/placeholders.gif)
 
-**Script layout or plain text, one command apart.** Script mode lays the
+**Script layout or plain text, one command apart.** 
+
+Script mode lays the
 page out like screenwriting software. Plain mode shows the Fountain text
-exactly as written, for precise control. Both edit the same file.
+exactly as written, for precise text control. Both edit the same file.
 
 ![A dialogue scene laid out in script mode, then as Fountain text in plain mode, then back](docs/images/modes.gif)
 
-**Follow your setups to their payoffs.** Give a setup and its payoff the
-same tag, like `[&photo]`, and jump between them anywhere in the script.
-The Threads panel lists every place a thread appears.
+**Follow your setups to their payoffs with Threads🧵.** 
+
+Give a setup/payoffs, recurring themes, and other linked moments a "thread" tag, like `[&photo]`, and jump between them anywhere in the script--or your other project documents. The Threads panel lists every place a thread appears, allowing you to follow connected beats and ideas.
 
 ![A thread: typing && to tag a prop, going from one place it appears to the next, and the Threads panel](docs/images/threads.gif)
 
-**Your outline and your script, side by side.** Keep the outline in its own
-note next to the script. **Link scene headings across documents** links each
-scene to its outline heading and back, and a thread can run through both:
-**Next in thread, across notes** goes from the script to the outline and
-back.
+**Your outline and your script, side by side.** 
+
+Keep the outline in its own
+note next to the script. Link scene headings between your pages and outline to keep your documents consistent.
 
 ![The script and its outline side by side: the link command adds links in both, then a thread goes from the script to the outline](docs/images/outline-script.gif)
 
-**A page for every character.** Select a name in the script and type `[[` to
-link it to the character's note; on the printed page it's just the name.
-Ctrl+click (Cmd+click on a Mac) to open the note and add what you know about
-them. A note tagged `Character`, or kept in the project's character folder,
+**A page for every character.** 
+
+Select a name in the script and apply Obsidian links to connect it to the character's note without disrupting your formatting with weird sumbols. 
+
+A note tagged `Character`, or kept in the project's character folder,
 shows 🧑 on its tab.
 
 ![Selecting HAROLD KELTON in an action line and typing two square brackets to link it, then Ctrl+clicking into his character note, tagged Character with 🧑 on its tab, and typing a line about him](docs/images/character.gif)
 
-**See the whole script at a glance.** Obsidian's Outline lists your scenes
-with their page numbers. The **Scene outline** panel shows your headings
-and scenes with synopses; its button steps from the main headings to more
-headings to everything. Click any of them to go there.
+**See the whole script at a glance.** 
+
+For screenplay notes, Brass tweaks Obsidian's outline feature to lists your scenes with their page numbers.
 
 ![Obsidian's Outline with sluglines and page numbers, then the Scene outline stepping from main headings to everything, with clicks that jump to a scene](docs/images/outline.gif)
 
-**Cut scenes go to the boneyard, not the trash.** Move a selection, or
+**Cut scenes go to the boneyard, not the trash.** 
+
+Move a selection, or
 everything wrapped in `/* */`, to the script's boneyard note. The first time,
-Brass asks which note to use or creates one next to the script. Each piece
-keeps its scene heading, the date and a link back to where it came from.
+Brass asks which note to use as a boneyard--or creates one. Recover your trashed ideas easily: each piece of writing you archive retains its original scene heading, the date, and a link back to where it came from.
 
 ![Moving a paragraph to the boneyard: the first time, Brass creates the boneyard note; then a second paragraph wrapped in /* */ moves straight there](docs/images/boneyard.gif)
 
-**Set it up your way.** Choose what Tab and Enter start after each part of
-the script, what Tab does inside a line, which suggestions appear and in
-what order, and how much typing help you want. Coming from Fade In? Several
-settings can match it.
+**Deep customization.** 
+
+Stick with Final Draft/Fade In defaults--or tweak every hotkey and behavior to suit your instincts. You can choose what Tab and Enter start after each part of
+the script, what Tab does inside a line, which suggestions appear, how much typing help you want, and more.
 
 ![Brass's settings: what Tab and Enter start after each element, and what Tab does inside a line](docs/images/settings.gif)
 
-**This is a beta.** Brass 0.1.0 has so far been tested by one writer.
-Keep backups of your scripts, and please
+**This is a beta.** Brass 0.1.0 has so far been tested by about one writer. Keep backups of your scripts, and please
 [report problems](https://github.com/euphonics/brass/issues).
 
 ## Install
