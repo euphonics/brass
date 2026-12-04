@@ -107,6 +107,16 @@ flowchart TD
   - [ ] Type `JEN`: the list shows JEN and JENNY.
   - [ ] Wryly, type `(beat`: `(beat|)`, no list.
 
+## Wryly list: not to the speaker (#408)
+
+- In the wryly list, `(to NAME)` for whoever is speaking goes to the bottom:
+  nobody talks to themselves. The name is matched to the cue in any case and
+  without extensions (`BLAKE (V.O.)` speaking: `(to Blake)` last). Other
+  `(to …)` wrylies and the rest keep their order.
+  - [ ] Jen and Blake have both used `(to Jen)` and `(to Blake)`. Under
+        `BLAKE`, type `(t`: `(to Jen)` first, `(to Blake)` last.
+  - [ ] Under `JEN`, type `(t`: `(to Blake)` first.
+
 ## + character names in action (Brass addition)
 
 - Typing `+` lists the characters, narrowed as you type (`+je`,

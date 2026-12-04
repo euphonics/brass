@@ -21,6 +21,7 @@ import {
   getScreenplayCompletionPlan,
   noteNameCandidates,
   slugOrder,
+  speakerLast,
 } from "../src/editor/completionEngine";
 import { parseFountain } from "../src/screenplay/parser";
 import { buildScreenplayIndex } from "../src/screenplay/indexer";
@@ -40,6 +41,56 @@ Ready.
 `;
 
 describe("screenplay completion engine", () => {
+  it("puts (to the speaker) last in the wryly list (#408)", () => {
+    const script = `INT. KITCHEN - DAY
+
+JEN
+(to Blake)
+Hi.
+
+BLAKE
+(to Jen)
+Hey.
+
+JEN
+(to Blake)
+Again.
+
+BLAKE
+(t`;
+    const plan = getScreenplayCompletionPlan(
+      script,
+      script.length,
+      DEFAULT_COMPLETION_PREFERENCES,
+    );
+    expect(plan?.kind).toBe("parenthetical");
+    const labels = plan?.candidates.map((candidate) => candidate.label) ?? [];
+    expect(labels[0]).toBe("(to Jen)");
+    expect(labels[labels.length - 1]).toBe("(to Blake)");
+    // Jen, speaking, gets (to Blake) first.
+    const jen = `${script.slice(0, script.lastIndexOf("BLAKE"))}JEN\n(t`;
+    const jenPlan = getScreenplayCompletionPlan(
+      jen,
+      jen.length,
+      DEFAULT_COMPLETION_PREFERENCES,
+    );
+    expect(jenPlan?.candidates[0]?.label).toBe("(to Blake)");
+  });
+
+  it("matches the speaker's name in any case, with extensions", () => {
+    const usages = [
+      { value: "(to BLAKE)" },
+      { value: "(quietly)" },
+      { value: "(to himself)" },
+    ];
+    expect(speakerLast(usages, "BLAKE").map((u) => u.value)).toEqual([
+      "(quietly)",
+      "(to himself)",
+      "(to BLAKE)",
+    ]);
+    expect(speakerLast(usages, null)).toEqual(usages);
+  });
+
   it("completes a character cue and prepares a dialogue line", () => {
     const source = `${screenplay}\nJA`;
     const plan = getScreenplayCompletionPlan(

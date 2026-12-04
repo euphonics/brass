@@ -37,6 +37,7 @@ import {
   rankUsages,
 } from "../screenplay/indexer";
 import { parseFountain } from "../screenplay/parser";
+import { characterNameFromCue } from "../screenplay/characterExtension";
 import type {
   ScreenplayDocument,
   ScreenplayIndex,
@@ -643,6 +644,30 @@ const DEFAULT_PARENTHETICALS = COMMON_PARENTHETICALS.filter(
   (value) => !value.startsWith("(to "),
 );
 
+/** The speaker of the speech that line `index` is in: its cue's name. */
+function speakerOf(lines: readonly string[], index: number): string | null {
+  let at = index - 1;
+  while (at >= 0 && (lines[at] ?? "").trim() !== "") at -= 1;
+  return characterNameFromCue(lines[at + 1] ?? "");
+}
+
+/**
+ * "(to BLAKE)" while Blake is talking goes to the bottom of the wryly list
+ * (#408): nobody speaks to themselves, so it's the least likely choice.
+ */
+export function speakerLast<T extends { value: string }>(
+  usages: readonly T[],
+  speaker: string | null,
+): T[] {
+  if (speaker === null) return [...usages];
+  const own = (usage: T) =>
+    /^\(to (.+)\)$/iu
+      .exec(usage.value.trim())?.[1]
+      ?.trim()
+      .toLocaleUpperCase() === speaker;
+  return [...usages.filter((usage) => !own(usage)), ...usages.filter(own)];
+}
+
 function parentheticalPlan(
   source: string,
   before: string,
@@ -664,11 +689,14 @@ function parentheticalPlan(
       (value) => ({ value, count: 0, lastUsedPosition: 0 }),
     ),
   ];
-  const candidates = rankUsages(
-    usages,
-    `(${match[2] ?? ""}`,
-    preferences.recentItemsWeighting,
-    preferences.maximumSuggestions,
+  const candidates = speakerLast(
+    rankUsages(
+      usages,
+      `(${match[2] ?? ""}`,
+      preferences.recentItemsWeighting,
+      preferences.maximumSuggestions,
+    ),
+    speakerOf(lines, lineIndex),
   ).map((usage) => ({
     label: usage.value,
     applyText: usage.value,
