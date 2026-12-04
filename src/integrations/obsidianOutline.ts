@@ -15,7 +15,8 @@
  * limitations under the License.
  */
 
-import { Notice, type HeadingCache, type TFile } from "obsidian";
+import { Notice, setIcon, type HeadingCache, type TFile } from "obsidian";
+import { BRASS_ICON } from "../ui/brassIcon";
 import { changeNote, openEditor, saveNote } from "../commands/noteText";
 import type BrassPlugin from "../main";
 import { sceneFile } from "../scenes/model";
@@ -231,6 +232,7 @@ export class ObsidianOutline {
         return;
       }
       if (!this.attached.has(view)) this.attach(view);
+      else this.catchUp(view);
     }
     for (const [view, { undo }] of [...this.attached]) {
       if (open.has(view)) continue;
@@ -238,6 +240,21 @@ export class ObsidianOutline {
       undo();
     }
     if (this.needsReading() !== null) this.schedule();
+  }
+
+  /**
+   * Redraw `view` if its rows are behind: drawn while hidden (behind the
+   * Brass panel, say), or before the note was known to be a script, it
+   * shows Obsidian's own rows for a script whose scenes are ready (#417).
+   */
+  private catchUp(view: OutlineView): void {
+    const state = this.attached.get(view);
+    if (state === undefined || !view.containerEl.isShown()) return;
+    const ready = this.attempt(
+      () => this.headingsFor(view.file) !== null,
+      () => false,
+    );
+    if (ready !== state.hasScenes) view.update();
   }
 
   /** Take everything out (the setting is off, or the plugin unloads). */
@@ -281,8 +298,42 @@ export class ObsidianOutline {
     }
   }
 
+  /**
+   * The Brass button in the Outline's own row of buttons (#417): shows or
+   * hides the sluglines, for scripts only. Its logo is in color while they
+   * show, gray while they don't. Null if the Outline has no such row.
+   */
+  private addSlugButton(view: OutlineView): HTMLElement | null {
+    const buttons = view.containerEl.querySelector(".nav-buttons-container");
+    if (buttons === null) return null;
+    const button = buttons.createDiv({
+      cls: "clickable-icon nav-action-button brass-outline-slugs",
+    });
+    setIcon(button, BRASS_ICON);
+    button.addEventListener("click", () => void this.toggleSluglines());
+    this.showSlugButton(button, false);
+    return button;
+  }
+
+  private showSlugButton(button: HTMLElement, script: boolean): void {
+    const on = this.plugin.settings.outlineSluglines;
+    button.toggleClass("is-hidden", !script);
+    button.toggleClass("is-off", !on);
+    button.setAttribute("aria-label", on ? "Hide sluglines" : "Show sluglines");
+    button.setAttribute("aria-pressed", String(on));
+  }
+
+  /** Show or hide the sluglines in every Outline; remembered. */
+  async toggleSluglines(): Promise<void> {
+    const { settings } = this.plugin;
+    settings.outlineSluglines = !settings.outlineSluglines;
+    await this.plugin.saveSettings();
+    for (const view of [...this.attached.keys()]) view.update();
+  }
+
   private attach(view: OutlineView): void {
     const state: Attached = { hasScenes: false, undo: () => {} };
+    const slugButton = this.addSlugButton(view);
     const getHeadings = view.getHeadings.bind(view);
     const findActiveHeading = view.findActiveHeading.bind(view);
     const renderSearchMatches = view.renderSearchMatches.bind(view);
@@ -293,10 +344,16 @@ export class ObsidianOutline {
           () => {
             const headings = this.headingsFor(view.file);
             state.hasScenes = headings !== null;
-            return headings ?? getHeadings();
+            if (slugButton) this.showSlugButton(slugButton, state.hasScenes);
+            if (headings === null) return getHeadings();
+            // Sluglines hidden with the Outline's Brass button (#417).
+            return this.plugin.settings.outlineSluglines
+              ? headings
+              : headings.filter((heading) => heading.brass?.kind !== "scene");
           },
           () => {
             state.hasScenes = false;
+            if (slugButton) this.showSlugButton(slugButton, false);
             return getHeadings();
           },
         ),
@@ -326,6 +383,7 @@ export class ObsidianOutline {
     // Its size changes when the Outline comes back into view: catch up.
     const resized = new ResizeObserver(() => {
       if (this.needsReading() !== null) this.schedule();
+      this.catchUp(view);
     });
     resized.observe(view.containerEl);
     // Before Obsidian's own drop, which then only clears its line.
@@ -336,6 +394,7 @@ export class ObsidianOutline {
     };
     view.containerEl.addEventListener("drop", drop, true);
     state.undo = () => {
+      slugButton?.remove();
       view.containerEl.removeEventListener("drop", drop, true);
       resized.disconnect();
       undo.forEach((run) => run());

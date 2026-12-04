@@ -7,6 +7,8 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Added
 
+- **Search in the Brass panel.** A search box under the tab icons narrows Project notes, Threads and Placeholders as you type: notes, groups, threads and placeholders whose name holds the text, any case. Groups with a match open. Each tab keeps its own search; Escape clears it (#417).
+- **Sluglines on or off in the outline.** In a script, Obsidian's outline has a Brass button at the top: click it to hide the sluglines and see only your headings, again to bring them back. The logo is in color while sluglines show, gray while they're hidden, and the choice is remembered (#418).
 - **Reading view looks like the page.** A script in reading view uses the screenplay font and the 60-character column, with characters, dialogue and wrylies indented and transitions on the right, like script mode. Settings → Look of the page → Screenplay layout in reading view, on by default (#416).
 - **One Brass panel.** The Brass logo in the ribbon (or **Show panel**) opens one sidebar panel with a tab for each of Brass's panels: Project notes, Threads, Placeholders, and Show and hide. **Show project notes**, **Show threads** and **Show placeholders** open their tab. A panel you had open becomes the Brass panel (#414).
 - **Choose what shows in each mode.** The Show and hide tab of the Brass panel (the eye; or the command **Show and hide headings, synopses and comments**) lets you show, fold or hide headings, synopses and comments in Fountain mode, Script mode and reading view. Off means the whole line goes, not only its `#` or `=`. By default everything shows while you write, and reading view hides all three, so reading a script looks like the page. Folded lines come back while the cursor is on them. Hidden lines can't be reached: the arrow keys skip them, a deletion across them keeps them, and going to one from the outline or a link shows that kind again with a banner at the side to hide it again (#407).
@@ -25,6 +27,10 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 - **The archive note in the boneyard is a synopsis.** `= Archived on … from …`, so it doesn't print (#409).
 - **The $ list finds a name by any part.** `$safe` lists `$amy's-safe-word` too, after names that start with `safe` (#412).
 - **Link scene headings leaves a blank line under a heading.** The `= [[Outline#…]]` link goes one blank line below a `##` heading, and a blank line follows it when text comes right after. Under a slugline it still goes right below (#413).
+
+### Fixed
+
+- **The outline catches up.** Obsidian's outline sometimes showed a script without its scenes, when it had been hidden behind another sidebar tab or opened with the script: it now redraws when it comes into view or a note opens (#418).
 
 ### Removed
 

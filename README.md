@@ -164,7 +164,8 @@ examples of the Fountain format.
 **Organizing a script**
 
 - **Scenes in Obsidian's own Outline**, for scripts: sluglines, page numbers
-  and synopses. Click one to go there; drag one to move the scene.
+  and synopses. Click one to go there; drag one to move the scene. The Brass
+  button at the top hides or shows the sluglines.
 - The **Brass panel** (the Brass logo in the ribbon) has a tab each for
   Project notes, Threads, Placeholders, and Show and hide (headings,
   synopses and comments, per mode).

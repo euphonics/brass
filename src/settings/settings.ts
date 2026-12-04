@@ -219,6 +219,8 @@ export interface BrassSettings {
   leftOffJump: boolean;
   /** Sluglines, pages and synopses in Obsidian's own Outline (#377). */
   outlineScenes: boolean;
+  /** Sluglines in Obsidian's Outline; its Brass button (#417). */
+  outlineSluglines: boolean;
   /** The Project notes panel's groups, one per line (see noteGroups). */
   projectNoteGroups: string;
   /** Tags that keep notes out of those groups, like "#Archive, #Exclude". */
@@ -535,6 +537,7 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   leftOffText: DEFAULT_LEFT_OFF_TEXT,
   leftOffJump: true,
   outlineScenes: true,
+  outlineSluglines: true,
   projectNoteGroups: DEFAULT_NOTE_GROUPS,
   projectNoteExcludedTags: DEFAULT_EXCLUDED_TAGS,
   sceneTypeMinimumLetters: 2,
@@ -2482,7 +2485,7 @@ export class BrassSettingTab extends PluginSettingTab {
       },
       {
         name: "Show scenes in Obsidian's outline",
-        desc: "For scripts only, Obsidian's own outline also shows sluglines, page numbers and synopses. It updates when the script is saved and you pause. Other notes don't change. If an Obsidian update stops this from working, its normal outline comes back.",
+        desc: "For scripts only, Obsidian's own outline also shows sluglines, page numbers and synopses. The Brass button at the top of the outline shows or hides the sluglines. It updates when the script is saved and you pause. Other notes don't change. If an Obsidian update stops this from working, its normal outline comes back.",
         control: {
           type: "toggle",
           key: "outlineScenes",

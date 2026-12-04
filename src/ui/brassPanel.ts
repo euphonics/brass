@@ -19,6 +19,7 @@ import { ItemView, setIcon } from "obsidian";
 import type { App, IconName, ViewStateResult, WorkspaceLeaf } from "obsidian";
 import type BrassPlugin from "../main";
 import { BRASS_ICON } from "./brassIcon";
+import { filterPanel } from "./panelSearch";
 
 export const BRASS_PANEL_VIEW_TYPE = "brass-panel";
 
@@ -86,6 +87,13 @@ export class BrassPanelView extends ItemView {
   private readonly stale = new Map<PanelTabName, boolean>();
   private bar: HTMLElement | null = null;
   private body: HTMLElement | null = null;
+  /** The search box (#417), and what's typed in it for each tab. */
+  private search: HTMLElement | null = null;
+  private input: HTMLInputElement | null = null;
+  private none: HTMLElement | null = null;
+  private readonly queries = new Map<PanelTabName, string>();
+  /** Narrow a tab again each time it draws its list anew. */
+  private readonly watchers = new Map<PanelTabName, MutationObserver>();
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -135,12 +143,19 @@ export class BrassPanelView extends ItemView {
     this.contentEl.empty();
     this.contentEl.addClass("brass-panel");
     this.bar = this.contentEl.createDiv({ cls: "brass-panel-bar" });
+    this.drawSearch();
     this.body = this.contentEl.createDiv({ cls: "brass-panel-body" });
+    this.none = this.body.createDiv({
+      cls: "brass-threads-empty brass-panel-none is-hidden",
+      text: "Nothing matches.",
+    });
     this.drawBar();
     this.pick(this.picked);
   }
 
   async onClose(): Promise<void> {
+    for (const watcher of this.watchers.values()) watcher.disconnect();
+    this.watchers.clear();
     for (const tab of this.tabs.values()) tab.onClose();
     this.tabs.clear();
     this.contentEl.empty();
@@ -170,6 +185,59 @@ export class BrassPanelView extends ItemView {
     }
   }
 
+  /** The search box under the tab buttons, for the lists (#417). */
+  private drawSearch(): void {
+    const search = this.contentEl.createDiv({
+      cls: "search-input-container brass-panel-search",
+    });
+    const input = search.createEl("input", {
+      type: "search",
+      attr: {
+        placeholder: "Search...",
+        spellcheck: "false",
+        enterkeyhint: "search",
+      },
+    });
+    const clear = search.createDiv({
+      cls: "search-input-clear-button",
+      attr: { "aria-label": "Clear search" },
+    });
+    input.addEventListener("input", () => {
+      this.queries.set(this.picked, input.value);
+      this.applySearch();
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && input.value !== "") {
+        event.preventDefault();
+        input.value = "";
+        this.queries.set(this.picked, "");
+        this.applySearch();
+      }
+    });
+    clear.addEventListener("click", () => {
+      input.value = "";
+      this.queries.set(this.picked, "");
+      this.applySearch();
+      input.focus();
+    });
+    this.search = search;
+    this.input = input;
+  }
+
+  /** Narrow the tab showing to what's typed for it. */
+  private applySearch(): void {
+    const tab = this.tabs.get(this.picked);
+    const query = this.queries.get(this.picked) ?? "";
+    this.search?.toggleClass("is-hidden", this.picked === "shown");
+    if (this.input !== null && this.input.value !== query)
+      this.input.value = query;
+    const shown = tab ? filterPanel(tab.contentEl, query) : null;
+    this.none?.toggleClass(
+      "is-hidden",
+      query.trim() === "" || shown === null || shown > 0,
+    );
+  }
+
   /** The tab now showing. */
   get current(): PanelTabName {
     return this.picked;
@@ -192,6 +260,12 @@ export class BrassPanelView extends ItemView {
       tab = this.makeTab(name, this);
       this.tabs.set(name, tab);
       body.appendChild(tab.contentEl);
+      // Threads and Placeholders draw a moment later: narrow when they do.
+      const watcher = new MutationObserver(() => {
+        if (this.picked === name) this.applySearch();
+      });
+      watcher.observe(tab.contentEl, { childList: true });
+      this.watchers.set(name, watcher);
     }
     for (const [other, shown] of this.tabs)
       shown.contentEl.toggleClass("is-hidden", other !== name);
@@ -203,6 +277,7 @@ export class BrassPanelView extends ItemView {
       this.stale.delete(name);
       tab.refresh(listChanged);
     }
+    this.applySearch();
     return tab;
   }
 

@@ -1383,6 +1383,16 @@ body {
   margin-top: 8px;
 }
 
+/* The Outline's Brass button (#417): the logo in color while sluglines
+   show, gray while they're hidden. */
+.brass-outline-slugs.is-hidden {
+  display: none;
+}
+.brass-outline-slugs.is-off svg {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
 /* The Brass panel (#414): a row of tab buttons, then the picked tab. Only
    the tab scrolls; the buttons stay in view. */
 .view-content.brass-panel {
@@ -1402,6 +1412,28 @@ body {
 .brass-panel-bar .clickable-icon.is-active {
   color: var(--icon-color-active);
   background: var(--background-modifier-hover);
+}
+.brass-panel-search {
+  flex: 0 0 auto;
+  margin: var(--size-4-2) var(--size-4-2) 0;
+}
+.brass-panel-search.is-hidden,
+.brass-panel-none.is-hidden,
+.brass-search-hidden {
+  display: none;
+}
+.brass-panel-none {
+  padding: var(--size-4-2);
+}
+/* A search opens the groups it found something in. */
+.brass-threads-item.is-collapsed.brass-search-open > .brass-threads-children {
+  display: block;
+}
+.brass-threads-item.is-collapsed.brass-search-open
+  > .brass-threads-self
+  > .brass-threads-chevron
+  svg {
+  transform: none;
 }
 .brass-panel-body {
   flex: 1 1 0;
