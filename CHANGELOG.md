@@ -20,6 +20,7 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 - **The wryly list doesn't start with the speaker.** Under BLAKE, `(to Blake)` goes to the bottom of the list instead of the top (#408).
 - **Show synopses is now part of What shows in each mode.** Your choice carries over to the Script column (#407).
 - **The archive note in the boneyard is a synopsis.** `= Archived on … from …`, so it doesn't print (#409).
+- **The $ list finds a name by any part.** `$safe` lists `$amy's-safe-word` too, after names that start with `safe` (#412).
 
 ### Removed
 

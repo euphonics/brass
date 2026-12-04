@@ -81,6 +81,18 @@ describe("$ variable list", () => {
     expect(variableSuggestions(text, "car", at, 8)).toEqual([]);
     expect(variableSuggestions("Costs $12. $", "", 11, 8)).toEqual([]);
   });
+
+  it("finds what's typed anywhere in the name, starts first", () => {
+    const text = "$amy's-safe-word $amy's-safe-word $safe-house. $safe";
+    const at = text.length - 5;
+    expect(variableSuggestions(text, "safe", at, 8)).toEqual([
+      "$safe-house",
+      "$amy's-safe-word",
+    ]);
+    expect(variableSuggestions(text, "WORD", at, 8)).toEqual([
+      "$amy's-safe-word",
+    ]);
+  });
 });
 
 describe("shared project variables (#270)", () => {

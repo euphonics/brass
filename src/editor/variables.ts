@@ -145,14 +145,18 @@ export function variableSuggestions(
   const counts = new Map(
     [...byKey.values()].map((entry) => [entry.name, entry.count]),
   );
-  const start = `${prefix}${typed}`.toLocaleLowerCase();
+  // What's typed can be anywhere in the name: $safe finds $amy's-safe-word.
+  // Names that start with it come first, then by use.
+  const part = typed.toLocaleLowerCase();
+  const starts = (name: string): boolean =>
+    name.slice(prefix.length).toLocaleLowerCase().startsWith(part);
   return [...counts.entries()]
     .filter(
       ([name]) =>
-        name.toLocaleLowerCase().startsWith(start) &&
+        name.slice(prefix.length).toLocaleLowerCase().includes(part) &&
         name !== `${prefix}${typed}`,
     )
-    .sort((a, b) => b[1] - a[1])
+    .sort((a, b) => Number(starts(b[0])) - Number(starts(a[0])) || b[1] - a[1])
     .slice(0, maximum)
     .map(([name]) => name);
 }

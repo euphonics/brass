@@ -79,6 +79,14 @@ flowchart TD
 - Typing `$` lists the note's other variables, most used first, narrowed as
   you type (Suggestions on). Not after a letter or digit (`US$`), and not
   for dollar amounts.
+- What you type can be anywhere in the name, in any case (#412). Names that
+  start with it come first, then the rest, each most used first.
+  ```
+  $safe|        list: $safe-house, $amy's-safe-word
+  ```
+  - [ ] With `$amy's-safe-word` and `$safe-house` in the note, type `$safe`:
+        both listed, `$safe-house` first.
+  - [ ] Type `$word`: `$amy's-safe-word`.
 - On or off per mode: **Highlight $ variables** in Typing in each mode.
 - The `$` can be changed: **Variable character** in Suggestions (one
   symbol Fountain and Markdown don't already use, such as `%` or `&`).
