@@ -17,6 +17,7 @@
 
 import type { CachedMetadata } from "obsidian";
 import { pageKind } from "../characters/catalogue";
+import { EMOJI_KEY } from "../ui/tabIcons";
 
 /*
  * Which saves matter (#376). Finding the script or project a note belongs
@@ -43,13 +44,14 @@ export function projectFacts(cache: CachedMetadata | null): string {
   ]);
 }
 
-/** A note's tags, for the groups in Project notes. */
+/** A note's tags, for the groups in Project notes, and its own tab emoji. */
 function tagFacts(cache: CachedMetadata | null): string {
   const properties: Record<string, unknown> | undefined = cache?.frontmatter;
   return JSON.stringify([
     [...new Set((cache?.tags ?? []).map(({ tag }) => tag))].sort(),
     properties?.tags ?? null,
     properties?.tag ?? null,
+    properties?.[EMOJI_KEY] ?? null,
   ]);
 }
 

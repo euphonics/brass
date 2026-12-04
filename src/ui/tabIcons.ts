@@ -27,8 +27,10 @@ import { inCharacterFolder } from "../projects/characterFolders";
 
 /*
  * Tab icons (#364): a script's tab shows 🎞️, an outline's 📄, a
- * boneyard's 🦴 and a character's 🧑 (#392), so the note is easy to spot
- * when tab names are cut off.
+ * boneyard's 🦴 and a character's 🧍 (#392), so the note is easy to spot
+ * when tab names are cut off. The writer can pick each kind's emoji in
+ * settings, and any note can pick its own with the brass_emoji property
+ * (#404).
  * The icon is drawn by CSS from an attribute on the tab's title, so the
  * note's name and Obsidian's own title are never changed.
  *
@@ -45,8 +47,49 @@ export const TAB_ICONS: Record<TabRole, string> = {
   script: "🎞️",
   outline: "📄",
   boneyard: "🦴",
-  character: "🧑",
+  character: "🧍",
 };
+
+/** The property that gives one note its own tab emoji (#404). */
+export const EMOJI_KEY = "brass_emoji";
+
+/** The setting that holds each kind's emoji. */
+export const TAB_ICON_SETTINGS = {
+  script: "tabIconScript",
+  outline: "tabIconOutline",
+  boneyard: "tabIconBoneyard",
+  character: "tabIconCharacter",
+} as const satisfies Record<TabRole, string>;
+
+export type TabIconSettings = Record<
+  (typeof TAB_ICON_SETTINGS)[TabRole],
+  string
+>;
+
+/** A note's own emoji, from its brass_emoji property, or null. */
+export function ownEmoji(
+  properties: Record<string, unknown> | undefined,
+): string | null {
+  const value: unknown = properties?.[EMOJI_KEY];
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const text = String(value).trim();
+  return text === "" ? null : text;
+}
+
+/**
+ * The emoji a note's tab shows: its own, or else its kind's from the
+ * settings (the default when that box is empty), or null for none.
+ */
+export function tabEmoji(
+  properties: Record<string, unknown> | undefined,
+  role: TabRole | null,
+  settings: TabIconSettings,
+): string | null {
+  const own = ownEmoji(properties);
+  if (own !== null) return own;
+  if (role === null) return null;
+  return settings[TAB_ICON_SETTINGS[role]].trim() || TAB_ICONS[role];
+}
 
 const ATTRIBUTE = "data-brass-tab-icon";
 
@@ -100,10 +143,20 @@ export class TabIcons {
       const el = header(leaf);
       if (!el) return;
       const file = leaf.view instanceof FileView ? leaf.view.file : null;
-      const role = on && file ? this.role(file) : null;
-      if (role === null) el.removeAttribute(ATTRIBUTE);
-      else el.setAttribute(ATTRIBUTE, TAB_ICONS[role]);
+      const emoji = on && file ? this.emoji(file) : null;
+      if (emoji === null) el.removeAttribute(ATTRIBUTE);
+      else el.setAttribute(ATTRIBUTE, emoji);
     });
+  }
+
+  /** The emoji for a note's tab (and its row in Project notes), or null. */
+  emoji(file: TFile, role: TabRole | null = this.role(file)): string | null {
+    const { plugin } = this;
+    return tabEmoji(
+      plugin.app.metadataCache.getFileCache(file)?.frontmatter,
+      role,
+      plugin.settings,
+    );
   }
 
   role(file: TFile): TabRole | null {

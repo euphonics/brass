@@ -5,6 +5,12 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ## [Unreleased]
 
+### Changed
+
+- **Character notes show 🧍** on their tabs and in Project notes, instead of 🧑.
+- **Pick the tab emoji.** Settings → Look of the page has a box for each kind of note: script, outline, boneyard and character. Leave one empty for the default.
+- **A note's own tab emoji.** Add the property `brass_emoji` to any note, for example `brass_emoji: 👻`, and its tab and its row in Project notes show that instead (#404).
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

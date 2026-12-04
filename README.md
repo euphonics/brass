@@ -64,10 +64,11 @@ between your pages and outline to keep your documents consistent.
 Select a name in the script and apply Obsidian links to connect it to the
 character's note without disrupting your formatting with weird symbols.
 
-A note tagged `Character`, or kept in the project's character folder, shows 🧑
-on its tab.
+A note tagged `Character`, or kept in the project's character folder, shows 🧍
+on its tab. Pick other emoji in settings, or give one note its own with the
+property `brass_emoji`, for example `brass_emoji: 👻`.
 
-![Selecting HAROLD KELTON in an action line and typing two square brackets to link it, then Ctrl+clicking into his character note, tagged Character with 🧑 on its tab, and typing a line about him](docs/images/character.gif)
+![Selecting HAROLD KELTON in an action line and typing two square brackets to link it, then Ctrl+clicking into his character note, tagged Character with a person on its tab, and typing a line about him](docs/images/character.gif)
 
 **See the whole script at a glance.**
 

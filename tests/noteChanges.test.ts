@@ -85,6 +85,16 @@ describe("which saves matter (#376)", () => {
     );
   });
 
+  it("notices a note's own tab emoji (#404)", () => {
+    const changes = new NoteChanges();
+    changes.remember("a.md", note());
+    expect(changes.changed("a.md", note({ brass_emoji: "👻" }))).toEqual({
+      project: false,
+      tags: true,
+    });
+    expect(changes.changed("a.md", note({ brass_emoji: "👻" }))).toEqual(none);
+  });
+
   it("takes a note it hasn't seen as changed, once", () => {
     const changes = new NoteChanges();
     // Not read by Obsidian yet: nothing to remember.

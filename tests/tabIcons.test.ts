@@ -33,7 +33,7 @@ vi.mock("obsidian", () => ({
   editorInfoField: {},
 }));
 
-const { TAB_ICONS, tabRole } = await import("../src/ui/tabIcons");
+const { TAB_ICONS, tabEmoji, tabRole } = await import("../src/ui/tabIcons");
 const { migrateSettings } = await import("../src/settings/settings");
 
 describe("tab icons (#364)", () => {
@@ -47,7 +47,7 @@ describe("tab icons (#364)", () => {
       script: "🎞️",
       outline: "📄",
       boneyard: "🦴",
-      character: "🧑",
+      character: "🧍",
     });
   });
 
@@ -71,5 +71,26 @@ describe("tab icons (#364)", () => {
   it("is on by default", () => {
     expect(migrateSettings(null).tabIcons).toBe(true);
     expect(migrateSettings({ tabIcons: false }).tabIcons).toBe(false);
+  });
+
+  it("lets the writer pick each kind's emoji, and a note its own (#404)", () => {
+    const defaults = migrateSettings(null);
+    expect(defaults.tabIconCharacter).toBe("🧍");
+    // The kind's emoji from the settings.
+    expect(tabEmoji(undefined, "character", defaults)).toBe("🧍");
+    const picked = { ...defaults, tabIconCharacter: "🎭" };
+    expect(tabEmoji(undefined, "character", picked)).toBe("🎭");
+    // An empty box means the default.
+    const empty = { ...defaults, tabIconScript: "  " };
+    expect(tabEmoji(undefined, "script", empty)).toBe("🎞️");
+    // The note's own property comes first, even for a note of no kind.
+    expect(tabEmoji({ brass_emoji: "👻" }, "character", picked)).toBe("👻");
+    expect(tabEmoji({ brass_emoji: " 🏠 " }, null, defaults)).toBe("🏠");
+    expect(tabEmoji({ brass_emoji: "" }, "outline", defaults)).toBe("📄");
+    expect(tabEmoji({ brass_emoji: ["x"] }, null, defaults)).toBeNull();
+    expect(tabEmoji(undefined, null, defaults)).toBeNull();
+    // Saved settings that aren't text go back to the default.
+    expect(migrateSettings({ tabIconOutline: 3 }).tabIconOutline).toBe("📄");
+    expect(migrateSettings({ tabIconOutline: "🗂️" }).tabIconOutline).toBe("🗂️");
   });
 });

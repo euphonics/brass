@@ -26,7 +26,6 @@ import {
   type NoteGroup,
   type ProjectNote,
 } from "../projects/noteGroups";
-import { TAB_ICONS } from "./tabIcons";
 
 export const PROJECT_NOTES_VIEW_TYPE = "brass-project-notes";
 
@@ -250,8 +249,11 @@ export class ProjectNotesView extends ItemView {
     });
     // The same icon as on its tab.
     const role = note.role ?? this.plugin.tabIcons.role(note.file);
-    const icon =
-      role === null || role === "project" ? "" : `${TAB_ICONS[role]} `;
+    const emoji = this.plugin.tabIcons.emoji(
+      note.file,
+      role === "project" ? null : role,
+    );
+    const icon = emoji === null ? "" : `${emoji} `;
     row.createSpan({
       cls: "brass-threads-name",
       text: `${icon}${note.name}`,

@@ -90,6 +90,7 @@ import {
   type CharacterFolders,
 } from "../projects/characterFolders";
 import { DEFAULT_LEFT_OFF_TEXT, leftOffProblem } from "../screenplay/leftOff";
+import { TAB_ICONS, TAB_ICON_SETTINGS } from "../ui/tabIcons";
 import {
   DEFAULT_SLUG_MODIFIERS,
   DEFAULT_SCENE_TYPES,
@@ -183,6 +184,11 @@ export interface BrassSettings {
   showSynopses: boolean;
   /** Icons on the tabs of a script, its outline and its boneyard (#364). */
   tabIcons: boolean;
+  /** Each kind's tab emoji (#404); empty means the default. */
+  tabIconScript: string;
+  tabIconOutline: string;
+  tabIconBoneyard: string;
+  tabIconCharacter: string;
   /** Each project's character folder (#392): project path -> folder path. */
   characterFolders: CharacterFolders;
   /** A character line in capitals set to action gets sentence case (#390). */
@@ -498,6 +504,10 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   phoneButtonLabels: "emoji",
   showSynopses: true,
   tabIcons: true,
+  tabIconScript: TAB_ICONS.script,
+  tabIconOutline: TAB_ICONS.outline,
+  tabIconBoneyard: TAB_ICONS.boneyard,
+  tabIconCharacter: TAB_ICONS.character,
   characterFolders: {},
   sentenceCaseCharacters: true,
   sentenceCaseLines: "no-dialogue",
@@ -666,6 +676,9 @@ export function migrateSettings(
   if (!isSentenceCaseLines(rest.sentenceCaseLines)) {
     settings.sentenceCaseLines = DEFAULT_SETTINGS.sentenceCaseLines;
   }
+  for (const key of Object.values(TAB_ICON_SETTINGS)) {
+    if (typeof rest[key] !== "string") settings[key] = DEFAULT_SETTINGS[key];
+  }
   if (
     typeof rest.leftOffText !== "string" ||
     leftOffProblem(rest.leftOffText) !== null
@@ -752,6 +765,12 @@ export function migrateSettings(
 
 function isSettingKey(key: string): key is keyof BrassSettings {
   return key in DEFAULT_SETTINGS;
+}
+
+type TabIconKey = (typeof TAB_ICON_SETTINGS)[keyof typeof TAB_ICON_SETTINGS];
+
+function isTabIconSetting(key: string): key is TabIconKey {
+  return (Object.values(TAB_ICON_SETTINGS) as string[]).includes(key);
 }
 
 type TypingChangeKey =
@@ -883,6 +902,10 @@ export const SETTING_SECTIONS: {
       "threadColor",
       "showSynopses",
       "tabIcons",
+      "tabIconScript",
+      "tabIconOutline",
+      "tabIconBoneyard",
+      "tabIconCharacter",
     ],
   },
   {
@@ -2330,13 +2353,30 @@ export class BrassSettingTab extends PluginSettingTab {
       },
       {
         name: "Show icons on tabs",
-        desc: "Tabs show 🎞️ before a script, 📄 before an outline, 🦴 before a boneyard and 🧑 before a character, so you can tell them apart when the names are cut off. A note's properties come first: brass: outline, brass: boneyard or brass: character, or the tag Character in its tags property. After that, every file in a project's character folder is a character. Set that folder with the command Set character folder.",
+        desc: "Tabs show an emoji before a script, an outline, a boneyard and a character, so you can tell them apart when the names are cut off. Pick the emoji below. A note can have its own: add the property brass_emoji, for example brass_emoji: 👻. A note's properties come first: brass: outline, brass: boneyard or brass: character, or the tag Character in its tags property. After that, every file in a project's character folder is a character. Set that folder with the command Set character folder.",
         control: {
           type: "toggle",
           key: "tabIcons",
           defaultValue: DEFAULT_SETTINGS.tabIcons,
         },
       },
+      ...(
+        [
+          ["script", "Script emoji", "Shown on a script's tab."],
+          ["outline", "Outline emoji", "Shown on an outline's tab."],
+          ["boneyard", "Boneyard emoji", "Shown on a boneyard's tab."],
+          ["character", "Character emoji", "Shown on a character's tab."],
+        ] as const
+      ).map(([role, name, desc]) => ({
+        name,
+        desc: `${desc} Leave it empty for ${TAB_ICONS[role]}.`,
+        control: {
+          type: "text" as const,
+          key: TAB_ICON_SETTINGS[role],
+          placeholder: TAB_ICONS[role],
+          defaultValue: DEFAULT_SETTINGS[TAB_ICON_SETTINGS[role]],
+        },
+      })),
       {
         name: "Change capitals to sentence case",
         desc: "When a line in capitals in the character column is set to action or a wryly, HELIOS FLASHES A GRIN. becomes Helios flashes a grin. This applies to the Set line to commands, the phone toolbar's Action button and Cycle. Links, threads and variables don't change. Off: the text keeps its capitals.",
@@ -2861,6 +2901,9 @@ export class BrassSettingTab extends PluginSettingTab {
       if (typeof value !== "string") return;
       if (parseNoteGroups(value).problem !== null) return;
       this.plugin.settings.projectNoteGroups = value;
+    } else if (isTabIconSetting(key)) {
+      if (typeof value !== "string") return;
+      this.plugin.settings[key] = value.trim();
     } else if (key === "leftOffText") {
       if (typeof value !== "string" || leftOffProblem(value) !== null) return;
       this.plugin.settings.leftOffText = value.trim();
@@ -2953,7 +2996,10 @@ export class BrassSettingTab extends PluginSettingTab {
     ) {
       this.app.workspace.updateOptions();
     }
-    if (key === "tabIcons") this.plugin.tabIcons.refresh();
+    if (key === "tabIcons" || isTabIconSetting(key)) {
+      this.plugin.tabIcons.refresh();
+      this.plugin.refreshProjectNotes();
+    }
     if (key === "outlineScenes") this.plugin.obsidianOutline.refresh();
     if (key === "projectNoteGroups" || key === "projectNoteExcludedTags")
       this.plugin.refreshProjectNotes();

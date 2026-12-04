@@ -121,7 +121,7 @@ note, scripts, outlines and boneyards first, then your groups, then Other notes.
 Click a note to open it, or to go to its tab if it's open; Ctrl+click (Cmd+click
 on a Mac) opens a new tab. Right-click for Obsidian's file menu. Groups start
 closed: click one to open it, or the collapse icon to open or close them all.
-The people icon picks the project's character folder: every file in it shows 🧑,
+The people icon picks the project's character folder: every file in it shows 🧍,
 unless its properties say it's something else.
 
 A note is a boneyard (🦴) or an outline (📄) when its own properties say so:
