@@ -156,6 +156,17 @@ The behavior replay (`regress.ps1`, 214 cases) differed from 0.1.1 in 10
 cases, all intended (#252/#266, #255/#282, #256, #284). `baseline.json` is
 now the 0.1.2 candidate.
 
+## Release check, 0.4.0 (2026-12-03)
+
+`check.ps1` passed. At 500 pages, Brass's cost was 0.7 ms in script mode
+and -0.1 ms in plain mode; Enter 28.7 ms, Tab 19.2 ms, both faster than the
+baseline. Long tasks over 50 ms (about 100 ms each) now also happen with
+Brass turned off: 4 with Brass off, 2 in script mode, 2 in plain mode. They
+are Obsidian's own work on the 500-page test note (Obsidian 1.15.1); the
+0.1.2 baseline had none. With the writer's approval, the check now fails on
+long tasks only when script mode has more than both the baseline and Brass
+off in the same run.
+
 ## Page counts from the PDF's layout (#385, 2026-11-29)
 
 Pages are counted with the PDF's own layout, in the worker, when a script is

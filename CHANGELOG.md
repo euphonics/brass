@@ -5,6 +5,8 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
 ### Added
 
 - **Mark where you left off.** **Screenplay: Mark where you left off** adds a marker, `= ⚓ left off here on 2026-11-30 1:45 am`, under the speech or paragraph you're in, or moves the one already there. The next time you open the script, it goes there, unless a link, search result or outline row takes you somewhere else. **Screenplay: Go to where you left off** goes there any time. You can change the marker's text, date and time, or turn the jump off, in Settings → Where you left off (#391).
@@ -764,7 +766,8 @@ Scribidian changes since 0.1.0.
 - Load even when another plugin already opens `.fountain` files.
 - "1 scene" and "1 word" in the status bar.
 
-[Unreleased]: https://github.com/euphonics/brass/compare/0.3.0...HEAD
+[Unreleased]: https://github.com/euphonics/brass/compare/0.4.0...HEAD
+[0.4.0]: https://github.com/euphonics/brass/releases/tag/0.4.0
 [0.3.0]: https://github.com/euphonics/brass/releases/tag/0.3.0
 [0.2.0]: https://github.com/euphonics/brass/releases/tag/0.2.0
 [0.1.3]: https://github.com/euphonics/brass/releases/tag/0.1.3

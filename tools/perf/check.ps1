@@ -121,7 +121,8 @@ if ($base.solo -ne [bool]$Solo) { Write-Warning "Baseline solo=$($base.solo), th
 # Limits: Brass's own cost may grow by 3 ms (medians wobble about
 # 1.5 ms between runs; the slowdowns fixed in #267 were 10-40 ms); the 95th
 # percentile by 50% and 15 ms (and 15 ms over vanilla's in the same run);
-# no new long tasks over 50 ms in script mode;
+# no new long tasks over 50 ms in script mode, beyond vanilla's in the
+# same run;
 # Enter and Tab by 25% and 5 ms.
 $fails = @()
 $table = @()
@@ -139,8 +140,11 @@ foreach ($size in "2", "8") {
   $ok = -not ($n -gt $w * 1.5 -and $n -gt $w + 15 -and $n -gt $v + 15)
   if (-not $ok) { $fails += "$($size)x script p95" }
   $table += [pscustomobject]@{ check = "$($size)x script p95"; baseline = $w; now = $n; ok = $ok }
-  $n = $now.screenplay.long; $w = $was.screenplay.long
-  $ok = $n -le $w
+  # Long tasks that hit vanilla Obsidian too (its own work on a big note)
+  # aren't Brass's: script mode fails only above both the baseline and
+  # vanilla's count in this run.
+  $n = $now.screenplay.long; $w = $was.screenplay.long; $v = $now.off.long
+  $ok = $n -le [math]::Max($w, $v)
   if (-not $ok) { $fails += "$($size)x long tasks" }
   $table += [pscustomobject]@{ check = "$($size)x long tasks"; baseline = $w; now = $n; ok = $ok }
 }

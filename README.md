@@ -95,7 +95,7 @@ typing help you want, and more.
 
 ![Brass's settings: what Tab and Enter start after each element, and what Tab does inside a line](docs/images/settings.gif)
 
-**This is a beta.** Brass 0.1.0 has so far been tested by about one writer.
+**This is a beta.** Brass 0.4.0 has so far been tested by about one writer.
 Keep backups of your scripts, and please
 [report problems](https://github.com/euphonics/brass/issues).
 
