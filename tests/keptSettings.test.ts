@@ -30,6 +30,7 @@ describe("settings a Notes install keeps", () => {
       sentenceCaseKeepNames: true,
       leftOffText: "// here {{date}}",
       leftOffJump: false,
+      outlineSluglines: false,
     };
     expect(
       keptSettings({ ...mine, tabIcons: false, editorLayout: "plain" }),
@@ -49,6 +50,7 @@ describe("settings a Notes install keeps", () => {
         sentenceCaseLines: 1,
         leftOffText: null,
         leftOffJump: "yes",
+        outlineSluglines: "no",
       }),
     ).toEqual({});
     expect(keptSettings({ commandVisibility: null })).toEqual({});

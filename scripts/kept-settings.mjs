@@ -49,10 +49,12 @@ export function keptSettings(stored) {
     "leftOffText",
   ])
     if (typeof stored[key] === "string") kept[key] = stored[key];
+  // Sluglines in Obsidian's outline, its Brass button (#418).
   for (const key of [
     "sentenceCaseCharacters",
     "sentenceCaseKeepNames",
     "leftOffJump",
+    "outlineSluglines",
   ])
     if (typeof stored[key] === "boolean") kept[key] = stored[key];
   return kept;
