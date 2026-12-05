@@ -423,6 +423,14 @@ Test cases:
         `|So what do you think?` in the dialogue column.
   - [ ] `BLAKE|` (nothing after), Shift+Enter: an empty line in the cue
         column, as before.
+  - Shift+Enter on an empty line in a speech fills it with two spaces
+    (`  `), Fountain's way to keep a speech going, and the new line is
+    dialogue, with no character list (#419, wish list 2026-12-05; a second
+    Shift+Enter used to open the list, since an empty line ends a speech).
+  - [ ] `BLAKE` / `Hello.|`, Shift+Enter twice: `BLAKE` / `Hello.` /
+        `  ` / `|` in the dialogue column, no list open; typing `More.`
+        there is dialogue.
+  - [ ] `She sits.|`, Shift+Enter twice: two empty action lines, as before.
 - **Enter at the end of a line in the middle of a speech** (a cue, wryly or
   dialogue line with more of the speech right below): with strict on,
   no line is added. A new block there would cut the speech in two. After
@@ -777,6 +785,16 @@ Test cases:
         `.HELIOS GRINS`, `Helios grins`, `HELIOS GRINS`.
   - [ ] `BLAKE|` over `It came back!`, Set line to action: `BLAKE|` at the
         action margin; again: `!BLAKE|`.
+- **New action line** (command, #419): a new paragraph under the block the
+  cursor is in, with a blank line around it, set to action at the left
+  margin. A speech is never split. On an empty line it stays there and adds
+  only the blank lines it needs.
+  - [ ] `BOB` / `Hel|lo there.` / `More.` over a blank line and
+        `She sits.`: `More.` / blank / `|` (action) / blank / `She sits.`.
+  - [ ] `She sits|.`: `She sits.` / blank / `|` (action).
+  - [ ] `She sits.` / `|` / `He runs.`: a blank line added on each side.
+  - [ ] `BOB` / `Hello.|`, New action line, type `JEN WALKS IN`: it stays
+        action, no character list.
 - **Set line to slugline** on a wryly gives `.(TEXT)` at the left margin. A
   forced slugline is a `.` followed by anything except another `.` (an
   ellipsis) or a space.

@@ -139,3 +139,44 @@ describe("going to the left-off marker (#391)", () => {
     );
   });
 });
+
+describe("left-off date linked to its daily note (#419)", () => {
+  const daily = "[DAY]_YYYY.MM.DD";
+  const dated = (pattern: string): string =>
+    ({
+      "[DAY]_YYYY.MM.DD": "DAY_2026.12.04",
+      "MMMM DD, YYYY": "December 04, 2026",
+    })[pattern] ?? format(pattern);
+  const LINKED =
+    "= ⚓ left off here on [[DAY_2026.12.04|December 04, 2026]] 1:45 am";
+
+  it("links the date, shown as a long date unless the text says", () => {
+    expect(leftOffText(DEFAULT_LEFT_OFF_TEXT, dated, daily)).toBe(LINKED);
+    expect(leftOffText("= stop {{date:YYYY-MM-DD}}", dated, daily)).toBe(
+      "= stop [[DAY_2026.12.04|2026-11-30]]",
+    );
+  });
+
+  it("finds linked and plain markers alike", () => {
+    const both = leftOffPattern(DEFAULT_LEFT_OFF_TEXT, dated, daily);
+    expect(both.test(LINKED)).toBe(true);
+    expect(both.test(MARK)).toBe(true);
+    expect(
+      both.test(
+        "= ⚓ left off here on [[DAY_2025.01.02|January 02, 2025]] 9:05 PM",
+      ),
+    ).toBe(true);
+    expect(both.test("= ⚓ left off here on [[Some note]] 1:45 am")).toBe(
+      false,
+    );
+  });
+
+  it("keeps the old marker when asked", () => {
+    const before = doc(`Line one.\n\n${OLD}\n\nLine two.`);
+    const at = before.length;
+    const { changes } = placeLeftOff(before, at, pattern, MARK, true);
+    expect(changes.apply(before).toString()).toBe(
+      `Line one.\n\n${OLD}\n\nLine two.\n\n${MARK}`,
+    );
+  });
+});

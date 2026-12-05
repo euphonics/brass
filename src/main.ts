@@ -104,6 +104,7 @@ import { previewScreenplay } from "./commands/previewScreenplay";
 import {
   createScreenplayCompletionExtension,
   forceElement,
+  newActionLine,
   newCharacterLine,
   newSceneLine,
 } from "./editor/completion";
@@ -691,8 +692,22 @@ export default class BrassPlugin extends Plugin {
       },
     });
     this.addCommand({
+      id: "screenplay-new-action-line",
+      name: "Screenplay: New action line",
+      icon: "pilcrow",
+      editorCheckCallback: (checking, editor, context) => {
+        if (!this.isScreenplayFile(context.file)) return false;
+        const cm = (editor as { cm?: unknown }).cm;
+        if (!(cm instanceof EditorView)) return false;
+        if (!checking) newActionLine(cm);
+        return true;
+      },
+    });
+    this.addCommand({
       id: "screenplay-mark-left-off",
-      name: "Screenplay: Mark where you left off",
+      // "Anchor:" groups them in the palette (#419); the ids stayed, so
+      // assigned hotkeys keep working.
+      name: "Anchor: Mark where you left off",
       icon: "anchor",
       editorCheckCallback: (checking, editor, context) => {
         if (!this.isScreenplayFile(context.file)) return false;
@@ -704,7 +719,7 @@ export default class BrassPlugin extends Plugin {
     });
     this.addCommand({
       id: "screenplay-go-to-left-off",
-      name: "Screenplay: Go to where you left off",
+      name: "Anchor: Go to where you left off",
       icon: "anchor",
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);

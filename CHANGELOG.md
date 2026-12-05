@@ -7,6 +7,9 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Added
 
+- **New action line.** The command **Screenplay: New action line** starts a new paragraph of action under the speech or paragraph you're in, at the left margin, even if you type a name in capitals.
+- **Link the left-off date to your daily note.** Settings → Where you left off → **Link the date to its daily note** turns the marker's date into a link like `[[2026-12-04|December 04, 2026]]`, named the way your Daily notes are. Off by default.
+- **Ask before replacing the marker.** Settings → Where you left off → **Ask before replacing the marker**: when the script already has a marker, choose to delete the old one, keep both, or cancel. Off by default.
 - **Search in the Brass panel.** A search box under the tab icons narrows Project notes, Threads and Placeholders as you type: notes, groups, threads and placeholders whose name holds the text, any case. Groups with a match open. Each tab keeps its own search; Escape clears it (#417).
 - **Sluglines on or off in the outline.** In a script, Obsidian's outline has a Brass button at the top: click it to hide the sluglines and see only your headings, again to bring them back. The logo is in color while sluglines show, gray while they're hidden, and the choice is remembered (#418).
 - **Reading view looks like the page.** A script in reading view uses the screenplay font and the 60-character column, with characters, dialogue and wrylies indented and transitions on the right, like script mode. Settings → Look of the page → Screenplay layout in reading view, on by default (#416).
@@ -19,6 +22,8 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Changed
 
+- **The left-off commands start with "Anchor"**: **Anchor: Mark where you left off** and **Anchor: Go to where you left off**. Hotkeys you gave them still work.
+- **Shift+Enter twice keeps the speech going.** In dialogue, a second Shift+Enter no longer opens the character list: the empty line gets Fountain's two spaces, which keep the speech together, and you keep typing dialogue.
 - **Character notes show 🧍** on their tabs and in Project notes, instead of 🧑.
 - **Pick the tab emoji.** Settings → Look of the page has a box for each kind of note: script, outline, boneyard and character. Leave one empty for the default.
 - **A note's own tab emoji.** Add the property `brass_emoji` to any note, for example `brass_emoji: 👻`, and its tab and its row in Project notes show that instead (#404).

@@ -37,3 +37,25 @@ export function isPathTaken(app: App, path: string): boolean {
     (child) => child.path.toLocaleLowerCase() === wanted,
   );
 }
+
+/**
+ * The file name format of Obsidian's Daily notes (`YYYY-MM-DD` when it has
+ * none), or null when that core plugin is off.
+ */
+export function dailyNoteFormat(app: App): string | null {
+  const daily = (
+    app as unknown as {
+      internalPlugins?: {
+        getPluginById?: (id: string) => {
+          enabled?: boolean;
+          instance?: { options?: { format?: unknown } };
+        } | null;
+      };
+    }
+  ).internalPlugins?.getPluginById?.("daily-notes");
+  if (!daily?.enabled) return null;
+  const format = daily.instance?.options?.format;
+  return typeof format === "string" && format.trim() !== ""
+    ? format.trim()
+    : "YYYY-MM-DD";
+}

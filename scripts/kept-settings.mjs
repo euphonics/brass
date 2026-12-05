@@ -54,6 +54,8 @@ export function keptSettings(stored) {
     "sentenceCaseCharacters",
     "sentenceCaseKeepNames",
     "leftOffJump",
+    "leftOffDailyLink",
+    "leftOffAsk",
     "outlineSluglines",
   ])
     if (typeof stored[key] === "boolean") kept[key] = stored[key];

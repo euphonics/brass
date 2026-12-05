@@ -250,6 +250,47 @@ export function enterPicksFromList(
 }
 
 /**
+ * "New action line" (#419): a new paragraph under the block the cursor is
+ * in, with a blank line around it, set to action at the left margin. On an
+ * empty line it stays there, with the blank lines it needs added.
+ */
+export function newActionLine(view: EditorView): void {
+  const { state } = view;
+  const { doc } = state;
+  const blank = (number: number): boolean =>
+    number < 1 || number > doc.lines || doc.line(number).text.trim() === "";
+  const line = doc.lineAt(state.selection.main.head);
+  let changes: { from: number; insert: string }[];
+  let cursor: number;
+  if (line.text.trim() === "") {
+    const above = blank(line.number - 1) ? "" : "\n";
+    const below = blank(line.number + 1) ? "" : "\n";
+    changes = [
+      { from: line.from, insert: above },
+      { from: line.to, insert: below },
+    ].filter((change) => change.insert !== "");
+    cursor = line.from + above.length;
+  } else {
+    let end = line.number;
+    while (!blank(end + 1)) end += 1;
+    const at = doc.line(end).to;
+    changes = [{ from: at, insert: "\n\n" }];
+    cursor = at + 2;
+  }
+  closeCompletion(view);
+  view.dispatch({
+    changes,
+    selection: { anchor: cursor },
+    effects: [
+      setForcedList.of(null),
+      setLineKind.of({ from: cursor, kind: "action" }),
+    ],
+    scrollIntoView: true,
+    userEvent: "input",
+  });
+}
+
+/**
  * Turn the cursor's line into `element` (a "Set line to …" command): see
  * forceElementPlan. Opens the element's suggestion list on a blank line.
  */
@@ -1920,6 +1961,31 @@ export function createScreenplayCompletionExtension(
         : inCueColumn(state, line.from)
           ? "character"
           : null;
+    // An empty line in a speech: Fountain's line of two spaces keeps the
+    // speech going, so the new line is still dialogue, not a new element
+    // with the character list (#419).
+    const lineKind =
+      chosen ??
+      docLineKinds(state.doc, line.number - 1)[line.number - 1] ??
+      null;
+    const keepSpeech =
+      state.selection.ranges.length === 1 &&
+      state.selection.main.empty &&
+      line.text.trim() === "" &&
+      line.text !== "  " &&
+      lineKind === "dialogue";
+    if (keepSpeech) {
+      // One transaction, so the empty cue line's list never sees the new
+      // line as a place for a name.
+      view.dispatch({
+        changes: { from: line.from, to: line.to, insert: "  \n" },
+        selection: { anchor: line.from + 3 },
+        effects: setLineKind.of({ from: line.from + 3, kind: "dialogue" }),
+        scrollIntoView: true,
+        userEvent: "input",
+      });
+      return true;
+    }
     view.dispatch(state.replaceSelection("\n"), {
       scrollIntoView: true,
       userEvent: "input",

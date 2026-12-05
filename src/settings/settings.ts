@@ -217,6 +217,10 @@ export interface BrassSettings {
   leftOffText: string;
   /** Go to the marker when a script is opened. */
   leftOffJump: boolean;
+  /** The marker's date links to its daily note (#419). */
+  leftOffDailyLink: boolean;
+  /** Ask before replacing a marker that's already there (#419). */
+  leftOffAsk: boolean;
   /** Sluglines, pages and synopses in Obsidian's own Outline (#377). */
   outlineScenes: boolean;
   /** Sluglines in Obsidian's Outline; its Brass button (#417). */
@@ -536,6 +540,8 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   sentenceCaseKeepNames: false,
   leftOffText: DEFAULT_LEFT_OFF_TEXT,
   leftOffJump: true,
+  leftOffDailyLink: false,
+  leftOffAsk: false,
   outlineScenes: true,
   outlineSluglines: true,
   projectNoteGroups: DEFAULT_NOTE_GROUPS,
@@ -1012,7 +1018,7 @@ export const SETTING_SECTIONS: {
   },
   {
     heading: "Where you left off",
-    keys: ["leftOffJump", "leftOffText"],
+    keys: ["leftOffJump", "leftOffText", "leftOffDailyLink", "leftOffAsk"],
   },
   {
     heading: "Outline",
@@ -2463,6 +2469,24 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
+        name: "Link the date to its daily note",
+        desc: "The marker's date becomes a link to that day's daily note, named the way your Daily notes settings name them: [[2026-12-04|December 04, 2026]]. A {{date}} with its own format shows that format instead.",
+        control: {
+          type: "toggle",
+          key: "leftOffDailyLink",
+          defaultValue: DEFAULT_SETTINGS.leftOffDailyLink,
+        },
+      },
+      {
+        name: "Ask before replacing the marker",
+        desc: "When the script already has a marker, Mark where you left off asks first: delete the old one and add the new one, keep both, or cancel. Off: the marker just moves.",
+        control: {
+          type: "toggle",
+          key: "leftOffAsk",
+          defaultValue: DEFAULT_SETTINGS.leftOffAsk,
+        },
+      },
+      {
         name: "Groups",
         desc: "The Project notes panel sorts a project's notes into these groups, without moving them. One per line: a name, a colon, then tags, folders or both, with commas between them. A note needs only one of them to be in the group. For example, Scenes: #Scene, #Fragments or Places: #Location, Sets. Folders start from the project's folder; start with / to start from the top of your vault. Brass's character pages count as #Character.",
         control: {
@@ -3105,6 +3129,8 @@ export class BrassSettingTab extends PluginSettingTab {
       case "sentenceCaseCharacters":
       case "sentenceCaseKeepNames":
       case "leftOffJump":
+      case "leftOffDailyLink":
+      case "leftOffAsk":
       case "outlineScenes":
       case "sceneTypeMatchCase":
       case "characterMatchCase":

@@ -29,6 +29,9 @@ export const DEFAULT_LEFT_OFF_TEXT = "= ⚓ left off here on {{date}} {{time}}";
 
 const DEFAULT_FORMATS = { date: "YYYY-MM-DD", time: "h:mm a" };
 
+/** How a date linked to its daily note reads, unless the text says (#419). */
+export const LINKED_DATE_FORMAT = "MMMM DD, YYYY";
+
 /** {{date}}, {{time}}, {{date:dddd, MMMM D}}. */
 const VARIABLE = /\{\{(date|time)(?::([^}]+))?\}\}/giu;
 
@@ -51,10 +54,16 @@ export function leftOffProblem(setting: string): string | null {
     : "Add a word or an emoji, so Brass can find the marker again.";
 }
 
-/** Each part of the text: as written, or a date or time's value. */
+/**
+ * Each part of the text: as written, or a date or time's value. With
+ * `daily` (the daily notes' file name format), the date is a link to that
+ * day's note, showing the date as the text asks: `[[2026-12-04|December
+ * 4]]`.
+ */
 function parts(
   template: string,
   format: FormatNow,
+  daily: string | null = null,
 ): { text: string; isValue: boolean }[] {
   const found: { text: string; isValue: boolean }[] = [];
   let end = 0;
@@ -62,41 +71,71 @@ function parts(
     found.push({ text: template.slice(end, match.index), isValue: false });
     const kind = match[1]?.toLowerCase() === "time" ? "time" : "date";
     const pattern = match[2]?.trim() ?? "";
-    found.push({
-      text: format(pattern === "" ? DEFAULT_FORMATS[kind] : pattern),
-      isValue: true,
-    });
+    const linked = kind === "date" && daily !== null;
+    const own =
+      pattern !== ""
+        ? pattern
+        : linked
+          ? LINKED_DATE_FORMAT
+          : DEFAULT_FORMATS[kind];
+    const value = { text: format(own), isValue: true };
+    if (linked)
+      found.push(
+        { text: "[[", isValue: false },
+        { text: format(daily), isValue: true },
+        { text: "|", isValue: false },
+        value,
+        { text: "]]", isValue: false },
+      );
+    else found.push(value);
     end = match.index + match[0].length;
   }
   found.push({ text: template.slice(end), isValue: false });
   return found;
 }
 
-/** The marker's line, with the date and time filled in. */
-export function leftOffText(template: string, format: FormatNow): string {
-  return parts(template, format)
+/**
+ * The marker's line, with the date and time filled in; with `daily`, the
+ * date links to its daily note (#419).
+ */
+export function leftOffText(
+  template: string,
+  format: FormatNow,
+  daily: string | null = null,
+): string {
+  return parts(template, format, daily)
     .map(({ text }) => text)
     .join("")
     .trim();
 }
 
 /** Matches a whole marker line, whenever it was added. */
-export function leftOffPattern(template: string, format: FormatNow): RegExp {
+export function leftOffPattern(
+  template: string,
+  format: FormatNow,
+  /** The daily notes' format: a marker linking its date matches too. */
+  daily: string | null = null,
+): RegExp {
   const escape = (text: string): string =>
     text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-  const body = parts(template, format)
-    .map(({ text, isValue }) =>
-      isValue
-        ? text.replace(/\d+|[\p{L}\p{M}]+\.?|[^\d\p{L}\p{M}]+/gu, (piece) => {
-            if (/^\d/u.test(piece)) return "\\d+";
-            return /^\p{L}/u.test(piece)
-              ? "[\\p{L}\\p{M}]+\\.?"
-              : escape(piece);
-          })
-        : escape(text),
-    )
-    .join("");
-  return new RegExp(`^\\s*${body.trim()}\\s*$`, "u");
+  const body = (link: string | null): string =>
+    parts(template, format, link)
+      .map(({ text, isValue }) =>
+        isValue
+          ? text.replace(/\d+|[\p{L}\p{M}]+\.?|[^\d\p{L}\p{M}]+/gu, (piece) => {
+              if (/^\d/u.test(piece)) return "\\d+";
+              return /^\p{L}/u.test(piece)
+                ? "[\\p{L}\\p{M}]+\\.?"
+                : escape(piece);
+            })
+          : escape(text),
+      )
+      .join("")
+      .trim();
+  const plain = body(null);
+  const linked = daily === null ? plain : body(daily);
+  const either = linked === plain ? plain : `(?:${plain}|${linked})`;
+  return new RegExp(`^\\s*${either}\\s*$`, "u");
 }
 
 /** The number of the last marker's line, or null. */
@@ -164,15 +203,16 @@ function removal(doc: Text, number: number): { from: number; to: number } {
 
 /**
  * Put `marker` under the block of text the cursor is in, with a blank line
- * around it, and take out any markers already there. A speech or paragraph
- * is never split, and the marker never goes in the properties. The
- * cursor stays in its text, above the marker.
+ * around it, and take out any markers already there (unless `keepOld`,
+ * #419). A speech or paragraph is never split, and the marker never goes
+ * in the properties. The cursor stays in its text, above the marker.
  */
 export function placeLeftOff(
   doc: Text,
   cursor: number,
   pattern: RegExp,
   marker: string,
+  keepOld = false,
 ): { changes: ChangeSet; cursor: number } {
   let changes = ChangeSet.empty(doc.length);
   let now = doc;
@@ -180,7 +220,7 @@ export function placeLeftOff(
   // The cursor on the marker itself: it stays where it is.
   const line = doc.lineAt(cursor);
   if (pattern.test(line.text)) at = leftOffPosition(doc, line.number);
-  for (;;) {
+  while (!keepOld) {
     const old = findLeftOff(now, pattern);
     if (old === null) break;
     const step = ChangeSet.of(removal(now, old), now.length);

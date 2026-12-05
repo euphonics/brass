@@ -17,8 +17,17 @@
 
 import { Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { MarkdownView, Notice, moment, type TFile } from "obsidian";
+import {
+  MarkdownView,
+  Modal,
+  Notice,
+  Setting,
+  moment,
+  type App,
+  type TFile,
+} from "obsidian";
 import type BrassPlugin from "../main";
+import { dailyNoteFormat } from "../vaultPaths";
 import {
   findLeftOff,
   leftOffPattern,
@@ -61,29 +70,98 @@ function editorView(view: MarkdownView): EditorView | null {
   return cm instanceof EditorView ? cm : null;
 }
 
+/**
+ * The marker's pattern: markers whose date links to its daily note are
+ * found too, whether or not that setting is on now (#419).
+ */
+function markerPattern(plugin: BrassPlugin): RegExp {
+  return leftOffPattern(
+    leftOffTemplate(plugin.settings.leftOffText),
+    format,
+    dailyNoteFormat(plugin.app) ?? "YYYY-MM-DD",
+  );
+}
+
 /** "Mark where you left off": add the marker, or move it here. */
 export function markLeftOff(plugin: BrassPlugin, cm: EditorView): void {
   const template = leftOffTemplate(plugin.settings.leftOffText);
-  const { changes, cursor } = placeLeftOff(
-    cm.state.doc,
-    cm.state.selection.main.head,
-    leftOffPattern(template, format),
-    leftOffText(template, format),
-  );
-  cm.dispatch({
-    changes,
-    selection: { anchor: cursor },
-    userEvent: "input",
-  });
-  new Notice("Marked where you left off.");
+  const pattern = markerPattern(plugin);
+  const daily = plugin.settings.leftOffDailyLink
+    ? (dailyNoteFormat(plugin.app) ?? "YYYY-MM-DD")
+    : null;
+  const marker = leftOffText(template, format, daily);
+  const place = (keepOld: boolean): void => {
+    const { changes, cursor } = placeLeftOff(
+      cm.state.doc,
+      cm.state.selection.main.head,
+      pattern,
+      marker,
+      keepOld,
+    );
+    cm.dispatch({
+      changes,
+      selection: { anchor: cursor },
+      userEvent: "input",
+    });
+    new Notice("Marked where you left off.");
+  };
+  if (
+    plugin.settings.leftOffAsk &&
+    findLeftOff(cm.state.doc, pattern) !== null
+  ) {
+    new ReplaceMarkerModal(plugin.app, place).open();
+    return;
+  }
+  place(false);
+}
+
+/**
+ * The script already has a marker (#419): delete it and add the new one,
+ * add the new one and keep the old, or do nothing.
+ */
+class ReplaceMarkerModal extends Modal {
+  constructor(
+    app: App,
+    private readonly place: (keepOld: boolean) => void,
+  ) {
+    super(app);
+  }
+
+  onOpen(): void {
+    this.setTitle("You already left off somewhere");
+    this.contentEl.createEl("p", {
+      text: "This script already has a marker. Go to where you left off goes to the last one in the script.",
+    });
+    new Setting(this.contentEl)
+      .addButton((button) =>
+        button.setButtonText("Cancel").onClick(() => this.close()),
+      )
+      .addButton((button) =>
+        button.setButtonText("Keep both").onClick(() => {
+          this.close();
+          this.place(true);
+        }),
+      )
+      .addButton((button) => {
+        button
+          .setButtonText("Delete old, add new")
+          .setCta()
+          .onClick(() => {
+            this.close();
+            this.place(false);
+          });
+        window.setTimeout(() => button.buttonEl.focus(), 0);
+      });
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
 }
 
 /** Go to the marker; false when there isn't one. */
 export function goToLeftOff(plugin: BrassPlugin, view: MarkdownView): boolean {
-  const pattern = leftOffPattern(
-    leftOffTemplate(plugin.settings.leftOffText),
-    format,
-  );
+  const pattern = markerPattern(plugin);
   const cm = editorView(view);
   if (cm === null) return false;
   if (view.getMode() === "preview") {

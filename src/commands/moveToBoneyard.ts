@@ -36,6 +36,8 @@ import {
   setPropertyInEditor,
   siblingPath,
 } from "./linkedNote";
+import { LINKED_DATE_FORMAT } from "../screenplay/leftOff";
+import { dailyNoteFormat } from "../vaultPaths";
 
 /*
  * Move to boneyard (#288): every `/* ... *\/` block in the note goes to its
@@ -62,19 +64,9 @@ export type BoneyardSource = "script" | "outline";
 
 /** Today as a link to the daily note when Daily notes is on, else text. */
 function today(app: App): string {
-  const label = now().format("MMMM DD, YYYY");
-  const daily = (
-    app as unknown as {
-      internalPlugins?: {
-        getPluginById?: (id: string) => {
-          enabled?: boolean;
-          instance?: { options?: { format?: string } };
-        } | null;
-      };
-    }
-  ).internalPlugins?.getPluginById?.("daily-notes");
-  if (!daily?.enabled) return label;
-  const format = daily.instance?.options?.format || "YYYY-MM-DD";
+  const label = now().format(LINKED_DATE_FORMAT);
+  const format = dailyNoteFormat(app);
+  if (format === null) return label;
   return `[[${now().format(format)}|${label}]]`;
 }
 
