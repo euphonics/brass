@@ -284,6 +284,10 @@ export interface BrassSettings {
   updateDelayMs: number;
   characterFolder: string;
   characterTemplate: string;
+  /** A note with nothing in it becomes a character note (#424). */
+  characterTemplateEmpty: CharacterTemplateWhen;
+  /** A note with text becomes a character note (#424). */
+  characterTemplateText: CharacterTemplateWhen;
   /** What "Export to clean Fountain" removes. */
   cleanExport: CleanExportOptions;
   /** What "Export clean PDF" (and the page preview) removes. */
@@ -582,6 +586,8 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   updateDelayMs: 300,
   characterFolder: "Characters",
   characterTemplate: "",
+  characterTemplateEmpty: "auto",
+  characterTemplateText: "ask",
   cleanExport: { ...DEFAULT_CLEAN_EXPORT_OPTIONS },
   cleanExportPdf: { ...DEFAULT_CLEAN_EXPORT_OPTIONS_PDF },
   cleanExportFdx: { ...DEFAULT_CLEAN_EXPORT_OPTIONS_FDX },
@@ -632,6 +638,21 @@ function isThreadDisplay(value: unknown): value is ThreadDisplay {
     value === "text"
   );
 }
+
+/** What happens when a note becomes a character note (#424). */
+export type CharacterTemplateWhen = "auto" | "ask" | "never";
+
+function isCharacterTemplateWhen(
+  value: unknown,
+): value is CharacterTemplateWhen {
+  return value === "auto" || value === "ask" || value === "never";
+}
+
+const CHARACTER_TEMPLATE_WHEN_LABELS: Record<CharacterTemplateWhen, string> = {
+  auto: "Add it",
+  ask: "Ask first",
+  never: "Do nothing",
+};
 
 const SHIFT_TAB_INSIDE_LABELS: Record<ShiftTabInside, string> = {
   "previous-part": "Previous part",
@@ -729,6 +750,12 @@ export function migrateSettings(
   ) {
     settings.outlineLinkPlacement = DEFAULT_SETTINGS.outlineLinkPlacement;
   }
+  for (const key of [
+    "characterTemplateEmpty",
+    "characterTemplateText",
+  ] as const)
+    if (!isCharacterTemplateWhen(rest[key]))
+      settings[key] = DEFAULT_SETTINGS[key];
   if (!isThreadDisplay(rest.threadDisplay)) {
     settings.threadDisplay = DEFAULT_SETTINGS.threadDisplay;
   }
@@ -1044,7 +1071,12 @@ export const SETTING_SECTIONS: {
   },
   {
     heading: "Character pages",
-    keys: ["characterFolder", "characterTemplate"],
+    keys: [
+      "characterFolder",
+      "characterTemplate",
+      "characterTemplateEmpty",
+      "characterTemplateText",
+    ],
   },
   {
     heading: "Other plugins",
@@ -2851,6 +2883,26 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
+        name: "When an empty note becomes a character note",
+        desc: "When you give a note with nothing in it the character property (brass: character) or the Character tag, Brass can fill it from the character page template.",
+        control: {
+          type: "dropdown",
+          key: "characterTemplateEmpty",
+          options: CHARACTER_TEMPLATE_WHEN_LABELS,
+          defaultValue: DEFAULT_SETTINGS.characterTemplateEmpty,
+        },
+      },
+      {
+        name: "When a note with text becomes a character note",
+        desc: "The same for a note that already has text. The template goes below what's there, and its properties are added where the note doesn't have them. You can also add it any time with Character: Add character template.",
+        control: {
+          type: "dropdown",
+          key: "characterTemplateText",
+          options: CHARACTER_TEMPLATE_WHEN_LABELS,
+          defaultValue: DEFAULT_SETTINGS.characterTemplateText,
+        },
+      },
+      {
         name: "Add (CONT'D) to continued dialogue",
         desc: "In the PDF and the page preview only: when a character speaks again after action in the same scene, or a speech goes on to the next page, the cue gets (CONT'D), as Final Draft and Fade In print it. Your Fountain text is never changed.",
         control: {
@@ -3012,6 +3064,12 @@ export class BrassSettingTab extends PluginSettingTab {
     } else if (key === "characterTemplate") {
       if (typeof value !== "string") return;
       this.plugin.settings.characterTemplate = value.trim();
+    } else if (
+      key === "characterTemplateEmpty" ||
+      key === "characterTemplateText"
+    ) {
+      if (!isCharacterTemplateWhen(value)) return;
+      this.plugin.settings[key] = value;
     } else if (key === "outlineLinkPlacement") {
       if (value !== "heading" && value !== "slugline") return;
       this.plugin.settings.outlineLinkPlacement = value;

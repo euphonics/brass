@@ -7,6 +7,7 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Added
 
+- **Character template on your own notes.** When a note gets the character property (`brass: character`) or the Character tag, Brass can add your character page template: automatically, after asking, or not at all, set apart for empty notes and notes with text (Settings → Character pages). The command **Character: Add character template** adds it any time.
 - **New action line.** The command **Screenplay: New action line** starts a new paragraph of action under the speech or paragraph you're in, at the left margin, even if you type a name in capitals.
 - **Link the left-off date to your daily note.** Settings → Where you left off → **Link the date to its daily note** turns the marker's date into a link like `[[2026-12-04|December 04, 2026]]`, named the way your Daily notes are. Off by default.
 - **Ask before replacing the marker.** Settings → Where you left off → **Ask before replacing the marker**: when the script already has a marker, choose to delete the old one, keep both, or cancel. Off by default.

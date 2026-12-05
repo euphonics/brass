@@ -202,7 +202,7 @@ export function renderCharacterTemplate(
     cue: values.cue,
     project: values.project,
     project_link: values.project ? projectLink(values.project) : "",
-    screenplay: `[[${values.screenplayLink}]]`,
+    screenplay: values.screenplayLink ? `[[${values.screenplayLink}]]` : "",
     title: values.title,
     date: values.date,
     time: values.time,

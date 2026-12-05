@@ -149,6 +149,11 @@ import { pageAt, withPages } from "./screenplay/pageMap";
 import { moveSelectionTo, scriptsNamedLike } from "./commands/moveToLinked";
 import { ObsidianOutline } from "./integrations/obsidianOutline";
 import { NoteChanges } from "./projects/noteChanges";
+import { CharacterWatch } from "./characters/templateWatch";
+import {
+  addCharacterTemplate,
+  noteBecameCharacter,
+} from "./commands/characterTemplate";
 import {
   PROJECT_NOTES_VIEW_TYPE,
   ProjectNotesTab,
@@ -858,6 +863,21 @@ export default class BrassPlugin extends Plugin {
       },
     });
     this.addCommand({
+      id: "character-add-template",
+      name: "Character: Add character template",
+      checkCallback: (checking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (file === null || file.extension !== "md") return false;
+        if (!checking)
+          void addCharacterTemplate(
+            this.app,
+            file,
+            this.settings.characterTemplate,
+          );
+        return true;
+      },
+    });
+    this.addCommand({
       id: "screenplay-character-extension",
       name: "Screenplay: Character extension",
       editorCheckCallback: (checking, editor, context) => {
@@ -1067,11 +1087,17 @@ export default class BrassPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("file-open", (file) => {
         this.noteContext.opened(file);
-        if (file !== null)
-          this.noteChanges.remember(
-            file.path,
-            this.app.metadataCache.getFileCache(file),
-          );
+        if (file !== null) {
+          const cache = this.app.metadataCache.getFileCache(file);
+          this.noteChanges.remember(file.path, cache);
+          if (file.extension === "md")
+            this.characterWatch.opened(
+              file.path,
+              cache?.frontmatter,
+              cache !== null,
+              file.stat.size === 0,
+            );
+        }
         this.tabIcons.refresh();
         this.modeButtons.refresh();
         this.activeMarkdownView();
@@ -1100,6 +1126,12 @@ export default class BrassPlugin extends Plugin {
         // This comes after every save. Only a save that changes what a
         // note is, or which notes go with it, needs a new look (#376).
         const changed = this.noteChanges.changed(file.path, cache);
+        // A note open here just became a character note (#424).
+        if (
+          this.characterWatch.changed(file.path, cache.frontmatter) &&
+          this.isOpenInTab(file)
+        )
+          void noteBecameCharacter(this, file);
         if (changed.project) {
           this.forgetProjects();
           this.tabIcons.refresh();
@@ -1144,6 +1176,7 @@ export default class BrassPlugin extends Plugin {
     );
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
+        this.characterWatch.renamed(oldPath, file.path);
         if (file instanceof TFolder) {
           this.currentProject.renamed(oldPath, file.path);
           const folders = renameCharacterFolders(
@@ -1156,7 +1189,12 @@ export default class BrassPlugin extends Plugin {
         onFolderChange();
       }),
     );
-    this.registerEvent(this.app.vault.on("delete", onFolderChange));
+    this.registerEvent(
+      this.app.vault.on("delete", (file) => {
+        this.characterWatch.deleted(file.path);
+        onFolderChange();
+      }),
+    );
     this.registerEvent(this.app.vault.on("create", onFolderChange));
     this.registerDomEvent(activeDocument, "selectionchange", () => {
       const activeElement = activeDocument.activeElement;
@@ -1616,6 +1654,7 @@ export default class BrassPlugin extends Plugin {
   /** The project folder of each note asked about. */
   private readonly projectFolderCache = new Map<string, TFolder | null>();
   private readonly noteChanges = new NoteChanges();
+  private readonly characterWatch = new CharacterWatch();
 
   /** Look for scripts and projects again when next asked (#376). */
   private forgetProjects(): void {
@@ -2407,6 +2446,15 @@ export default class BrassPlugin extends Plugin {
 
   openContinuityInspector(target?: TFile): void {
     new ContinuityInspectorModal(this, target).open();
+  }
+
+  /** Whether a tab shows this note (only open tabs are looked at). */
+  private isOpenInTab(file: TFile): boolean {
+    return this.app.workspace
+      .getLeavesOfType("markdown")
+      .some(
+        (leaf) => leaf.view instanceof MarkdownView && leaf.view.file === file,
+      );
   }
 
   activeMarkdownView(): MarkdownView | null {
