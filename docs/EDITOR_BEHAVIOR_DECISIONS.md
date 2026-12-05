@@ -353,6 +353,18 @@ Test cases:
   `SMASH`) list the transitions, after any matching characters. A pick
   writes `CUT TO:` as it is and adds `>` to others (`> FADE OUT.`).
 - `@` or `@j` (a forced cue) lists the characters, in any case.
+- A character line that can't be a name moves to the action margin as you
+  type (#427, writer's choice 2026-12-05): it starts with a symbol and has
+  no letter yet (`---`, `***`, `...`), or it starts with one of Fountain's
+  marks (`!` action, `~` lyric, `=` synopsis, `[[` note, `/*` boneyard;
+  `#` keeps #382's rule). Fountain needs a letter in a name, so other apps read these
+  as action. `@` still forces a cue; a digit or `(` at the start keeps the
+  cue column while the name is typed.
+  - [ ] `GEORGE` / `What do you think is happening?|`, Enter, type `---`:
+        `---` at the action margin, no list.
+  - [ ] Same, type `@---`: stays in the cue column.
+  - [ ] Same, type `2ND COP`: stays in the cue column.
+  - [ ] Same, type `!BANG`: action.
 - Setting **Suggest character names in action** (on by default since 2026-11-22): capitals
   typed inside an action line (`She sees JE`) list the characters starting
   with them, like Final Draft's SmartType. Enter writes the name in the

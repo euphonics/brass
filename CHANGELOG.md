@@ -36,6 +36,8 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Fixed
 
+- **`---` after dialogue goes to the action margin.** Enter after dialogue starts a character line; a line that can't be a name there (symbols with no letter, like `---`, or Fountain's own marks such as `!` or `~`) now moves to the action margin as you type. `@` still forces a character (#427).
+- **`&&` and `$` work in a script's Characters folder.** A script now covers the notes in the folders right under its own folder (Characters, Boneyard…), and a note whose `screenplays` property links to a script belongs with it (#426).
 - **The outline catches up.** Obsidian's outline sometimes showed a script without its scenes, when it had been hidden behind another sidebar tab or opened with the script: it now redraws when it comes into view or a note opens (#418).
 
 ### Removed

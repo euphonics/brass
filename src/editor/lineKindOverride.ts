@@ -40,6 +40,22 @@ export function replacesWholeNote(tr: Transaction): boolean {
   return whole;
 }
 
+/** Fountain marks that make a line something other than a cue. */
+const FOUNTAIN_MARK = /^(?:!|~|=|\[\[|\/\*)/u;
+
+/**
+ * Whether text typed on a character line can't be a name (#427): it starts
+ * with a symbol (not "@", "(", "#", a letter or a digit) and has no letter
+ * yet, or it starts with one of Fountain's marks (`!` action, `~` lyric,
+ * `=` synopsis, `[[` note, `/*` boneyard). `#` follows #382: a heading
+ * goes to the action margin once its space is typed.
+ */
+export function cannotBeName(text: string): boolean {
+  if (text === "" || text.startsWith("@")) return false;
+  if (FOUNTAIN_MARK.test(text)) return true;
+  return /^[^\p{L}\p{N}@(#]/u.test(text) && !/\p{L}/u.test(text);
+}
+
 /**
  * Lay out the cursor's line as `kind` (Shift+Tab, "Set line to …"), or
  * clear the override with null.
@@ -77,6 +93,9 @@ export const lineKindField = StateField.define<LineKindOverride | null>({
     if (/^[ \t]*#{1,6}[ \t]/u.test(line.text)) return null;
     // Typing a slugline or transition on the line overrides the choice.
     const text = line.text.trim();
+    // A character line that can't be a name (#427): a symbol with no letter
+    // yet ("---"), or one of Fountain's own marks. "@" still forces a cue.
+    if (next.kind === "character" && cannotBeName(text)) return null;
     if (
       next.kind !== "scene-heading" &&
       next.kind !== "transition" &&

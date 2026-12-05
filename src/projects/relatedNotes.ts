@@ -21,9 +21,11 @@ import { TFile, type App, type TFolder } from "obsidian";
  * Related notes (#290): an outline or other note that belongs with a
  * screenplay gets its writing helpers ("+" names, "$" variables, the "[&"
  * list), using the script's characters and variables. A note belongs with
- * a script when the script names it in its `outline` property, when it
- * sits in the screenplay's project folder (or a folder inside it), or when
- * it sits in the same folder as a script.
+ * a script when the note's own `screenplays` property links to it (#426),
+ * when the script names it in its `outline` property, when it sits in the
+ * screenplay's project folder (or a folder inside it), or when it sits in
+ * the same folder as a script or a folder right under it (#426), such as
+ * the script's Characters folder.
  */
 
 /** Folders up from the note that are searched for its script. */
@@ -124,6 +126,14 @@ export function scriptForRelatedNote(
   isProject: (file: TFile) => boolean,
   isScript: (file: TFile) => boolean,
 ): TFile | null {
+  // The note's own word first: its `screenplays` links (#426).
+  for (const { key, link } of app.metadataCache.getFileCache(file)
+    ?.frontmatterLinks ?? []) {
+    if (key !== "screenplays" && !key.startsWith("screenplays.")) continue;
+    const target = app.metadataCache.getFirstLinkpathDest(link, file.path);
+    if (target !== null && (isScript(target) || isProject(target)))
+      return target;
+  }
   const byOutline = scriptByOutline(app, file, isScript);
   if (byOutline !== null) return byOutline;
   let folder: TFolder | null = file.parent;
@@ -133,9 +143,10 @@ export function scriptForRelatedNote(
     );
     const project = files.find((child) => isProject(child));
     if (project !== undefined) return project;
-    // A lone script counts only for notes in its own folder; folders
-    // further up count only when they hold a project.
-    if (depth === 0) {
+    // A lone script counts for notes in its own folder and the folders
+    // right under it (Characters, #426), but not from the vault's top
+    // level; folders further up count only when they hold a project.
+    if (depth === 0 || (depth === 1 && !folder.isRoot())) {
       const script = files.find((child) => isScript(child));
       if (script !== undefined) return script;
     }

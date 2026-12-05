@@ -160,3 +160,33 @@ describe("template text (#424)", () => {
     ).toBe("in ");
   });
 });
+
+describe("character lines that can't be names (#427)", async () => {
+  const { cannotBeName } = await import("../src/editor/lineKindOverride");
+  it("drops symbols with no letter and Fountain marks", () => {
+    for (const text of [
+      "---",
+      "***",
+      "...",
+      "!BANG",
+      "~la la",
+      "= synopsis",
+      "[[note",
+      "/*",
+    ])
+      expect(cannotBeName(text)).toBe(true);
+  });
+  it("keeps names, forced cues and what is still being typed", () => {
+    for (const text of [
+      "",
+      "BOB",
+      "@---",
+      "2",
+      "2ND COP",
+      "(",
+      "--BOB",
+      "MRS. O'NEIL",
+    ])
+      expect(cannotBeName(text)).toBe(false);
+  });
+});

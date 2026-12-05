@@ -28,7 +28,8 @@ import { EMOJI_KEY } from "../ui/tabIcons";
  */
 
 /** The links in properties that say which notes belong together. */
-const LINK_KEY = /^(?:outline|boneyard|parts|screenplay-project)(?:\.|$)/u;
+const LINK_KEY =
+  /^(?:outline|boneyard|parts|screenplay-project|screenplays)(?:\.|$)/u;
 
 /** All of a note that decides what it is and which notes go with it. */
 export function projectFacts(cache: CachedMetadata | null): string {
