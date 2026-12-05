@@ -31,6 +31,17 @@ describe("settings a Notes install keeps", () => {
       leftOffText: "// here {{date}}",
       leftOffJump: false,
       outlineSluglines: false,
+      noteTemplateEmpty: "ask",
+      noteTemplateText: "never",
+      noteTypes: [
+        {
+          id: "pitch",
+          name: "Pitch",
+          emoji: "🎤",
+          template: "T/Pitch",
+          tag: "pitch",
+        },
+      ],
     };
     expect(
       keptSettings({ ...mine, tabIcons: false, editorLayout: "plain" }),
@@ -51,6 +62,8 @@ describe("settings a Notes install keeps", () => {
         leftOffText: null,
         leftOffJump: "yes",
         outlineSluglines: "no",
+        noteTypes: [],
+        noteTemplateText: 3,
       }),
     ).toEqual({});
     expect(keptSettings({ commandVisibility: null })).toEqual({});

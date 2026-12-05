@@ -47,8 +47,13 @@ export function keptSettings(stored) {
     "projectNoteExcludedTags",
     "sentenceCaseLines",
     "leftOffText",
+    "noteTemplateEmpty",
+    "noteTemplateText",
   ])
     if (typeof stored[key] === "string") kept[key] = stored[key];
+  // Note types, with their emoji, tags and templates (#425).
+  if (Array.isArray(stored.noteTypes) && stored.noteTypes.length > 0)
+    kept.noteTypes = stored.noteTypes;
   // Sluglines in Obsidian's outline, its Brass button (#418).
   for (const key of [
     "sentenceCaseCharacters",

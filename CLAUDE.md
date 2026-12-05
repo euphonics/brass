@@ -107,7 +107,8 @@ than screenshots when testing other apps.
   user gets), except the writer's choice of commands in the command palette
   (#296), their Project notes settings, Groups and Exclude files with
   tags (#380), and their sentence case (#390), left-off marker (#391),
-  character folder (#392) and outline sluglines (#418) settings (the list is in `scripts/kept-settings.mjs`), which it keeps: it backs up `data.json` to `settings-backups/` in
+  character folder (#392), outline sluglines (#418) and note types
+  (#425) settings (the list is in `scripts/kept-settings.mjs`), which it keeps: it backs up `data.json` to `settings-backups/` in
   the plugin folder (last 10), resets the rest, and reloads the plugin in
   Obsidian. Don't
   skip it (`--keep-settings`) unless the writer asks. Publish a
