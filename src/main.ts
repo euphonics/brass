@@ -149,11 +149,9 @@ import { pageAt, withPages } from "./screenplay/pageMap";
 import { moveSelectionTo, scriptsNamedLike } from "./commands/moveToLinked";
 import { ObsidianOutline } from "./integrations/obsidianOutline";
 import { NoteChanges } from "./projects/noteChanges";
-import { CharacterWatch } from "./characters/templateWatch";
-import {
-  addCharacterTemplate,
-  noteBecameCharacter,
-} from "./commands/characterTemplate";
+import { NoteTypeWatch } from "./characters/templateWatch";
+import { noteTypeOf } from "./characters/noteTypes";
+import { addNoteTemplate, noteBecameType } from "./commands/characterTemplate";
 import {
   PROJECT_NOTES_VIEW_TYPE,
   ProjectNotesTab,
@@ -864,16 +862,21 @@ export default class BrassPlugin extends Plugin {
     });
     this.addCommand({
       id: "character-add-template",
-      name: "Character: Add character template",
+      name: "Note type: Add template",
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
         if (file === null || file.extension !== "md") return false;
-        if (!checking)
-          void addCharacterTemplate(
-            this.app,
-            file,
-            this.settings.characterTemplate,
-          );
+        if (!checking) void this.addTemplateToNote(file);
+        return true;
+      },
+    });
+    this.addCommand({
+      id: "note-type-set",
+      name: "Note type: Set type",
+      checkCallback: (checking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (file === null || file.extension !== "md") return false;
+        if (!checking) this.pickNoteType(file);
         return true;
       },
     });
@@ -1091,7 +1094,7 @@ export default class BrassPlugin extends Plugin {
           const cache = this.app.metadataCache.getFileCache(file);
           this.noteChanges.remember(file.path, cache);
           if (file.extension === "md")
-            this.characterWatch.opened(
+            this.noteTypeWatch.opened(
               file.path,
               cache?.frontmatter,
               cache !== null,
@@ -1126,12 +1129,10 @@ export default class BrassPlugin extends Plugin {
         // This comes after every save. Only a save that changes what a
         // note is, or which notes go with it, needs a new look (#376).
         const changed = this.noteChanges.changed(file.path, cache);
-        // A note open here just became a character note (#424).
-        if (
-          this.characterWatch.changed(file.path, cache.frontmatter) &&
-          this.isOpenInTab(file)
-        )
-          void noteBecameCharacter(this, file);
+        // A note open here just got a type (#424, #425).
+        const became = this.noteTypeWatch.changed(file.path, cache.frontmatter);
+        if (became !== null && this.isOpenInTab(file))
+          void noteBecameType(this, file, became);
         if (changed.project) {
           this.forgetProjects();
           this.tabIcons.refresh();
@@ -1176,7 +1177,7 @@ export default class BrassPlugin extends Plugin {
     );
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
-        this.characterWatch.renamed(oldPath, file.path);
+        this.noteTypeWatch.renamed(oldPath, file.path);
         if (file instanceof TFolder) {
           this.currentProject.renamed(oldPath, file.path);
           const folders = renameCharacterFolders(
@@ -1191,7 +1192,7 @@ export default class BrassPlugin extends Plugin {
     );
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
-        this.characterWatch.deleted(file.path);
+        this.noteTypeWatch.deleted(file.path);
         onFolderChange();
       }),
     );
@@ -1654,7 +1655,9 @@ export default class BrassPlugin extends Plugin {
   /** The project folder of each note asked about. */
   private readonly projectFolderCache = new Map<string, TFolder | null>();
   private readonly noteChanges = new NoteChanges();
-  private readonly characterWatch = new CharacterWatch();
+  private readonly noteTypeWatch = new NoteTypeWatch((frontmatter) =>
+    noteTypeOf(frontmatter, this.settings.noteTypes),
+  );
 
   /** Look for scripts and projects again when next asked (#376). */
   private forgetProjects(): void {
@@ -2446,6 +2449,40 @@ export default class BrassPlugin extends Plugin {
 
   openContinuityInspector(target?: TFile): void {
     new ContinuityInspectorModal(this, target).open();
+  }
+
+  /** Note type: Add template, for the note's own type (#425). */
+  private async addTemplateToNote(file: TFile): Promise<void> {
+    const role = this.tabIcons.role(file);
+    const type = this.settings.noteTypes.find((item) => item.id === role);
+    if (!type) {
+      new Notice(
+        "This note has no type yet. Pick one with the set type command.",
+      );
+      return;
+    }
+    if (!(await addNoteTemplate(this.app, file, type)))
+      new Notice(
+        `${type.name} has no template. Pick one in Settings → Note types.`,
+      );
+  }
+
+  /** Note type: Set type: brass: <type>, then its template as set (#425). */
+  private pickNoteType(file: TFile): void {
+    new PickerModal(this.app, {
+      title: "Set note type",
+      placeholder: "Pick a type",
+      items: this.settings.noteTypes,
+      itemText: (type) => `${type.emoji ? `${type.emoji} ` : ""}${type.name}`,
+      onChoose: (type) => {
+        void this.app.fileManager.processFrontMatter(
+          file,
+          (frontmatter: Record<string, unknown>) => {
+            frontmatter.brass = type.id;
+          },
+        );
+      },
+    }).open();
   }
 
   /** Whether a tab shows this note (only open tabs are looked at). */

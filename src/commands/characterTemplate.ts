@@ -32,10 +32,11 @@ import {
   splitProperties,
 } from "../characters/templateWatch";
 import { resolveCharacterTemplate } from "../characters/vault";
+import type { NoteTypeDef } from "../characters/noteTypes";
 
 /*
- * The character page template on a note that already exists (#424): when
- * it becomes a character note, or with the command.
+ * A note type's template on a note that already exists (#424, #425): when
+ * the note becomes that type, or with the command.
  */
 
 function firstString(value: unknown): string {
@@ -45,12 +46,16 @@ function firstString(value: unknown): string {
   return "";
 }
 
-/** The template filled in for this note: its properties and its text. */
+/**
+ * The type's template filled in for this note: its properties and its
+ * text; null when the type has none (only characters have a built-in one).
+ */
 async function templateFor(
   app: App,
   file: TFile,
-  templateSetting: string,
-): Promise<{ yaml: string; body: string }> {
+  type: NoteTypeDef,
+): Promise<{ yaml: string; body: string } | null> {
+  const templateSetting = type.template;
   const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
   const { character, project } = characterFromNote(file.basename, frontmatter);
   const cue = normalizeCharacterName(character);
@@ -60,16 +65,24 @@ async function templateFor(
     : null;
   if (templateSetting.trim() && templateFile === null) {
     new Notice(
-      `Character template "${templateSetting}" was not found. Using the built-in template.`,
+      type.id === "character"
+        ? `Character template "${templateSetting}" was not found. Using the built-in template.`
+        : `${type.name} template "${templateSetting}" was not found.`,
     );
   }
   if (templateFile === null) {
+    if (type.id !== "character") return null;
     // The built-in properties are made for pages Brass names; only its
     // headings go on a note of the writer's own.
     const { body } = splitProperties(
       characterPageTemplate(cue, screenplayLink, project),
     );
-    return { yaml: "", body };
+    // A note's own name is kept as written ("TT Bob", not "Tt Bob").
+    const heading =
+      typeof frontmatter?.character === "string"
+        ? body
+        : body.replace(/^# .*$/mu, `# ${character}`);
+    return { yaml: "", body: heading };
   }
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -98,22 +111,29 @@ function asList(value: unknown): unknown[] {
   return value === null || value === undefined || value === "" ? [] : [value];
 }
 
-/** Add the template to the note: its text below, its missing properties. */
-export async function addCharacterTemplate(
+/**
+ * Add the type's template to the note: its text below, its missing
+ * properties. False when the type has no template.
+ */
+export async function addNoteTemplate(
   app: App,
   file: TFile,
-  templateSetting: string,
-): Promise<void> {
-  const { yaml, body } = await templateFor(app, file, templateSetting);
+  type: NoteTypeDef,
+): Promise<boolean> {
+  const template = await templateFor(app, file, type);
+  if (template === null) return false;
+  const { yaml, body } = template;
   if (body.trim())
     await app.vault.process(file, (text) => addTemplateBody(text, body));
   let properties: unknown = null;
   try {
     properties = yaml.trim() ? parseYaml(yaml) : null;
   } catch {
-    new Notice("The character template's properties couldn't be read.");
+    new Notice(
+      `The ${type.name.toLowerCase()} template's properties couldn't be read.`,
+    );
   }
-  if (properties === null || typeof properties !== "object") return;
+  if (properties === null || typeof properties !== "object") return true;
   await app.fileManager.processFrontMatter(
     file,
     (frontmatter: Record<string, unknown>) => {
@@ -130,12 +150,14 @@ export async function addCharacterTemplate(
       }
     },
   );
+  return true;
 }
 
 class AddTemplateModal extends Modal {
   constructor(
     app: App,
     private readonly file: TFile,
+    private readonly type: NoteTypeDef,
     private readonly blank: boolean,
     private readonly add: () => void,
   ) {
@@ -143,11 +165,13 @@ class AddTemplateModal extends Modal {
   }
 
   onOpen(): void {
-    this.setTitle("Add the character template?");
+    const name = this.type.name.toLowerCase();
+    this.setTitle(`Add the ${name} template?`);
+    const now = `${this.file.basename} is now a ${name} note.`;
     this.contentEl.createEl("p", {
       text: this.blank
-        ? `${this.file.basename} is now a character note.`
-        : `${this.file.basename} is now a character note. The template goes below what's already there.`,
+        ? now
+        : `${now} The template goes below what's already there.`,
     });
     new Setting(this.contentEl)
       .addButton((button) =>
@@ -170,19 +194,21 @@ class AddTemplateModal extends Modal {
   }
 }
 
-/** A note open in Brass just became a character note. */
-export async function noteBecameCharacter(
+/** A note open in Brass just became a type. */
+export async function noteBecameType(
   plugin: BrassPlugin,
   file: TFile,
+  id: string,
 ): Promise<void> {
   const { app, settings } = plugin;
+  const type = settings.noteTypes.find((item) => item.id === id);
+  // Without a template there's nothing to add or ask about.
+  if (!type || (!type.template.trim() && type.id !== "character")) return;
   const text = await app.vault.read(file);
   const blank = isBlankBody(splitProperties(text).body);
-  const when = blank
-    ? settings.characterTemplateEmpty
-    : settings.characterTemplateText;
-  const add = () =>
-    void addCharacterTemplate(app, file, settings.characterTemplate);
+  const when = blank ? settings.noteTemplateEmpty : settings.noteTemplateText;
+  const add = () => void addNoteTemplate(app, file, type);
   if (when === "auto") add();
-  else if (when === "ask") new AddTemplateModal(app, file, blank, add).open();
+  else if (when === "ask")
+    new AddTemplateModal(app, file, type, blank, add).open();
 }

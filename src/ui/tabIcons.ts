@@ -17,20 +17,20 @@
 
 import { FileView, type TFile, type WorkspaceLeaf } from "obsidian";
 import type BrassPlugin from "../main";
+import { pageKind } from "../characters/catalogue";
 import {
-  noteType,
-  pageKind,
-  saysCharacter,
-  type NoteType,
-} from "../characters/catalogue";
+  PRESET_NOTE_TYPES,
+  noteTypeOf,
+  type NoteTypeDef,
+} from "../characters/noteTypes";
 import { inCharacterFolder } from "../projects/characterFolders";
 
 /*
- * Tab icons (#364): a script's tab shows 🎞️, an outline's 📄, a
- * boneyard's 🦴 and a character's 🧍 (#392), so the note is easy to spot
- * when tab names are cut off. The writer can pick each kind's emoji in
- * settings, and any note can pick its own with the brass_emoji property
- * (#404).
+ * Tab icons (#364): a script's tab shows 🎞️, and each note type its
+ * emoji (#425): an outline's 📄, a boneyard's 🦴, a character's 🧍 (#392),
+ * so the note is easy to spot when tab names are cut off. The writer can
+ * pick each type's emoji in settings, and any note can pick its own with
+ * the brass_emoji property (#404).
  * The icon is drawn by CSS from an attribute on the tab's title, so the
  * note's name and Obsidian's own title are never changed.
  *
@@ -41,30 +41,28 @@ import { inCharacterFolder } from "../projects/characterFolders";
  * every link in the vault for that.
  */
 
-export type TabRole = "script" | "outline" | "boneyard" | "character";
+/** "script", or a note type's id (#425): character, outline, research… */
+export type TabRole = string;
 
-export const TAB_ICONS: Record<TabRole, string> = {
+export const TAB_ICONS = {
   script: "🎞️",
   outline: "📄",
   boneyard: "🦴",
   character: "🧍",
-};
+} as const;
 
 /** The property that gives one note its own tab emoji (#404). */
 export const EMOJI_KEY = "brass_emoji";
 
-/** The setting that holds each kind's emoji. */
+/** The setting that holds the script's emoji; types keep their own. */
 export const TAB_ICON_SETTINGS = {
   script: "tabIconScript",
-  outline: "tabIconOutline",
-  boneyard: "tabIconBoneyard",
-  character: "tabIconCharacter",
-} as const satisfies Record<TabRole, string>;
+} as const;
 
-export type TabIconSettings = Record<
-  (typeof TAB_ICON_SETTINGS)[TabRole],
-  string
->;
+export interface TabIconSettings {
+  tabIconScript: string;
+  noteTypes: readonly NoteTypeDef[];
+}
 
 /** A note's own emoji, from its brass_emoji property, or null. */
 export function ownEmoji(
@@ -78,7 +76,8 @@ export function ownEmoji(
 
 /**
  * The emoji a note's tab shows: its own, or else its kind's from the
- * settings (the default when that box is empty), or null for none.
+ * settings (a script's default when that box is empty; a type with no emoji
+ * shows none), or null for none.
  */
 export function tabEmoji(
   properties: Record<string, unknown> | undefined,
@@ -88,30 +87,35 @@ export function tabEmoji(
   const own = ownEmoji(properties);
   if (own !== null) return own;
   if (role === null) return null;
-  return settings[TAB_ICON_SETTINGS[role]].trim() || TAB_ICONS[role];
+  if (role === "script")
+    return settings.tabIconScript.trim() || TAB_ICONS.script;
+  const type = settings.noteTypes.find((item) => item.id === role);
+  return type?.emoji.trim() || null;
 }
 
 const ATTRIBUTE = "data-brass-tab-icon";
 
 /**
- * A note's role, from its own properties: what it says it is in its `brass`
- * property (#374), even in screenplay format, or else a script if it's a
- * screenplay, or else a character by its tags. Only a note that says
+ * A note's role, from its own properties: the type its `brass` property
+ * says (#374), even in screenplay format, or else a script if it's a
+ * screenplay, or else a type by its tags (#425). Only a note that says
  * nothing goes by its folder: a character in a character folder (#392).
  */
 export function tabRole(
   properties: Record<string, unknown> | undefined,
   isScript: boolean,
   inFolder: boolean,
+  types: readonly NoteTypeDef[] = PRESET_NOTE_TYPES,
 ): TabRole | null {
-  const type: NoteType | null = noteType(properties);
-  if (type !== null) return type;
-  const kind = pageKind(properties) ?? "";
-  if (kind !== "" && saysCharacter(properties)) return "character";
+  const kind = pageKind(properties);
+  const said = typeof kind === "string" ? kind.trim() : "";
+  if (said !== "") {
+    const type = noteTypeOf(properties, types);
+    if (type !== null) return type;
+    return isScript ? "script" : null;
+  }
   if (isScript) return "script";
-  return saysCharacter(properties) || (kind === "" && inFolder)
-    ? "character"
-    : null;
+  return noteTypeOf(properties, types) ?? (inFolder ? "character" : null);
 }
 
 export class TabIcons {
@@ -165,6 +169,7 @@ export class TabIcons {
       plugin.app.metadataCache.getFileCache(file)?.frontmatter,
       plugin.isScreenplayFile(file),
       inCharacterFolder(file.path, plugin.settings.characterFolders),
+      plugin.settings.noteTypes,
     );
   }
 }

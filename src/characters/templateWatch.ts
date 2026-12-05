@@ -15,23 +15,29 @@
  * limitations under the License.
  */
 
-import { saysCharacter } from "./catalogue";
-
 /*
- * A note becoming a character note (#424). Brass only knows what a note
+ * A note becoming a character note or another type (#424, #425). Brass only knows what a note
  * said before if it saw the note open, so a note changed elsewhere (sync,
  * another plugin, a note never opened) is never taken for one the writer
  * just made a character. Each check looks at that one note's properties.
  */
 
-export class CharacterWatch {
-  /** Path → whether it said character; null when that's not known yet. */
-  private readonly known = new Map<string, boolean | null>();
+/** What isn't known yet about a note opened before Obsidian read it. */
+const UNKNOWN = Symbol("unknown");
+
+export class NoteTypeWatch {
+  /** Path → the type it had (null for none), or UNKNOWN. */
+  private readonly known = new Map<string, string | null | typeof UNKNOWN>();
+
+  constructor(
+    private readonly typeOf: (
+      frontmatter: Record<string, unknown> | undefined,
+    ) => string | null,
+  ) {}
 
   /**
-   * A note was opened. `frontmatter` is undefined before Obsidian has read
-   * it; a note with nothing in it (just made) is known not to be a
-   * character.
+   * A note was opened. `read` is false before Obsidian has read it; a note
+   * with nothing in it (just made) is known to have no type.
    */
   opened(
     path: string,
@@ -39,23 +45,28 @@ export class CharacterWatch {
     read: boolean,
     empty: boolean,
   ): void {
-    if (this.known.get(path) != null) return;
-    if (read) this.known.set(path, saysCharacter(frontmatter));
-    else this.known.set(path, empty ? false : null);
+    const before = this.known.get(path);
+    if (before !== undefined && before !== UNKNOWN) return;
+    if (read) this.known.set(path, this.typeOf(frontmatter));
+    else this.known.set(path, empty ? null : UNKNOWN);
   }
 
-  /** Obsidian read a note again: true when it just became a character. */
-  changed(path: string, frontmatter: Record<string, unknown> | undefined) {
-    if (!this.known.has(path)) return false;
+  /** Obsidian read a note again: the type it just got, or null. */
+  changed(
+    path: string,
+    frontmatter: Record<string, unknown> | undefined,
+  ): string | null {
+    if (!this.known.has(path)) return null;
     const before = this.known.get(path);
-    const now = saysCharacter(frontmatter);
+    const now = this.typeOf(frontmatter);
     this.known.set(path, now);
-    return before === false && now;
+    return before !== UNKNOWN && now !== null && now !== before ? now : null;
   }
 
   renamed(oldPath: string, path: string): void {
     if (!this.known.has(oldPath)) return;
-    this.known.set(path, this.known.get(oldPath) ?? null);
+    const before = this.known.get(oldPath);
+    this.known.set(path, before === undefined ? UNKNOWN : before);
     this.known.delete(oldPath);
   }
 
@@ -107,7 +118,7 @@ export function characterFromNote(
   basename: string,
   frontmatter: Record<string, unknown> | undefined,
 ): { character: string; project: string } {
-  const named = /^(.*?)\s*\(Character in (.+)\)$/u.exec(basename);
+  const named = /^(.*?)\s*\([^()]* in (.+)\)$/u.exec(basename);
   const fromProperty =
     typeof frontmatter?.character === "string"
       ? frontmatter.character.trim()

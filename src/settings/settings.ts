@@ -22,6 +22,7 @@ import {
   screenplayFontOptions,
 } from "../editor/screenplayFont";
 import { Modal, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
+import type { TAbstractFile, TFile } from "obsidian";
 import { triggerProblem } from "../editor/triggers";
 import {
   DEFAULT_EXCLUDED_TAGS,
@@ -64,7 +65,7 @@ import {
   normalizeCleanExportOptions,
   type CleanExportOptions,
 } from "../export/fountain";
-import { coreTemplatesFolder, isTemplateCandidate } from "../characters/vault";
+import { coreTemplatesFolder } from "../characters/vault";
 import type { PageSize } from "../screenplay/model";
 import type { ThreadDeleteLeaves } from "../screenplay/threads";
 import {
@@ -91,6 +92,16 @@ import {
 } from "../projects/characterFolders";
 import { DEFAULT_LEFT_OFF_TEXT, leftOffProblem } from "../screenplay/leftOff";
 import { TAB_ICONS, TAB_ICON_SETTINGS } from "../ui/tabIcons";
+import {
+  BUILT_IN_TYPES,
+  PRESET_NOTE_TYPES,
+  isBuiltInType,
+  normalizeNoteTypes,
+  noteTypeId,
+  noteTypeIdProblem,
+  noteTypeTag,
+  type NoteTypeDef,
+} from "../characters/noteTypes";
 import {
   DEFAULT_PLAIN_LINKS,
   DEFAULT_SHOWN_TEXT,
@@ -200,11 +211,10 @@ export interface BrassSettings {
   tabIcons: boolean;
   /** A script's view button goes Fountain, script, reading (#406). */
   threeWayViewButton: boolean;
-  /** Each kind's tab emoji (#404); empty means the default. */
+  /** A script's tab emoji (#404); empty means the default. */
   tabIconScript: string;
-  tabIconOutline: string;
-  tabIconBoneyard: string;
-  tabIconCharacter: string;
+  /** Character, outline, boneyard and the writer's own types (#425). */
+  noteTypes: NoteTypeDef[];
   /** Each project's character folder (#392): project path -> folder path. */
   characterFolders: CharacterFolders;
   /** A character line in capitals set to action gets sentence case (#390). */
@@ -283,11 +293,10 @@ export interface BrassSettings {
   minutesPerPage: number;
   updateDelayMs: number;
   characterFolder: string;
-  characterTemplate: string;
-  /** A note with nothing in it becomes a character note (#424). */
-  characterTemplateEmpty: CharacterTemplateWhen;
-  /** A note with text becomes a character note (#424). */
-  characterTemplateText: CharacterTemplateWhen;
+  /** A note with nothing in it gets a type (#424, #425). */
+  noteTemplateEmpty: CharacterTemplateWhen;
+  /** A note with text gets a type (#424, #425). */
+  noteTemplateText: CharacterTemplateWhen;
   /** What "Export to clean Fountain" removes. */
   cleanExport: CleanExportOptions;
   /** What "Export clean PDF" (and the page preview) removes. */
@@ -535,9 +544,7 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   tabIcons: true,
   threeWayViewButton: true,
   tabIconScript: TAB_ICONS.script,
-  tabIconOutline: TAB_ICONS.outline,
-  tabIconBoneyard: TAB_ICONS.boneyard,
-  tabIconCharacter: TAB_ICONS.character,
+  noteTypes: PRESET_NOTE_TYPES.map((type) => ({ ...type })),
   characterFolders: {},
   sentenceCaseCharacters: true,
   sentenceCaseLines: "no-dialogue",
@@ -585,9 +592,8 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   minutesPerPage: 1,
   updateDelayMs: 300,
   characterFolder: "Characters",
-  characterTemplate: "",
-  characterTemplateEmpty: "auto",
-  characterTemplateText: "ask",
+  noteTemplateEmpty: "auto",
+  noteTemplateText: "ask",
   cleanExport: { ...DEFAULT_CLEAN_EXPORT_OPTIONS },
   cleanExportPdf: { ...DEFAULT_CLEAN_EXPORT_OPTIONS_PDF },
   cleanExportFdx: { ...DEFAULT_CLEAN_EXPORT_OPTIONS_FDX },
@@ -750,10 +756,38 @@ export function migrateSettings(
   ) {
     settings.outlineLinkPlacement = DEFAULT_SETTINGS.outlineLinkPlacement;
   }
-  for (const key of [
+  // Each kind's emoji and the character template were settings of their
+  // own before note types (#425).
+  const carried: Record<string, Partial<NoteTypeDef>> = {};
+  for (const id of BUILT_IN_TYPES) {
+    const old = {
+      character: "tabIconCharacter",
+      outline: "tabIconOutline",
+      boneyard: "tabIconBoneyard",
+    }[id];
+    const emoji = rest[old];
+    if (typeof emoji === "string" && emoji.trim())
+      carried[id] = { emoji: emoji.trim() };
+  }
+  if (
+    typeof rest.characterTemplate === "string" &&
+    rest.characterTemplate.trim()
+  )
+    carried.character = {
+      ...carried.character,
+      template: rest.characterTemplate.trim(),
+    };
+  settings.noteTypes = normalizeNoteTypes(rest.noteTypes, carried);
+  for (const old of [
+    "tabIconCharacter",
+    "tabIconOutline",
+    "tabIconBoneyard",
+    "characterTemplate",
     "characterTemplateEmpty",
     "characterTemplateText",
-  ] as const)
+  ])
+    delete (settings as Record<string, unknown>)[old];
+  for (const key of ["noteTemplateEmpty", "noteTemplateText"] as const)
     if (!isCharacterTemplateWhen(rest[key]))
       settings[key] = DEFAULT_SETTINGS[key];
   if (!isThreadDisplay(rest.threadDisplay)) {
@@ -907,6 +941,8 @@ const ENTER_TARGETS_KEY = "enterTargetsTable";
 const HOTKEYS_NAME = "Keyboard shortcuts";
 const HOTKEYS_KEY = "hotkeysAction";
 const SLUG_ORDER_NAME = "Order of slug suggestions";
+const NOTE_TYPES_NAME = "Note types";
+const NOTE_TYPES_KEY = "noteTypeList";
 const SLUG_ORDER_KEY = "slugOrderList";
 const COMMANDS_NAME = "Commands in the command palette";
 const COMMANDS_KEY = "commandPaletteList";
@@ -924,6 +960,7 @@ const NAMED_ITEM_KEYS: Record<string, string> = {
   [COMMANDS_NAME]: COMMANDS_KEY,
   [PHONE_BUTTONS_NAME]: PHONE_BUTTONS_KEY,
   [CLEAN_EXPORT_NAME]: CLEAN_EXPORT_KEY,
+  [NOTE_TYPES_NAME]: NOTE_TYPES_KEY,
 };
 
 /** A sub-section heading inside a settings section (collapsible). */
@@ -963,9 +1000,6 @@ export const SETTING_SECTIONS: {
       "threadColor",
       "tabIcons",
       "tabIconScript",
-      "tabIconOutline",
-      "tabIconBoneyard",
-      "tabIconCharacter",
     ],
   },
   {
@@ -1071,12 +1105,11 @@ export const SETTING_SECTIONS: {
   },
   {
     heading: "Character pages",
-    keys: [
-      "characterFolder",
-      "characterTemplate",
-      "characterTemplateEmpty",
-      "characterTemplateText",
-    ],
+    keys: ["characterFolder"],
+  },
+  {
+    heading: "Note types",
+    keys: [NOTE_TYPES_KEY, "noteTemplateEmpty", "noteTemplateText"],
   },
   {
     heading: "Other plugins",
@@ -1119,6 +1152,7 @@ export function storedKeys(key: string): (keyof BrassSettings)[] {
   }
   if (key === SLUG_FILL_KEY) return ["slugFillTime", "slugFillModifier"];
   if (key === SLUG_ORDER_KEY) return ["slugSuggestionOrder"];
+  if (key === NOTE_TYPES_KEY) return ["noteTypes"];
   if (key === PHONE_BUTTONS_KEY) return ["phoneButtonItems"];
   if (key === CLEAN_EXPORT_KEY) return Object.values(CLEAN_EXPORT_KEYS);
   if (key === COMMANDS_KEY) return ["commandVisibility", "showAllCommands"];
@@ -1922,6 +1956,146 @@ export class BrassSettingTab extends PluginSettingTab {
     draw();
   }
 
+  /**
+   * The note types (#425): a row each with its name, brass value, emoji,
+   * tag and template, and a button to add one.
+   */
+  private renderNoteTypes(setting: Setting): void {
+    setting.settingEl.addClass("brass-note-types");
+    const list = setting.settingEl.createDiv({ cls: "brass-note-type-list" });
+    const templatesFolder = coreTemplatesFolder(this.app);
+    const save = async (): Promise<void> => {
+      await this.plugin.saveSettings();
+      this.plugin.tabIcons.refresh();
+      this.plugin.refreshProjectNotes();
+    };
+    const draw = (): void => {
+      list.empty();
+      const types = this.plugin.settings.noteTypes;
+      types.forEach((type, at) => {
+        const row = new Setting(list).setClass("brass-note-type");
+        row.setName(`${type.emoji ? `${type.emoji} ` : ""}${type.name}`);
+        row.setDesc(`brass: ${type.id}${type.tag ? ` or #${type.tag}` : ""}`);
+        const builtIn = isBuiltInType(type.id);
+        row.addText((text) => {
+          text.setPlaceholder("Name").setValue(type.name);
+          text.inputEl.setAttribute("aria-label", "Name");
+          text.inputEl.addEventListener("change", () => {
+            const name = text.getValue().trim();
+            if (!name) {
+              text.setValue(type.name);
+              return;
+            }
+            if (!builtIn) {
+              const id = noteTypeId(name);
+              const problem = noteTypeIdProblem(id, types, at);
+              if (problem !== null) {
+                new Notice(`Brass: ${problem}`);
+                text.setValue(type.name);
+                return;
+              }
+              type.id = id;
+            }
+            type.name = name;
+            void save();
+            draw();
+          });
+        });
+        row.addText((text) => {
+          text.setPlaceholder("Emoji").setValue(type.emoji);
+          text.inputEl.addClass("brass-note-type-emoji");
+          text.inputEl.setAttribute("aria-label", "Emoji");
+          text.inputEl.addEventListener("change", () => {
+            type.emoji = text.getValue().trim();
+            void save();
+            draw();
+          });
+        });
+        row.addText((text) => {
+          text.setPlaceholder("Tag").setValue(type.tag ? `#${type.tag}` : "");
+          text.inputEl.setAttribute("aria-label", "Tag");
+          text.inputEl.addEventListener("change", () => {
+            type.tag = noteTypeTag(text.getValue());
+            void save();
+            draw();
+          });
+        });
+        row.addText((text) => {
+          text
+            .setPlaceholder(
+              type.id === "character" ? "Built-in template" : "Template",
+            )
+            .setValue(type.template);
+          text.inputEl.setAttribute("aria-label", "Template note");
+          text.inputEl.addEventListener("change", () => {
+            type.template = text.getValue().trim();
+            void save();
+          });
+          row.addExtraButton((button) =>
+            button
+              .setIcon("file-search")
+              .setTooltip("Pick from your templates folder")
+              .onClick(() => {
+                const files = templatesFolder
+                  ? templateNotes(this.app, templatesFolder)
+                  : [];
+                if (files.length === 0) {
+                  new Notice(
+                    templatesFolder
+                      ? `No notes in ${templatesFolder}.`
+                      : "Set a template folder in the core Templates plugin to pick from a list, or type the note's name.",
+                  );
+                  return;
+                }
+                new TemplatePickModal(this.app, files, (file) => {
+                  type.template = file.path;
+                  text.setValue(file.path);
+                  void save();
+                }).open();
+              }),
+          );
+        });
+        if (!builtIn)
+          row.addExtraButton((button) =>
+            button
+              .setIcon("trash")
+              .setTooltip(`Remove ${type.name}`)
+              .onClick(() => {
+                types.splice(at, 1);
+                void save();
+                draw();
+              }),
+          );
+      });
+      new Setting(list)
+        .addButton((button) =>
+          button.setButtonText("Add note type").onClick(() => {
+            let n = 1;
+            while (types.some((type) => type.id === `type-${n}`)) n++;
+            types.push({
+              id: `type-${n}`,
+              name: `Type ${n}`,
+              emoji: "",
+              template: "",
+              tag: "",
+            });
+            void save();
+            draw();
+          }),
+        )
+        .addButton((button) =>
+          button.setButtonText("Add missing presets").onClick(() => {
+            for (const preset of PRESET_NOTE_TYPES)
+              if (!types.some((type) => type.id === preset.id))
+                types.push({ ...preset });
+            void save();
+            draw();
+          }),
+        );
+    };
+    draw();
+  }
+
   private async saveSlugOrder(order: SlugSuggestionKind[]): Promise<void> {
     this.plugin.settings.slugSuggestionOrder = slugOrder(order);
     await this.plugin.saveSettings();
@@ -2201,7 +2375,6 @@ export class BrassSettingTab extends PluginSettingTab {
   }
 
   private flatDefinitions(): SettingDefinitionItem[] {
-    const templatesFolder = coreTemplatesFolder(this.app);
     return [
       {
         name: "Open .fountain files as screenplays",
@@ -2428,30 +2601,23 @@ export class BrassSettingTab extends PluginSettingTab {
       },
       {
         name: "Show icons on tabs",
-        desc: "Tabs show an emoji before a script, an outline, a boneyard and a character, so you can tell them apart when the names are cut off. Pick the emoji below. A note can have its own: add the property brass_emoji, for example brass_emoji: 👻. A note's properties come first: brass: outline, brass: boneyard or brass: character, or the tag Character in its tags property. After that, every file in a project's character folder is a character. Set that folder with the command Set character folder.",
+        desc: "Tabs show an emoji before a script and each note type (character, outline, research…), so you can tell them apart when the names are cut off. Pick each type's emoji under Note types. A note can have its own: add the property brass_emoji, for example brass_emoji: 👻. A note's properties come first: brass: research, or a type's tag in its tags property. After that, every file in a project's character folder is a character. Set that folder with the command Set character folder.",
         control: {
           type: "toggle",
           key: "tabIcons",
           defaultValue: DEFAULT_SETTINGS.tabIcons,
         },
       },
-      ...(
-        [
-          ["script", "Script emoji", "Shown on a script's tab."],
-          ["outline", "Outline emoji", "Shown on an outline's tab."],
-          ["boneyard", "Boneyard emoji", "Shown on a boneyard's tab."],
-          ["character", "Character emoji", "Shown on a character's tab."],
-        ] as const
-      ).map(([role, name, desc]) => ({
-        name,
-        desc: `${desc} Leave it empty for ${TAB_ICONS[role]}.`,
+      {
+        name: "Script emoji",
+        desc: `Shown on a script's tab. Leave it empty for ${TAB_ICONS.script}.`,
         control: {
-          type: "text" as const,
-          key: TAB_ICON_SETTINGS[role],
-          placeholder: TAB_ICONS[role],
-          defaultValue: DEFAULT_SETTINGS[TAB_ICON_SETTINGS[role]],
+          type: "text",
+          key: TAB_ICON_SETTINGS.script,
+          placeholder: TAB_ICONS.script,
+          defaultValue: DEFAULT_SETTINGS.tabIconScript,
         },
-      })),
+      },
       {
         name: "Change capitals to sentence case",
         desc: "When a line in capitals in the character column is set to action or a wryly, HELIOS FLASHES A GRIN. becomes Helios flashes a grin. This applies to the Set line to commands, the phone toolbar's Action button and Cycle. Links, threads and variables don't change. Off: the text keeps its capitals.",
@@ -2870,36 +3036,28 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "Character page template",
-        desc: `A note to start new character pages from. Leave empty to use the built-in one. Type to search ${templatesFolder ? `your templates folder (${templatesFolder})` : "your vault (setting a folder in the core Templates plugin narrows this)"}. In the template, these are filled in for you: {{character}}, {{cue}}, {{title}}, {{screenplay}}, {{project}}, {{project_link}}, {{date}}, {{time}}.`,
+        name: NOTE_TYPES_NAME,
+        desc: "Kinds of notes Brass knows. A note is a type when its brass property says so (brass: research) or its tags property has the type's tag. Each type has a tab emoji and a template. Character pages Brass makes from a script start from the character template. Character, outline and boneyard can't be removed: Brass has its own features for them, and only the brass property turns on what outlines and boneyards do.",
+        render: (setting) => this.renderNoteTypes(setting),
+      },
+      {
+        name: "When an empty note gets a type",
+        desc: "When you give a note with nothing in it a type (brass: character, or the type's tag), Brass can fill it from that type's template.",
         control: {
-          type: "file",
-          key: "characterTemplate",
-          placeholder: templatesFolder
-            ? `${templatesFolder}/…`
-            : "Search for a template note",
-          defaultValue: DEFAULT_SETTINGS.characterTemplate,
-          filter: (file) => isTemplateCandidate(file, templatesFolder),
+          type: "dropdown",
+          key: "noteTemplateEmpty",
+          options: CHARACTER_TEMPLATE_WHEN_LABELS,
+          defaultValue: DEFAULT_SETTINGS.noteTemplateEmpty,
         },
       },
       {
-        name: "When an empty note becomes a character note",
-        desc: "When you give a note with nothing in it the character property (brass: character) or the Character tag, Brass can fill it from the character page template.",
+        name: "When a note with text gets a type",
+        desc: "The same for a note that already has text. The template goes below what's there, and its properties are added where the note doesn't have them. You can also add it any time with Note type: Add template.",
         control: {
           type: "dropdown",
-          key: "characterTemplateEmpty",
+          key: "noteTemplateText",
           options: CHARACTER_TEMPLATE_WHEN_LABELS,
-          defaultValue: DEFAULT_SETTINGS.characterTemplateEmpty,
-        },
-      },
-      {
-        name: "When a note with text becomes a character note",
-        desc: "The same for a note that already has text. The template goes below what's there, and its properties are added where the note doesn't have them. You can also add it any time with Character: Add character template.",
-        control: {
-          type: "dropdown",
-          key: "characterTemplateText",
-          options: CHARACTER_TEMPLATE_WHEN_LABELS,
-          defaultValue: DEFAULT_SETTINGS.characterTemplateText,
+          defaultValue: DEFAULT_SETTINGS.noteTemplateText,
         },
       },
       {
@@ -3061,13 +3219,7 @@ export class BrassSettingTab extends PluginSettingTab {
         return;
       }
       this.plugin.settings[key] = trimmed;
-    } else if (key === "characterTemplate") {
-      if (typeof value !== "string") return;
-      this.plugin.settings.characterTemplate = value.trim();
-    } else if (
-      key === "characterTemplateEmpty" ||
-      key === "characterTemplateText"
-    ) {
+    } else if (key === "noteTemplateEmpty" || key === "noteTemplateText") {
       if (!isCharacterTemplateWhen(value)) return;
       this.plugin.settings[key] = value;
     } else if (key === "outlineLinkPlacement") {
@@ -3234,5 +3386,61 @@ export class BrassSettingTab extends PluginSettingTab {
           Math.max(0, Math.round(value)),
         );
     }
+  }
+}
+
+/** The notes in the templates folder and its subfolders (#425). */
+function templateNotes(app: App, folder: string): TFile[] {
+  const files: TFile[] = [];
+  const walk = (item: TAbstractFile | null): void => {
+    if (item === null) return;
+    if ("children" in item && Array.isArray(item.children))
+      for (const child of item.children as TAbstractFile[]) walk(child);
+    else if ((item as TFile).extension === "md") files.push(item as TFile);
+  };
+  walk(app.vault.getAbstractFileByPath(folder));
+  return files.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** A list of template notes to pick from, narrowed by typing. */
+class TemplatePickModal extends Modal {
+  constructor(
+    app: App,
+    private readonly files: TFile[],
+    private readonly picked: (file: TFile) => void,
+  ) {
+    super(app);
+  }
+
+  onOpen(): void {
+    this.setTitle("Pick a template");
+    const input = this.contentEl.createEl("input", {
+      type: "text",
+      attr: { placeholder: "Type to narrow", "aria-label": "Search templates" },
+    });
+    input.addClass("brass-template-search");
+    const list = this.contentEl.createDiv({ cls: "brass-template-list" });
+    const draw = (): void => {
+      list.empty();
+      const wanted = input.value.trim().toLowerCase();
+      for (const file of this.files) {
+        if (wanted && !file.path.toLowerCase().includes(wanted)) continue;
+        const row = list.createEl("button", {
+          text: file.path,
+          cls: "brass-template-item",
+        });
+        row.addEventListener("click", () => {
+          this.close();
+          this.picked(file);
+        });
+      }
+    };
+    input.addEventListener("input", draw);
+    draw();
+    window.setTimeout(() => input.focus(), 0);
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
   }
 }

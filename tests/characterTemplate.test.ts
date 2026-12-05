@@ -17,47 +17,90 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  CharacterWatch,
+  NoteTypeWatch,
   addTemplateBody,
   characterFromNote,
   isBlankBody,
   splitProperties,
 } from "../src/characters/templateWatch";
 import { renderCharacterTemplate } from "../src/characters/catalogue";
+import {
+  PRESET_NOTE_TYPES,
+  noteTypeIdProblem,
+  noteTypeId,
+  normalizeNoteTypes,
+  noteTypeOf,
+} from "../src/characters/noteTypes";
 
-describe("CharacterWatch (#424)", () => {
+const typeOf = (fm: Record<string, unknown> | undefined) =>
+  noteTypeOf(fm, PRESET_NOTE_TYPES);
+
+describe("NoteTypeWatch (#424, #425)", () => {
   it("sees a note it watched become a character", () => {
-    const watch = new CharacterWatch();
+    const watch = new NoteTypeWatch(typeOf);
     watch.opened("a.md", {}, true, false);
-    expect(watch.changed("a.md", { tags: ["idea"] })).toBe(false);
-    expect(watch.changed("a.md", { brass: "character" })).toBe(true);
-    expect(watch.changed("a.md", { brass: "character" })).toBe(false);
+    expect(watch.changed("a.md", { tags: ["idea"] })).toBeNull();
+    expect(watch.changed("a.md", { brass: "character" })).toBe("character");
+    expect(watch.changed("a.md", { brass: "character" })).toBeNull();
   });
 
   it("counts the Character tag", () => {
-    const watch = new CharacterWatch();
+    const watch = new NoteTypeWatch(typeOf);
     watch.opened("a.md", undefined, true, false);
-    expect(watch.changed("a.md", { tags: ["character"] })).toBe(true);
+    expect(watch.changed("a.md", { tags: ["character"] })).toBe("character");
   });
 
   it("ignores notes it never saw open", () => {
-    const watch = new CharacterWatch();
-    expect(watch.changed("b.md", { brass: "character" })).toBe(false);
+    const watch = new NoteTypeWatch(typeOf);
+    expect(watch.changed("b.md", { brass: "character" })).toBeNull();
   });
 
   it("an unread note with text is unknown; an empty new note is not a character", () => {
-    const watch = new CharacterWatch();
+    const watch = new NoteTypeWatch(typeOf);
     watch.opened("old.md", undefined, false, false);
-    expect(watch.changed("old.md", { brass: "character" })).toBe(false);
+    expect(watch.changed("old.md", { brass: "character" })).toBeNull();
     watch.opened("new.md", undefined, false, true);
-    expect(watch.changed("new.md", { brass: "character" })).toBe(true);
+    expect(watch.changed("new.md", { brass: "character" })).toBe("character");
   });
 
   it("follows renames", () => {
-    const watch = new CharacterWatch();
+    const watch = new NoteTypeWatch(typeOf);
     watch.opened("a.md", {}, true, false);
     watch.renamed("a.md", "b.md");
-    expect(watch.changed("b.md", { brass: "character" })).toBe(true);
+    expect(watch.changed("b.md", { brass: "character" })).toBe("character");
+  });
+});
+
+describe("note types (#425)", () => {
+  it("sees a note change type", () => {
+    const watch = new NoteTypeWatch(typeOf);
+    watch.opened("a.md", { brass: "research" }, true, false);
+    expect(watch.changed("a.md", { brass: "one-pager" })).toBe("one-pager");
+  });
+
+  it("turns names into brass values and checks them", () => {
+    expect(noteTypeId(" Beat Sheet! ")).toBe("beat-sheet");
+    expect(noteTypeIdProblem("research", PRESET_NOTE_TYPES, 0)).toMatch(
+      /already/u,
+    );
+    expect(noteTypeIdProblem("screenplay-project", [], 0)).toMatch(
+      /already uses/u,
+    );
+    expect(noteTypeIdProblem("", [], 0)).not.toBeNull();
+  });
+
+  it("keeps the built-in types and drops repeats", () => {
+    const types = normalizeNoteTypes([
+      { id: "research", name: "Research" },
+      { id: "research", name: "Again" },
+      { id: "", name: "Blank" },
+    ]);
+    expect(types.map((type) => type.id)).toEqual([
+      "character",
+      "outline",
+      "boneyard",
+      "research",
+    ]);
   });
 });
 

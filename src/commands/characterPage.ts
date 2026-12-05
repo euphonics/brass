@@ -24,6 +24,7 @@ import {
   openCharacterPage,
 } from "../characters/vault";
 import { loadScreenplayContext } from "../projects/vault";
+import { typeTemplate } from "../characters/noteTypes";
 import { characterNameFromCue } from "../screenplay/characterExtension";
 import { buildScreenplayIndex, rankUsages } from "../screenplay/indexer";
 import { PickerModal } from "../ui/pickers";
@@ -109,7 +110,7 @@ async function ensureAndOpen(
     context.owner,
     context.scopeFiles,
     cue,
-    plugin.settings.characterTemplate,
+    typeTemplate(plugin.settings.noteTypes, "character"),
   );
   if (file === null) {
     new Notice(`Could not create or resolve the character page for ${cue}.`);

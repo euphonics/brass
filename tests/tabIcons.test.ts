@@ -73,14 +73,17 @@ describe("tab icons (#364)", () => {
     expect(migrateSettings({ tabIcons: false }).tabIcons).toBe(false);
   });
 
-  it("lets the writer pick each kind's emoji, and a note its own (#404)", () => {
+  it("lets the writer pick each type's emoji, and a note its own (#404, #425)", () => {
     const defaults = migrateSettings(null);
-    expect(defaults.tabIconCharacter).toBe("🧍");
-    // The kind's emoji from the settings.
     expect(tabEmoji(undefined, "character", defaults)).toBe("🧍");
-    const picked = { ...defaults, tabIconCharacter: "🎭" };
+    const picked = {
+      ...defaults,
+      noteTypes: defaults.noteTypes.map((type) =>
+        type.id === "character" ? { ...type, emoji: "🎭" } : type,
+      ),
+    };
     expect(tabEmoji(undefined, "character", picked)).toBe("🎭");
-    // An empty box means the default.
+    // An empty script box means the default.
     const empty = { ...defaults, tabIconScript: "  " };
     expect(tabEmoji(undefined, "script", empty)).toBe("🎞️");
     // The note's own property comes first, even for a note of no kind.
@@ -89,8 +92,36 @@ describe("tab icons (#364)", () => {
     expect(tabEmoji({ brass_emoji: "" }, "outline", defaults)).toBe("📄");
     expect(tabEmoji({ brass_emoji: ["x"] }, null, defaults)).toBeNull();
     expect(tabEmoji(undefined, null, defaults)).toBeNull();
-    // Saved settings that aren't text go back to the default.
-    expect(migrateSettings({ tabIconOutline: 3 }).tabIconOutline).toBe("📄");
-    expect(migrateSettings({ tabIconOutline: "🗂️" }).tabIconOutline).toBe("🗂️");
+    expect(tabEmoji(undefined, "research", defaults)).toBe("🔎");
+  });
+
+  it("carries the old emoji and character template settings over (#425)", () => {
+    const old = migrateSettings({
+      tabIconOutline: "🗂️",
+      tabIconCharacter: "",
+      characterTemplate: "Templates/Char",
+    });
+    const byId = Object.fromEntries(old.noteTypes.map((t) => [t.id, t]));
+    expect(byId.outline?.emoji).toBe("🗂️");
+    expect(byId.character?.emoji).toBe("🧍");
+    expect(byId.character?.template).toBe("Templates/Char");
+    expect("tabIconOutline" in old).toBe(false);
+    expect("characterTemplate" in old).toBe(false);
+  });
+
+  it("finds custom types by brass value or tag (#425)", () => {
+    const types = migrateSettings(null).noteTypes;
+    expect(tabRole({ brass: "research" }, false, false, types)).toBe(
+      "research",
+    );
+    expect(tabRole({ tags: ["beat-sheet"] }, false, false, types)).toBe(
+      "beat-sheet",
+    );
+    expect(tabRole({ tags: "#Research/old" }, false, false, types)).toBe(
+      "research",
+    );
+    expect(tabRole({ brass: "nope" }, false, true, types)).toBeNull();
+    // A script stays a script, even tagged.
+    expect(tabRole({ tags: ["research"] }, true, false, types)).toBe("script");
   });
 });

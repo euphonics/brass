@@ -1483,3 +1483,38 @@ body {
   font-size: var(--font-ui-smaller);
   padding-inline: var(--size-2-2) var(--size-4-4);
 }
+
+/* Note types (#425): one row per type in settings. */
+.brass-note-types {
+  flex-wrap: wrap;
+}
+
+.brass-note-type-list {
+  flex-basis: 100%;
+}
+
+.brass-note-type .setting-item-control input[type="text"] {
+  width: 9em;
+}
+
+.brass-note-type .setting-item-control input.brass-note-type-emoji {
+  width: 3.5em;
+  text-align: center;
+}
+
+.brass-template-search {
+  width: 100%;
+  margin-bottom: var(--size-4-2);
+}
+
+.brass-template-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1);
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.brass-template-item {
+  justify-content: flex-start;
+}
