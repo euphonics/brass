@@ -24,17 +24,11 @@ import { filterPanel } from "./panelSearch";
 export const BRASS_PANEL_VIEW_TYPE = "brass-panel";
 
 /** The panel's tabs, in the order they show. */
-export const PANEL_TABS = [
-  "project",
-  "threads",
-  "placeholders",
-  "shown",
-] as const;
+export const PANEL_TABS = ["project", "placeholders", "shown"] as const;
 export type PanelTabName = (typeof PANEL_TABS)[number];
 
 const TAB_INFO: Record<PanelTabName, { label: string; icon: string }> = {
   project: { label: "Project notes", icon: "folder-open" },
-  threads: { label: "Threads", icon: "spool" },
   placeholders: { label: "Placeholders", icon: "dollar-sign" },
   shown: { label: "Show and hide", icon: "eye" },
 };
@@ -132,11 +126,9 @@ export class BrassPanelView extends ItemView {
     await super.setState(state, result);
   }
 
-  /** The tabs shown now: Threads only while threads are on. */
+  /** The tabs shown now. */
   private available(): PanelTabName[] {
-    return PANEL_TABS.filter(
-      (name) => name !== "threads" || this.plugin.settings.threadsEnabled,
-    );
+    return [...PANEL_TABS];
   }
 
   async onOpen(): Promise<void> {
@@ -161,7 +153,7 @@ export class BrassPanelView extends ItemView {
     this.contentEl.empty();
   }
 
-  /** Draw the row of tab buttons again (after Threads is turned on or off). */
+  /** Draw the row of tab buttons again . */
   drawBar(): void {
     const bar = this.bar;
     if (bar === null) return;

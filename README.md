@@ -47,8 +47,10 @@ same file. Reading view shows the script laid out like the page.
 
 Give setups and payoffs, recurring themes, and other linked moments a "thread"
 tag, like `[&photo]`, and jump between them anywhere in the script—or your
-other project documents. The Threads panel lists every place a thread appears,
-allowing you to follow connected beats and ideas.
+other project documents. Threads now come from the companion plugin
+[Arvnfig](https://github.com/euphonics/arvnfig), which draws them in every
+note; Brass keeps them out of the printed page and every export, and can
+hide them in each mode.
 
 ![A thread: typing && to tag a prop, going from one place it appears to the next, and the Threads panel](docs/images/threads.gif)
 
@@ -167,8 +169,8 @@ examples of the Fountain format.
   and synopses. Click one to go there; drag one to move the scene. The Brass
   button at the top hides or shows the sluglines.
 - The **Brass panel** (the Brass logo in the ribbon) has a tab each for
-  Project notes, Threads, Placeholders, and Show and hide (headings,
-  synopses and comments, per mode).
+  Project notes, Placeholders, and Show and hide (headings, synopses,
+  comments, threads and tasks, per mode).
 - **Project notes** lists the project's script, outline, boneyard and
   other notes, grouped by tag or folder. Run **Show project notes**.
   **Set current project** keeps it on one project wherever you go.
@@ -282,11 +284,11 @@ toolbar above the keyboard.
   them as text, so use a clean export (**Export to clean Fountain**,
   **Export clean PDF**, **Export to clean Final Draft FDX**) to remove them.
 - Lines starting with `~` are lyrics.
-- `[&name]` is a **thread**, a Brass addition: lines with the same name are
-  tied together (a setup and its payoff, a red herring). It shows as 🧵; click
-  it (or press Obsidian's Follow link hotkey on it) to go to the next place in
-  the note, Alt+click to go on through the project and notes linked to it.
-  **Show threads** lists every place in a sidebar. Exports leave threads out.
+- `[&name]` is a **thread**: lines with the same name are tied together (a
+  setup and its payoff, a red herring). The Arvnfig plugin draws them as 🧵,
+  goes from place to place and lists them in its Threads panel. Brass leaves
+  threads out of the preview, page count and every export (`[&gun|the
+pistol]` keeps "the pistol"), and Show and hide can hide them.
 - While Brass is turned off, `.fountain` files disappear from Obsidian's file
   list unless **Settings → Files and links → Detect all file extensions** is
   on.

@@ -17,6 +17,7 @@
 
 import { TFile, TFolder, setIcon } from "obsidian";
 import { PanelTab } from "./brassPanel";
+import { goToPlace } from "./goToPlace";
 import { variablesFolder } from "../editor/projectVariables";
 import { variableRanges } from "../editor/variables";
 
@@ -248,7 +249,7 @@ export class PlaceholdersTab extends PanelTab {
         placeEl.setAttribute("role", "button");
         placeEl.setAttribute("tabindex", "0");
         const go = (newTab: boolean): void => {
-          void this.plugin.threads.goTo(place.path, place.from, newTab);
+          void goToPlace(this.plugin.app, place.path, place.from, newTab);
         };
         placeEl.addEventListener("click", (event) =>
           go(event.ctrlKey || event.metaKey),

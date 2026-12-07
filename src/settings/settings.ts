@@ -72,7 +72,6 @@ import {
 } from "../export/fountain";
 import { coreTemplatesFolder } from "../characters/vault";
 import type { PageSize } from "../screenplay/model";
-import type { ThreadDeleteLeaves } from "../screenplay/threads";
 import {
   DEFAULT_PDF_BOLD,
   normalizePdfBold,
@@ -254,16 +253,6 @@ export interface BrassSettings {
   namesInAction: boolean;
   /** Where Link scene headings puts the outline link (#292). */
   outlineLinkPlacement: "heading" | "slugline";
-  /** Threads ([&name]): spool, suggestions, clicks, panel (#298). */
-  threadsEnabled: boolean;
-  /** How a thread shows in the editor (#298). */
-  threadDisplay: ThreadDisplay;
-  /** Typing "&&" in a screenplay becomes "[&" (#299). */
-  threadAmpersands: boolean;
-  /** Color of thread text and the raw mark; "" = the theme's orange. */
-  threadColor: string;
-  /** What deleting a thread from the Threads panel leaves (#342). */
-  threadDeleteLeaves: ThreadDeleteLeaves;
   /** Completr's suggestion popup stays closed in screenplay notes (#271). */
   quietCompletrInScripts: boolean;
   /** Extensions the script uses come before (V.O.), (O.S.) and the rest. */
@@ -576,11 +565,6 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   namesInAction: true,
   quietCompletrInScripts: true,
   outlineLinkPlacement: "heading",
-  threadsEnabled: true,
-  threadDisplay: "right",
-  threadAmpersands: true,
-  threadColor: "",
-  threadDeleteLeaves: "text",
   customExtensionsFirst: false,
   variablePrefix: "$",
   characterMentionPrefix: "+",
@@ -643,21 +627,6 @@ export type TabWithList = "pick" | "move";
 
 /** What Shift+Tab does inside a slugline or character cue (#287). */
 export type ShiftTabInside = "previous-part" | "nothing";
-
-/**
- * How a thread shows (#298): its text then the spool (default), the spool
- * then its text, the spool only, or the text only.
- */
-export type ThreadDisplay = "left" | "right" | "icon" | "text";
-
-function isThreadDisplay(value: unknown): value is ThreadDisplay {
-  return (
-    value === "left" ||
-    value === "right" ||
-    value === "icon" ||
-    value === "text"
-  );
-}
 
 /** What happens when a note becomes a character note (#424). */
 export type CharacterTemplateWhen = "auto" | "ask" | "never";
@@ -804,15 +773,6 @@ export function migrateSettings(
   for (const key of ["noteTemplateEmpty", "noteTemplateText"] as const)
     if (!isCharacterTemplateWhen(rest[key]))
       settings[key] = DEFAULT_SETTINGS[key];
-  if (!isThreadDisplay(rest.threadDisplay)) {
-    settings.threadDisplay = DEFAULT_SETTINGS.threadDisplay;
-  }
-  if (
-    rest.threadDeleteLeaves !== "text" &&
-    rest.threadDeleteLeaves !== "nothing"
-  ) {
-    settings.threadDeleteLeaves = DEFAULT_SETTINGS.threadDeleteLeaves;
-  }
   if (
     typeof rest.commandVisibility !== "object" ||
     rest.commandVisibility === null ||
@@ -1013,7 +973,6 @@ export const SETTING_SECTIONS: {
       "wrylyWidth",
       "bottomTypingMargin",
       "lineCommentColor",
-      "threadColor",
       "tabIcons",
       "tabIconScript",
     ],
@@ -1109,16 +1068,6 @@ export const SETTING_SECTIONS: {
   {
     heading: "Project notes",
     keys: ["projectNoteGroups", "projectNoteExcludedTags"],
-  },
-  {
-    heading: "Threads",
-    master: "threadsEnabled",
-    keys: [
-      "threadsEnabled",
-      "threadDisplay",
-      "threadAmpersands",
-      "threadDeleteLeaves",
-    ],
   },
   {
     heading: "Variables",
@@ -1563,7 +1512,6 @@ export class BrassSettingTab extends PluginSettingTab {
     }
     await this.plugin.saveSettings();
     this.plugin.applyScreenplayFont();
-    this.plugin.applyThreadSettings();
     this.plugin.applyCommandVisibility();
     this.plugin.refreshStatus();
     this.app.workspace.updateOptions();
@@ -2835,62 +2783,6 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "Use threads",
-        desc: "Threads ([&name]) tie places together across a script and its notes. On: each shows as a 🧵 you can click to go to the next place, [& lists the threads you've used, and the Threads panel and commands work. Off: [&name] stays plain text, and the other thread settings do nothing. Exports remove thread marks either way.",
-        control: {
-          type: "toggle",
-          key: "threadsEnabled",
-          defaultValue: DEFAULT_SETTINGS.threadsEnabled,
-        },
-      },
-      {
-        name: "Thread text",
-        desc: "How a thread shows: its text (its name, or its own text as in [&gun|the pistol]) before or after the 🧵, the text alone, or the 🧵 alone. With the 🧵 alone, the text shows while the cursor is in the thread. [&gun|] always shows the 🧵 only.",
-        control: {
-          type: "dropdown",
-          key: "threadDisplay",
-          options: {
-            right: "Text then 🧵",
-            left: "🧵 then text",
-            text: "Text only",
-            icon: "🧵 only",
-          },
-          defaultValue: DEFAULT_SETTINGS.threadDisplay,
-          disabled: () => !this.plugin.settings.threadsEnabled,
-        },
-      },
-      {
-        name: "Thread color",
-        desc: "The color of a thread's text, and of [&name] while you edit it. Leave it unset for your theme's orange.",
-        control: {
-          type: "color",
-          key: "threadColor",
-          defaultValue: DEFAULT_SETTINGS.threadColor,
-          disabled: () => !this.plugin.settings.threadsEnabled,
-        },
-      },
-      {
-        name: "Type && to start a thread",
-        desc: "In a screenplay and its project's notes (its outline, notes in its folder), typing && turns into [& and opens the thread list, so you don't have to reach for the bracket. Not after [ or a third &.",
-        control: {
-          type: "toggle",
-          key: "threadAmpersands",
-          defaultValue: DEFAULT_SETTINGS.threadAmpersands,
-          disabled: () => !this.plugin.settings.threadsEnabled,
-        },
-      },
-      {
-        name: "Deleting a thread leaves",
-        desc: "What the Threads panel's delete button leaves in your notes. Its text: [&gun|the pistol] becomes the pistol, and [&gun] goes. Nothing: both go, words and all.",
-        control: {
-          type: "dropdown",
-          key: "threadDeleteLeaves",
-          options: { text: "Its text", nothing: "Nothing" },
-          defaultValue: DEFAULT_SETTINGS.threadDeleteLeaves,
-          disabled: () => !this.plugin.settings.threadsEnabled,
-        },
-      },
-      {
         name: "Turn off Completr in screenplays",
         desc: "Completr (a word-completion plugin) opens its own list while you type, on top of Brass's. On: Completr stays quiet in screenplay notes and works as usual in every other note. Does nothing if Completr isn't installed.",
         control: {
@@ -3249,10 +3141,6 @@ export class BrassSettingTab extends PluginSettingTab {
     } else if (key === "projectNoteExcludedTags") {
       if (typeof value !== "string") return;
       this.plugin.settings.projectNoteExcludedTags = value.trim();
-    } else if (key === "threadColor") {
-      if (typeof value !== "string") return;
-      this.plugin.settings.threadColor = value.trim();
-      this.plugin.applyScreenplayFont();
     } else if (key === "lineCommentColor") {
       if (typeof value !== "string") return;
       this.plugin.settings.lineCommentColor = value.trim();
@@ -3281,12 +3169,6 @@ export class BrassSettingTab extends PluginSettingTab {
     } else if (key === "outlineLinkPlacement") {
       if (value !== "heading" && value !== "slugline") return;
       this.plugin.settings.outlineLinkPlacement = value;
-    } else if (key === "threadDisplay") {
-      if (!isThreadDisplay(value)) return;
-      this.plugin.settings.threadDisplay = value;
-    } else if (key === "threadDeleteLeaves") {
-      if (value !== "text" && value !== "nothing") return;
-      this.plugin.settings.threadDeleteLeaves = value;
     } else if (
       key === "shiftTabInsideScript" ||
       key === "shiftTabInsidePlain"
@@ -3314,9 +3196,6 @@ export class BrassSettingTab extends PluginSettingTab {
 
     await this.plugin.saveSettings();
     if (key === "showAllCommands") this.plugin.applyCommandVisibility();
-    if (key === "threadsEnabled" || key === "threadDisplay") {
-      this.plugin.applyThreadSettings();
-    }
     // A section's on/off setting dims the rest of it (#306).
     if (SETTING_SECTIONS.some((section) => section.master === key)) {
       this.update();
@@ -3410,8 +3289,6 @@ export class BrassSettingTab extends PluginSettingTab {
       case "fuzzyCharacterGroups":
       case "spacePicksCharacter":
       case "quietCompletrInScripts":
-      case "threadsEnabled":
-      case "threadAmpersands":
       case "offerFullSlugs":
       case "markCapitalsAsAction":
       case "statusBarEnabled":

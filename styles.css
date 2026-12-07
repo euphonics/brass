@@ -220,29 +220,6 @@
   color: var(--text-accent);
 }
 
-/* Threads ("[&name]"), a Brass addition: a small ðŸ§µ that goes to the
-   next place in the thread; the text, in its own color, while the cursor is
-   on it. A snippet can set --brass-thread-color. */
-body {
-  --brass-thread-color: var(--color-orange);
-}
-.markdown-source-view.mod-cm6 .brass-thread,
-.markdown-rendered .brass-thread {
-  cursor: pointer;
-  font-size: 0.85em;
-  opacity: 0.8;
-  padding-inline: 1px;
-}
-.markdown-source-view.mod-cm6 .brass-thread:hover,
-.markdown-rendered .brass-thread:hover {
-  opacity: 1;
-}
-.markdown-source-view.mod-cm6 .brass-thread-text,
-.markdown-source-view.mod-cm6 .brass-thread-text * {
-  color: var(--brass-thread-color);
-  opacity: 1;
-  text-decoration: none;
-}
 /* Threads panel (sidebar): a tree like Obsidian's search results. */
 .brass-threads {
   padding: var(--size-4-2);
@@ -457,10 +434,6 @@ body {
 }
 .brass-threads-empty {
   color: var(--text-muted);
-}
-.brass-thread-count {
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
 }
 
 /* Line comments ("// note"), a Brass addition to Fountain: faded,
@@ -1166,38 +1139,6 @@ body {
   cursor: pointer;
 }
 
-/* A thread with text, "[&gun|the pistol]": the spool, then its text at
-   the script's size. */
-.markdown-source-view.mod-cm6 .brass-thread.brass-thread-with-text,
-.markdown-rendered .brass-thread.brass-thread-with-text {
-  font-size: inherit;
-  opacity: 1;
-}
-.brass-thread-spool {
-  font-size: 0.85em;
-  opacity: 0.8;
-}
-.brass-thread-alias {
-  margin-inline-start: 0.15em;
-  color: var(--brass-thread-color);
-  text-decoration: underline dotted var(--text-faint);
-  text-underline-offset: 0.2em;
-}
-
-/* A thread without text, "[&gun]": its name in the thread color, at the
-   script's size. */
-.brass-thread-name {
-  margin-inline-start: 0.15em;
-  color: var(--brass-thread-color);
-}
-
-/* Thread text before the spool (#298): the gap moves to the other side. */
-.brass-thread-right .brass-thread-name,
-.brass-thread-right .brass-thread-alias {
-  margin-inline-start: 0;
-  margin-inline-end: 0.15em;
-}
-
 /* Settings: Commands in the command palette (#296). */
 .brass-command-setting {
   flex-wrap: wrap;
@@ -1218,18 +1159,6 @@ body {
   gap: var(--size-4-1);
   cursor: pointer;
   font-size: var(--font-ui-small);
-}
-
-/* Text only (#301): no spool, so no gap. */
-.brass-thread-text-only .brass-thread-name,
-.brass-thread-text-only .brass-thread-alias {
-  margin-inline: 0;
-}
-
-/* A line starting "[&name]: text" reads to Markdown as a link reference,
-   which Obsidian draws small: keep it the size of the text around it. */
-.markdown-source-view.mod-cm6 .cm-line.HyperMD-footnote.brass-thread-line {
-  font-size: inherit;
 }
 
 /* Phones and tablets: element buttons under a script (src/editor/phoneBar.ts). */
@@ -1283,37 +1212,6 @@ body {
 }
 .brass-phone-bar-row > :last-child {
   margin-inline-end: auto;
-}
-
-/* Fountain emphasis inside a thread's text (#338). */
-.brass-thread-italic {
-  font-style: italic;
-}
-.brass-thread-bold {
-  font-weight: bold;
-}
-.brass-thread-underline {
-  text-decoration: underline;
-}
-.brass-threads-delete {
-  flex: 0 0 auto;
-  opacity: 0.4;
-  padding: 0 var(--size-2-1);
-}
-.brass-threads-self:hover .brass-threads-delete,
-.brass-threads-delete:focus-visible {
-  opacity: 1;
-}
-.brass-threads-delete svg {
-  width: var(--icon-xs);
-  height: var(--icon-xs);
-}
-.brass-delete-thread-warning {
-  color: var(--text-error);
-  font-weight: var(--font-semibold);
-}
-.brass-delete-thread-input {
-  text-transform: uppercase;
 }
 
 /* The mark after a slugline or heading whose synopsis is hidden (#352). */

@@ -18,8 +18,6 @@
 import { describe, expect, it } from "vitest";
 import {
   findThreads,
-  orderedPlaces,
-  stepPlace,
   stripThreads,
   stripThreadsFromSource,
   threadKey,
@@ -62,35 +60,6 @@ describe("threads", () => {
     const doc = parseFountain(lines.join("\n"));
     const text = JSON.stringify(doc);
     expect(text).not.toContain("[&");
-  });
-
-  it("orders the project's parts first, then other notes, and wraps", () => {
-    const mark = (from: number) => ({
-      from,
-      to: from + 5,
-      name: "x",
-      key: "x",
-    });
-    const places = new Map([
-      ["Notes/Outline.md", [mark(3)]],
-      ["Script/Part 2.md", [mark(10), mark(40)]],
-      ["Script/Part 1.md", [mark(7)]],
-    ]);
-    const ordered = orderedPlaces(places, "x", [
-      "Script/Part 1.md",
-      "Script/Part 2.md",
-    ]);
-    expect(ordered.map((place) => `${place.path}@${place.from}`)).toEqual([
-      "Script/Part 1.md@7",
-      "Script/Part 2.md@10",
-      "Script/Part 2.md@40",
-      "Notes/Outline.md@3",
-    ]);
-    const next = stepPlace(ordered, { path: "Notes/Outline.md", from: 3 }, 1);
-    expect(next?.path).toBe("Script/Part 1.md");
-    const back = stepPlace(ordered, { path: "Script/Part 1.md", from: 7 }, -1);
-    expect(back?.path).toBe("Notes/Outline.md");
-    expect(stepPlace(ordered.slice(0, 1), ordered[0], 1)).toBeNull();
   });
 });
 

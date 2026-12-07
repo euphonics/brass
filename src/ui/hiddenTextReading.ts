@@ -311,7 +311,9 @@ function deleteText(nodes: ChildNode[], from: number, to: number): void {
 /** Take threads out of drawn text: `[&name]` goes, `[&gun|the pistol]`
  * leaves "the pistol". Spools Brass already drew go too. */
 function removeThreads(el: HTMLElement): void {
-  for (const spool of Array.from(el.querySelectorAll(".brass-thread")))
+  for (const spool of Array.from(
+    el.querySelectorAll(".brass-thread, .arvnfig-thread"),
+  ))
     spool.remove();
   const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const texts: Text[] = [];

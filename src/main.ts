@@ -26,7 +26,6 @@ import {
   applyScreenplayFont,
   screenplayFontCss,
   applyLineCommentColor,
-  applyThreadColor,
   applyElementWidths,
 } from "./editor/screenplayFont";
 import {
@@ -61,7 +60,6 @@ import {
   scriptByOutline,
   scriptForRelatedNote,
 } from "./projects/relatedNotes";
-import { renderThreads } from "./threads/threadRender";
 import { openCharacterPicker } from "./commands/character";
 import { BRASS_ICON, registerBrassIcons } from "./ui/brassIcon";
 import { registerBundledFont } from "./editor/bundledFont";
@@ -86,12 +84,6 @@ import {
 import { linkSceneHeadings } from "./commands/linkSceneHeadings";
 import { quietCompletr } from "./integrations/completr";
 import { elementLines } from "./commands/selectElement";
-import { createThreadExtension } from "./editor/threads";
-import {
-  putSuggestFirst,
-  ThreadNavigator,
-  ThreadSuggest,
-} from "./threads/threadNavigator";
 import { exportFdx } from "./commands/exportFdx";
 import { exportFountain } from "./commands/exportFountain";
 import { exportPdf } from "./commands/exportPdf";
@@ -177,7 +169,6 @@ import {
   type ProjectTests,
   foldersInside,
 } from "./projects/currentProject";
-import { THREADS_VIEW_TYPE, ThreadsTab } from "./ui/threadsView";
 import { PLACEHOLDERS_VIEW_TYPE, PlaceholdersTab } from "./ui/placeholdersView";
 import { CheatSheetModal } from "./ui/cheatSheetModal";
 import { StatisticsModal } from "./ui/statisticsModal";
@@ -255,8 +246,6 @@ export default class BrassPlugin extends Plugin {
   /** Commands registered with Obsidian now (the others are hidden). */
   private readonly shownCommands = new Set<string>();
   private statusBarItem: HTMLElement | null = null;
-  /** Threads ("[&name]"): the vault index and going between places. */
-  threads!: ThreadNavigator;
   readonly tabIcons = new TabIcons(this);
   readonly modeButtons = new ModeButtons(this);
   private readonly leftOffJump = new LeftOffJump(this);
@@ -280,7 +269,6 @@ export default class BrassPlugin extends Plugin {
     }
     this.applyScreenplayFont();
     this.registerFountainExtension();
-    this.threads = new ThreadNavigator(this);
     // Status items left by an earlier copy that was never unloaded (#220).
     activeDocument
       .querySelectorAll(".status-bar-item.brass-status")
@@ -322,24 +310,11 @@ export default class BrassPlugin extends Plugin {
           ]
         : []),
       createVariableHighlightExtension(this),
-      createThreadExtension(
-        (view, mark, step, panel, across) => {
-          // Ctrl/Cmd+click: the thread in the Threads panel.
-          if (panel) void this.openThreads(mark.key);
-          else void this.threads.open(view, mark, step, false, across);
-        },
-        () => ({
-          enabled: this.settings.threadsEnabled,
-          display: this.settings.threadDisplay,
-        }),
-      ),
       EditorView.updateListener.of((update) => {
         if (update.selectionSet && !update.docChanged) this.onCursorMoved();
       }),
     ];
     this.registerOwnEditorExtensions(editorExtensions);
-    // Threads in rendered Markdown: callouts in Live Preview and the
-    // reading view (#323).
     // What shows in reading view (#407), for scripts only.
     this.registerMarkdownPostProcessor((el, context) => {
       // Live Preview draws callouts and embeds this way too: not those.
@@ -355,34 +330,8 @@ export default class BrassPlugin extends Plugin {
         renderer,
       });
     });
-    this.registerMarkdownPostProcessor((el, context) => {
-      if (!this.settings.threadsEnabled) return;
-      renderThreads(el, this.settings.threadDisplay, (mark, nth, event) => {
-        if (event.ctrlKey || event.metaKey) {
-          void this.openThreads(mark.key);
-          return;
-        }
-        void this.threads.openRendered(
-          context.sourcePath,
-          context.getSectionInfo(el)?.lineStart ?? 0,
-          mark.key,
-          nth,
-          event.shiftKey ? -1 : 1,
-          event.altKey,
-        );
-      });
-    });
-    const threadSuggest = new ThreadSuggest(this.threads);
-    this.registerEditorSuggest(threadSuggest);
-    // First in line, so other plugins' popups don't close it (#283); again
-    // once every plugin has loaded, and whenever the editor changes.
-    putSuggestFirst(this.app, threadSuggest);
-    this.app.workspace.onLayoutReady(() =>
-      putSuggestFirst(this.app, threadSuggest),
-    );
     this.registerEvent(
       this.app.workspace.on("active-leaf-change", () => {
-        putSuggestFirst(this.app, threadSuggest);
         this.quietCompletrIfOn();
       }),
     );
@@ -396,7 +345,6 @@ export default class BrassPlugin extends Plugin {
     if (this.app.workspace.layoutReady) this.leftOffJump.remember();
     else this.app.workspace.onLayoutReady(() => this.leftOffJump.check());
     this.register(() => this.restoreCompletr());
-    this.app.workspace.onLayoutReady(() => this.followLinkOnThreads());
     registerFountainCodeBlockProcessor(this);
     registerBrassIcons();
     // Courier Prime on every device (phones have no installed copy), in
@@ -439,12 +387,13 @@ export default class BrassPlugin extends Plugin {
       callback: () => void this.openPanel("shown"),
     });
     // Project notes, Threads and Placeholders were panels of their own:
-    // put their tabs in the Brass panel instead.
+    // put their tabs in the Brass panel instead. (Threads moved to Arvnfig,
+    // 2026-12-07: an old Threads panel just closes.)
     this.app.workspace.onLayoutReady(() => {
       const { workspace } = this.app;
       const old = [
         PROJECT_NOTES_VIEW_TYPE,
-        THREADS_VIEW_TYPE,
+        "brass-threads",
         PLACEHOLDERS_VIEW_TYPE,
       ].filter((type) => workspace.getLeavesOfType(type).length > 0);
       for (const type of old) workspace.detachLeavesOfType(type);
@@ -518,50 +467,6 @@ export default class BrassPlugin extends Plugin {
       name: "Copy configuration to clipboard",
       icon: "clipboard-copy",
       callback: () => void copyConfiguration(this),
-    });
-    this.addCommand({
-      id: "thread-next",
-      name: "Next in thread",
-      icon: "spool",
-      editorCheckCallback: (checking, editor) => {
-        if (!this.settings.threadsEnabled) return false;
-        if (!checking) this.threads.openFromCursor(editor, 1);
-        return true;
-      },
-    });
-    this.addCommand({
-      id: "thread-previous",
-      name: "Previous in thread",
-      icon: "spool",
-      editorCheckCallback: (checking, editor) => {
-        if (!this.settings.threadsEnabled) return false;
-        if (!checking) this.threads.openFromCursor(editor, -1);
-        return true;
-      },
-    });
-    this.addCommand({
-      id: "show-threads",
-      name: "Show threads",
-      icon: "spool",
-      checkCallback: (checking) => {
-        if (!this.settings.threadsEnabled) return false;
-        if (checking) return true;
-        const editor = this.activeMarkdownView()?.editor ?? null;
-        void this.openThreads(
-          editor === null ? null : this.threads.keyAtCursor(editor),
-        );
-        return true;
-      },
-    });
-    this.addCommand({
-      id: "thread-next-across",
-      name: "Next in thread, across notes",
-      icon: "spool",
-      editorCheckCallback: (checking, editor) => {
-        if (!this.settings.threadsEnabled) return false;
-        if (!checking) this.threads.openFromCursor(editor, 1, true);
-        return true;
-      },
     });
     this.addCommand({
       id: "screenplay-select-element",
@@ -1153,8 +1058,7 @@ export default class BrassPlugin extends Plugin {
       }),
     );
     const onVaultChange = () => {
-      if (this.panelShows("threads") || this.panelShows("placeholders"))
-        this.scheduleRefresh();
+      if (this.panelShows("placeholders")) this.scheduleRefresh();
     };
     // Notes coming, going or moving change which script a note belongs with.
     const onFolderChange = () => {
@@ -1437,7 +1341,6 @@ export default class BrassPlugin extends Plugin {
       ),
     );
     applyLineCommentColor(this.settings.lineCommentColor);
-    applyThreadColor(this.settings.threadColor);
     applyElementWidths(this.elementWidths());
   }
 
@@ -1582,6 +1485,16 @@ export default class BrassPlugin extends Plugin {
       this.isScriptMode() ? "script" : "fountain"
     ];
   }
+
+  /**
+   * For Arvnfig, which draws threads: how threads show in this note's
+   * editor. "fold" and "hide" mean Brass hides them, so Arvnfig draws none.
+   * Plain notes always get "show". Part of Brass's API to other plugins.
+   */
+  threadWay = (file: TFile | null): ShowWay =>
+    file !== null && this.isScreenplayFile(file)
+      ? this.shownWay("thread")
+      : "show";
 
   /**
    * The writer went to hidden text on purpose (the outline, a link to a
@@ -1828,7 +1741,6 @@ export default class BrassPlugin extends Plugin {
 
   refreshStatus(): void {
     this.refreshProjectViewClasses();
-    this.refreshThreads();
     this.refreshPlaceholders();
     if (this.refreshTimer !== null) {
       window.clearTimeout(this.refreshTimer);
@@ -2176,54 +2088,6 @@ export default class BrassPlugin extends Plugin {
     return kind ? (ELEMENT_LABELS[kind] ?? null) : null;
   }
 
-  /**
-   * Obsidian's "Follow link" (Alt+Enter by default, or the writer's own
-   * hotkey) with the cursor on, in or right next to a thread goes to the
-   * next place in it, as a click on the 🧵 does. Anywhere else the command
-   * works as before. Undone when Brass is turned off.
-   */
-  private followLinkOnThreads(): void {
-    const registry = (
-      this.app as unknown as {
-        commands?: { commands?: Record<string, Command | undefined> };
-      }
-    ).commands?.commands;
-    const command = registry?.["editor:follow-link"];
-    if (!command) return;
-    const original = {
-      checkCallback: command.checkCallback,
-      editorCheckCallback: command.editorCheckCallback,
-      editorCallback: command.editorCallback,
-    };
-    const onThread = (checking: boolean): boolean => {
-      if (!this.settings.threadsEnabled) return false;
-      const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-      const cm = (view?.editor as { cm?: unknown } | undefined)?.cm;
-      if (!(cm instanceof EditorView)) return false;
-      const mark = this.threads.markAtCursor(cm);
-      if (mark === null) return false;
-      if (!checking) void this.threads.open(cm, mark, 1, false, false);
-      return true;
-    };
-    if (original.checkCallback) {
-      const call = original.checkCallback;
-      command.checkCallback = (checking) =>
-        onThread(checking) || call(checking);
-    }
-    if (original.editorCheckCallback) {
-      const call = original.editorCheckCallback;
-      command.editorCheckCallback = (checking, editor, context) =>
-        onThread(checking) || call(checking, editor, context);
-    }
-    if (original.editorCallback) {
-      const call = original.editorCallback;
-      command.editorCallback = (editor, context) => {
-        if (!onThread(false)) void call(editor, context);
-      };
-    }
-    this.register(() => Object.assign(command, original));
-  }
-
   /** Puts Completr's popup back as it was (see quietCompletr). */
   private restoreCompletr: () => void = () => {};
 
@@ -2286,22 +2150,6 @@ export default class BrassPlugin extends Plugin {
     );
   }
 
-  /**
-   * Redraw threads after the Threads settings change (#298). With threads
-   * off, the Threads panel closes too.
-   */
-  applyThreadSettings(): void {
-    this.app.workspace.updateOptions();
-    // Rendered Markdown draws threads once (#323): draw it again.
-    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-      if (leaf.view instanceof MarkdownView) {
-        leaf.view.previewMode.rerender(true);
-      }
-    }
-    // The Threads tab shows only while threads are on.
-    for (const panel of this.panels()) panel.drawBar();
-  }
-
   /** The Brass panels open now (#414). */
   private panels(): BrassPanelView[] {
     return this.app.workspace
@@ -2314,8 +2162,6 @@ export default class BrassPlugin extends Plugin {
     switch (name) {
       case "project":
         return new ProjectNotesTab(panel, this);
-      case "threads":
-        return new ThreadsTab(panel, this);
       case "placeholders":
         return new PlaceholdersTab(panel, this);
       case "shown":
@@ -2349,19 +2195,9 @@ export default class BrassPlugin extends Plugin {
     return view.pick(tab ?? view.current);
   }
 
-  /** Open the Threads tab, showing thread `key` (or all of them). */
-  async openThreads(key: string | null): Promise<void> {
-    const tab = await this.openPanel("threads");
-    if (tab instanceof ThreadsTab) tab.select(key);
-  }
-
   /** Is a Brass panel showing tab `name`? */
   private panelShows(name: PanelTabName): boolean {
     return this.panels().some((panel) => panel.current === name);
-  }
-
-  private refreshThreads(): void {
-    for (const panel of this.panels()) panel.refresh("threads");
   }
 
   /** Open the Placeholders tab (#341). */

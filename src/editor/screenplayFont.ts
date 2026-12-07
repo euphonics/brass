@@ -165,14 +165,6 @@ export function applyScreenplayFont(css: string | null): void {
 }
 
 /** The "Line comment color" setting, as a CSS variable on the app window. */
-/** The writer's thread color (#301), or the theme's orange when unset. */
-export function applyThreadColor(color: string): void {
-  const body = activeDocument.body;
-  if (/^#[0-9a-f]{3,8}$/iu.test(color))
-    body.style.setProperty("--brass-thread-color", color);
-  else body.style.removeProperty("--brass-thread-color");
-}
-
 /**
  * The writer's dialogue and wryly widths (#433) as the right-hand padding
  * of those lines, in percent of the 60-character column: dialogue starts

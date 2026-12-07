@@ -25,7 +25,8 @@ wrylies rather than leaving a stray `)`.
 
 `$placeholders` show in the accent color, `// line comments` are faded, and
 `~` lyrics are their own element. Threads (`[&zosia red herring]`, shown
-as 🧵) tie lines together: click to go to the next place in the thread.
+as 🧵 by the companion plugin Arvnfig) tie lines together, and Brass keeps
+them off the printed page.
 
 ![A thread: typing && to tag a prop, going from one place it appears to the next, and the Threads panel](images/threads.gif)
 

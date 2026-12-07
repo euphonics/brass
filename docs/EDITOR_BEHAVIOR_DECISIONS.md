@@ -277,47 +277,23 @@ Runs.`; `Jen grabs [&gun|the pistol].` shows `Jen grabs the pistol.`
   show as notes and never print; Boneyard (`/* late */`), Keep and Remove
   are the other choices. Clean PDF and Final Draft remove them. Preview, PDF and FDX leave them out.
 
-## Threads (Brass addition)
+## Threads
 
-- `[&name]` ties lines together by name: every `[&…]` with the same name
-  (case and extra spaces don't count) is one thread, in the script or in a
-  note linked to it. For setups and payoffs, red herrings, motifs.
-- It shows as 🧵. With the cursor on it or right next to it, the text shows
-  (faded) so the name can be read or edited.
-- Click: the next place in this note, wrapping at the end. Shift+click:
-  the previous one. Alt+click: the next place across the project's parts
-  (in order), its character pages, notes linked to or from them, and every
-  note in the project folder and its subfolders (#362).
-- Obsidian's **Follow link** hotkey (Alt+Enter by default) with the cursor
-  on, in or right next to a thread (`|[&x]`, `[&x|]`, `[&x]|`) does what a
-  click does. Elsewhere it follows links as usual.
-- Ctrl/Cmd+click, or **Show threads**, opens the **Threads panel**, a tree
-  like Obsidian's search results (#276, 2026-11-22): every thread the note
-  can reach, most used first, with counts ("Used once" for a thread with
-  one place). Click a thread (or its arrow) to open or close it: under it,
-  each note that uses it, in script order, and under each note its lines.
-  Notes can be closed too. **Expand all** and **Collapse all** at the top.
-  Enter or Space toggles a row; Right opens, Left closes. Threads start
-  closed; the one you Ctrl/Cmd+clicked opens, is highlighted and scrolled
-  into view, and the others stay as you left them, also while you type.
-  Click a line to go there (Ctrl/Cmd: new tab).
-- Typing `[&` lists the thread names already used, most used first, in
-  every note the thread can reach: the project folder and its subfolders
-  (the screenplay's folder, or the note's own; never the whole vault for a
-  note at its top), the project's parts, character pages and linked notes
-  (#362). The Threads panel and Alt+click reach the same notes.
-  - [ ] `Scene notes/Gun.md` (in the script's folder) has `[&the gun]`;
-        in the script, `[&th|` lists `🧵 the gun`.
-- **With text** (#289): `[&gun|the pistol]` shows as 🧵 then `the pistol`,
-  at the script's size; with the cursor in it, the raw text shows. It is
-  the same thread as `[&gun]`. The text is part of the script: the
-  preview, counts and exports keep `the pistol` where the mark was.
-  - [ ] `He finds [&gun|the pistol] under the bed.`, cursor elsewhere:
-        `He finds 🧵the pistol under the bed.`; clean Fountain export: `He
-finds the pistol under the bed.`
+Threads moved to the Arvnfig plugin (#434, 2026-12-07): it draws `[&name]`
+as 🧵, lists names after `[&` or `&&`, goes from place to place and has the
+Threads panel, in every note. Brass keeps only what touches the script:
+
 - It isn't script: a cue with a thread (`ZORANA [&x]`) is still a cue, a
   line holding only a thread is a note, and the preview, counts and every
   export leave threads out.
+- **With text** (#289): `[&gun|the pistol]` is the same thread as `[&gun]`,
+  and the text is part of the script: the preview, counts and exports keep
+  `the pistol` where the mark was.
+  - [ ] `He finds [&gun|the pistol] under the bed.`, clean Fountain
+        export: `He finds the pistol under the bed.`
+- Show and hide (#415) can fold or hide threads per mode. While Brass hides
+  them in a script's editor, Arvnfig draws none there (it asks Brass's
+  `threadWay(file)`).
 
 ## Fenced code blocks
 

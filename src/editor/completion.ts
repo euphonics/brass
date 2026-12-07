@@ -2529,45 +2529,6 @@ export function createScreenplayCompletionExtension(
       view.dispatch({ selection: { anchor: from + 1 }, userEvent: "select" });
       return true;
     }),
-    // Typing "&&" in a screenplay or a note of its project (#321) starts a
-    // thread: it becomes "[&]" with the cursor before "]" (#339), and the
-    // thread list opens (#299). Faster than reaching for "[".
-    EditorView.inputHandler.of((view, from, to, text) => {
-      if (text !== "&" || from !== to) return false;
-      const { settings } = plugin;
-      if (!settings.threadsEnabled || !settings.threadAmpersands) return false;
-      const { state } = view;
-      if (state.selection.ranges.length > 1) return false;
-      if (from === 0 || state.doc.sliceString(from - 1, from) !== "&") {
-        return false;
-      }
-      // Not "[&&" or "&&&": the writer is typing something else.
-      const before = state.doc.sliceString(Math.max(0, from - 2), from - 1);
-      if (before === "[" || before === "&") return false;
-      const file = state.field(editorInfoField, false)?.file ?? null;
-      if (file === null || !plugin.isProjectNote(file)) return false;
-      // The "]" is added too, unless one already follows.
-      const close = state.doc.sliceString(to, to + 1) === "]" ? "" : "]";
-      view.dispatch({
-        changes: { from: from - 1, to, insert: `[&${close}` },
-        selection: { anchor: from + 1 },
-        userEvent: "input.type",
-      });
-      return true;
-    }),
-    // Typing "]" just before a thread's own "]" steps over it rather than
-    // adding a second one (#339).
-    EditorView.inputHandler.of((view, from, to, text) => {
-      if (text !== "]" || from !== to) return false;
-      if (!plugin.settings.threadsEnabled) return false;
-      const { state } = view;
-      if (state.selection.ranges.length > 1) return false;
-      if (state.doc.sliceString(from, from + 1) !== "]") return false;
-      const line = state.doc.lineAt(from);
-      if (!threadOpenBefore(line.text.slice(0, from - line.from))) return false;
-      view.dispatch({ selection: { anchor: from + 1 }, userEvent: "select" });
-      return true;
-    }),
     // Suggestion lists fit inside the editor pane, so one opened near the
     // right edge (a transition) moves left instead of being cut off.
     tooltips({
