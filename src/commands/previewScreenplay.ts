@@ -53,5 +53,6 @@ export async function previewScreenplay(
     () => exportPdf(plugin, view, true),
     plugin.settings.pdfBold,
     plugin.settings.pdfContinued,
+    plugin.elementWidths(),
   ).open();
 }

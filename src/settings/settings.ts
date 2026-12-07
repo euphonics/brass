@@ -21,6 +21,11 @@ import {
   installedFonts,
   screenplayFontOptions,
 } from "../editor/screenplayFont";
+import {
+  clampWidth,
+  DIALOGUE_WIDTH,
+  WRYLY_WIDTH,
+} from "../export/elementWidths";
 import { Modal, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 import type { TAbstractFile, TFile } from "obsidian";
 import { triggerProblem } from "../editor/triggers";
@@ -190,6 +195,10 @@ export interface BrassSettings {
   tabAtDialogueStartAddsWryly: boolean;
   editorLayout: EditorLayout;
   bottomTypingMargin: number;
+  /** Longest dialogue line, in characters (#433). */
+  dialogueWidth: number;
+  /** Longest wryly line, in characters (#433). */
+  wrylyWidth: number;
   screenplayFont: string;
   screenplayFontCustom: string;
   renderFountainCodeBlocks: boolean;
@@ -533,6 +542,8 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   enterInsidePlain: { ...DEFAULT_ENTER_INSIDE_PLAIN },
   editorLayout: "screenplay",
   bottomTypingMargin: 40,
+  dialogueWidth: DIALOGUE_WIDTH.default,
+  wrylyWidth: WRYLY_WIDTH.default,
   screenplayFont: "Courier Prime",
   screenplayFontCustom: "",
   renderFountainCodeBlocks: false,
@@ -998,6 +1009,8 @@ export const SETTING_SECTIONS: {
       "readingLayout",
       "screenplayFont",
       "screenplayFontCustom",
+      "dialogueWidth",
+      "wrylyWidth",
       "bottomTypingMargin",
       "lineCommentColor",
       "threadColor",
@@ -2563,6 +2576,32 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
+        name: "Dialogue width",
+        desc: "The longest line of dialogue, in characters, in script mode, reading view, the page preview and the PDF. Page counts follow it. Dialogue still starts in the same place; a wider column ends further right. Final Draft and Fade In use 35.",
+        control: {
+          type: "slider",
+          key: "dialogueWidth",
+          min: DIALOGUE_WIDTH.min,
+          max: DIALOGUE_WIDTH.max,
+          step: 1,
+          defaultValue: DEFAULT_SETTINGS.dialogueWidth,
+          displayFormat: (value) => `${value} characters`,
+        },
+      },
+      {
+        name: "Wryly width",
+        desc: "The longest line of a wryly, in characters, the same way. Final Draft and Fade In use 25.",
+        control: {
+          type: "slider",
+          key: "wrylyWidth",
+          min: WRYLY_WIDTH.min,
+          max: WRYLY_WIDTH.max,
+          step: 1,
+          defaultValue: DEFAULT_SETTINGS.wrylyWidth,
+          displayFormat: (value) => `${value} characters`,
+        },
+      },
+      {
         name: "Line comment color",
         desc: "The color of line comments (// note) in the editor. Leave it unset for your theme's muted text color.",
         control: {
@@ -3300,6 +3339,12 @@ export class BrassSettingTab extends PluginSettingTab {
       this.plugin.refreshProjectNotes();
     }
     if (key === "outlineScenes") this.plugin.obsidianOutline.refresh();
+    if (key === "dialogueWidth" || key === "wrylyWidth") {
+      // The editor and reading view follow at once; page counts after the
+      // save above (#433).
+      this.plugin.applyScreenplayFont();
+      this.plugin.refreshStatus();
+    }
     if (key === "readingLayout") {
       this.plugin.refreshStatus();
       this.plugin.refreshReadingViews();
@@ -3403,6 +3448,12 @@ export class BrassSettingTab extends PluginSettingTab {
           200,
           Math.max(0, Math.round(value)),
         );
+        break;
+      case "dialogueWidth":
+        this.plugin.settings[key] = clampWidth(value, DIALOGUE_WIDTH);
+        break;
+      case "wrylyWidth":
+        this.plugin.settings[key] = clampWidth(value, WRYLY_WIDTH);
     }
   }
 }

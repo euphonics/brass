@@ -7,6 +7,7 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Added
 
+- **Dialogue and wryly widths.** Settings → Look of the page → **Dialogue width** and **Wryly width** set the longest line, in characters (35 and 25 by default, as in Final Draft and Fade In). Script mode, reading view, the page preview, the PDF and page counts follow.
 - **Space picks a character.** In the + list, Space picks the highlighted name and adds a space, so you can keep typing, like a text expander. Type names with spaces without them (+maryann for Mary Ann) or use the arrow keys. Settings → Suggestions → **Space picks a character**, on by default (#431).
 - **Note types.** Settings → Note types: Character, Outline, Boneyard, Research, Beat sheet and One pager, plus any you add. Each has a tab emoji, a tag and a template. A note is a type when its `brass` property says so (`brass: research`) or it has the type's tag. When a note gets a type, Brass can add that type's template: automatically, after asking, or not at all, set apart for empty notes and notes with text. Commands: **Note type: Set type** and **Note type: Add template**.
 - **New action line.** The command **Screenplay: New action line** starts a new paragraph of action under the speech or paragraph you're in, at the left margin, even if you type a name in capitals.

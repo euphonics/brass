@@ -689,14 +689,14 @@ body {
   .cm-editor.brass-screenplay-layout
   .cm-line.brass-sp-dialogue {
   padding-inline-start: 16.667% !important;
-  padding-inline-end: 25% !important;
+  padding-inline-end: var(--brass-dialogue-end, 25%) !important;
 }
 
 .markdown-source-view.mod-cm6
   .cm-editor.brass-screenplay-layout
   .cm-line.brass-sp-parenthetical {
   padding-inline-start: 26.667% !important;
-  padding-inline-end: 31.667% !important;
+  padding-inline-end: var(--brass-wryly-end, 31.667%) !important;
 }
 
 .markdown-source-view.mod-cm6
@@ -769,12 +769,12 @@ body {
 
 .brass-reading-block > .brass-sp-dialogue {
   padding-inline-start: 16.667%;
-  padding-inline-end: 25%;
+  padding-inline-end: var(--brass-dialogue-end, 25%);
 }
 
 .brass-reading-block > .brass-sp-parenthetical {
   padding-inline-start: 26.667%;
-  padding-inline-end: 31.667%;
+  padding-inline-end: var(--brass-wryly-end, 31.667%);
 }
 
 .brass-reading-block > .brass-sp-transition {
@@ -859,12 +859,12 @@ body {
 
 .brass-fountain-codeblock .brass-sp-dialogue {
   padding-inline-start: 16.667%;
-  padding-inline-end: 25%;
+  padding-inline-end: var(--brass-dialogue-end, 25%);
 }
 
 .brass-fountain-codeblock .brass-sp-parenthetical {
   padding-inline-start: 26.667%;
-  padding-inline-end: 31.667%;
+  padding-inline-end: var(--brass-wryly-end, 31.667%);
 }
 
 .brass-fountain-codeblock .brass-sp-transition {

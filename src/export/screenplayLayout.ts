@@ -22,6 +22,14 @@ import type {
 } from "../screenplay/model";
 import { wrapMeasuredText } from "./measuredWrapping";
 import { markEmphasis, visibleText } from "./emphasis";
+import {
+  clampWidth,
+  DIALOGUE_WIDTH,
+  WRYLY_WIDTH,
+  type ElementWidths,
+} from "./elementWidths";
+
+export type { ElementWidths };
 
 export interface ScreenplayPageDimensions {
   width: number;
@@ -89,6 +97,7 @@ const TEXT_RIGHT = TEXT_LEFT + 60 * CHARACTER_WIDTH;
 function styleFor(
   type: ScreenplayElementType,
   pageWidth: number,
+  widths: ElementWidths = {},
 ): ElementStyle {
   // Column positions match Final Draft and Fade In: dialogue at 2.5",
   // wrylies at 2.9", character names at 3.5", from the page's left edge.
@@ -110,9 +119,9 @@ function styleFor(
     case "character":
       return column(252, 32, 12);
     case "parenthetical":
-      return column(208.8, 25, 0);
+      return column(208.8, clampWidth(widths.parenthetical, WRYLY_WIDTH), 0);
     case "dialogue":
-      return column(180, 35, 0);
+      return column(180, clampWidth(widths.dialogue, DIALOGUE_WIDTH), 0);
     case "transition":
       return column(TEXT_RIGHT - 32 * CHARACTER_WIDTH, 32, 12, "right");
     case "action":
@@ -222,6 +231,8 @@ export interface LayoutOptions {
    * first line. For page numbers without a PDF (#385).
    */
   onPlace?: (line: number, page: number, down: number) => void;
+  /** Widths of dialogue and wrylies, in characters (#433). */
+  widths?: ElementWidths;
 }
 
 /** A cue that already says (CONT'D). */
@@ -260,7 +271,7 @@ export function layoutScreenplay(
   };
 
   const wrap = (text: string, type: ScreenplayElementType): string[] => {
-    const style = styleFor(type, dimensions.width);
+    const style = styleFor(type, dimensions.width, options.widths);
     if (measure)
       return wrapMeasuredText(
         text,
@@ -285,7 +296,7 @@ export function layoutScreenplay(
     gap = 0,
     sourceLine?: number,
   ): void => {
-    const style = styleFor(type, dimensions.width);
+    const style = styleFor(type, dimensions.width, options.widths);
     place(sourceLine, cursor + gap);
     page.blocks.push({
       type,
@@ -722,7 +733,7 @@ export function layoutScreenplay(
         continue;
       }
     }
-    const style = styleFor(element.type, dimensions.width);
+    const style = styleFor(element.type, dimensions.width, options.widths);
     // Action lines with no blank line between them are one paragraph with
     // line breaks, as in Fountain and Fade In; emphasis can span them.
     const group = [element];

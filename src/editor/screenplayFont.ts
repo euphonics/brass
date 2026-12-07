@@ -173,6 +173,28 @@ export function applyThreadColor(color: string): void {
   else body.style.removeProperty("--brass-thread-color");
 }
 
+/**
+ * The writer's dialogue and wryly widths (#433) as the right-hand padding
+ * of those lines, in percent of the 60-character column: dialogue starts
+ * 10 characters in, wrylies 14. Null clears them (the stylesheet's 35 and
+ * 25 apply).
+ */
+export function applyElementWidths(
+  widths: { dialogue?: number; parenthetical?: number } | null,
+): void {
+  const body = activeDocument.body;
+  const set = (name: string, start: number, width: number | undefined) => {
+    if (widths === null || width === undefined) {
+      body.style.removeProperty(name);
+      return;
+    }
+    const end = Math.max(0, 60 - start - width);
+    body.style.setProperty(name, `${((end / 60) * 100).toFixed(3)}%`);
+  };
+  set("--brass-dialogue-end", 10, widths?.dialogue);
+  set("--brass-wryly-end", 14, widths?.parenthetical);
+}
+
 export function applyLineCommentColor(color: string): void {
   const body = activeDocument.body;
   if (/^#[0-9a-f]{3,8}$/iu.test(color))

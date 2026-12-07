@@ -27,7 +27,14 @@ import {
   screenplayFontCss,
   applyLineCommentColor,
   applyThreadColor,
+  applyElementWidths,
 } from "./editor/screenplayFont";
+import {
+  clampWidth,
+  DIALOGUE_WIDTH,
+  WRYLY_WIDTH,
+  type ElementWidths,
+} from "./export/elementWidths";
 import { createBottomMarginExtension } from "./editor/bottomMargin";
 import {
   convertOldKeys,
@@ -1252,6 +1259,7 @@ export default class BrassPlugin extends Plugin {
     this.pageCounts.stop();
     this.statisticsWorker.dispose();
     applyLineCommentColor("");
+    applyElementWidths(null);
     if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
     if (this.projectNotesTimer !== null)
       window.clearTimeout(this.projectNotesTimer);
@@ -1430,6 +1438,7 @@ export default class BrassPlugin extends Plugin {
     );
     applyLineCommentColor(this.settings.lineCommentColor);
     applyThreadColor(this.settings.threadColor);
+    applyElementWidths(this.elementWidths());
   }
 
   async saveSettings(): Promise<void> {
@@ -1967,6 +1976,15 @@ export default class BrassPlugin extends Plugin {
       pageSize: this.settings.pageSize,
       continued: this.settings.pdfContinued,
       indentAction: this.settings.indentActionWithSpaces,
+      widths: this.elementWidths(),
+    };
+  }
+
+  /** The widths of dialogue and wrylies, in characters (#433). */
+  elementWidths(): ElementWidths {
+    return {
+      dialogue: clampWidth(this.settings.dialogueWidth, DIALOGUE_WIDTH),
+      parenthetical: clampWidth(this.settings.wrylyWidth, WRYLY_WIDTH),
     };
   }
 

@@ -81,6 +81,7 @@ export async function exportPdf(
       title,
       bold: plugin.settings.pdfBold,
       continued: plugin.settings.pdfContinued,
+      widths: plugin.elementWidths(),
     });
     const buffer = content.buffer.slice(
       content.byteOffset,

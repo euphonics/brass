@@ -22,6 +22,54 @@ import {
 import { parseFountain } from "../src/screenplay/parser";
 
 describe("screenplay page layout", () => {
+  it("uses the writer's dialogue and wryly widths (#433)", () => {
+    const document = parseFountain(`INT. OFFICE - NIGHT
+
+MILLER
+(very quietly, almost to himself now)
+We should leave before anyone notices that we were ever here at all.`);
+    const lines = (widths?: { dialogue?: number; parenthetical?: number }) => {
+      const blocks = layoutScreenplay(
+        document,
+        "us-letter",
+        undefined,
+        undefined,
+        {
+          widths,
+        },
+      ).pages[0]?.blocks;
+      const block = (type: string) => blocks?.find((b) => b.type === type);
+      return {
+        dialogue: block("dialogue"),
+        wryly: block("parenthetical"),
+      };
+    };
+    const standard = lines();
+    expect(standard.dialogue?.lines).toEqual([
+      "We should leave before anyone",
+      "notices that we were ever here at",
+      "all.",
+    ]);
+    expect(standard.dialogue?.width).toBeCloseTo(35 * 7.2);
+    const wide = lines({ dialogue: 40, parenthetical: 40 });
+    expect(wide.dialogue?.lines).toEqual([
+      "We should leave before anyone notices",
+      "that we were ever here at all.",
+    ]);
+    // Same left edge, wider column.
+    expect(wide.dialogue?.left).toBe(standard.dialogue?.left);
+    expect(wide.dialogue?.width).toBeCloseTo(40 * 7.2);
+    expect(wide.wryly?.lines).toEqual([
+      "(very quietly, almost to himself now)",
+    ]);
+    expect(standard.wryly?.lines.length).toBe(2);
+    // Out of range or missing: kept inside the allowed widths.
+    expect(lines({ dialogue: 500 }).dialogue?.width).toBeCloseTo(50 * 7.2);
+    expect(lines({ dialogue: Number.NaN }).dialogue?.width).toBeCloseTo(
+      35 * 7.2,
+    );
+  });
+
   it("uses the configured page dimensions and screenplay element positions", () => {
     const document = parseFountain(`INT. OFFICE - NIGHT
 

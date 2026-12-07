@@ -25,6 +25,7 @@ import {
   screenplayElementText,
   ScreenplayLayoutError,
   scriptPageNumber,
+  type ElementWidths,
 } from "../export/screenplayLayout";
 import { boldPartOf, normalizePdfBold } from "../export/pdfStyle";
 import { emphasisRuns } from "../export/emphasis";
@@ -39,6 +40,7 @@ export class ScreenplayPreviewModal extends Modal {
     private readonly exportPdf: () => Promise<void>,
     private readonly bold: PdfBoldOptions,
     private readonly continued: boolean,
+    private readonly widths: ElementWidths,
   ) {
     super(app);
   }
@@ -80,7 +82,7 @@ export class ScreenplayPreviewModal extends Modal {
               )
           : undefined,
         cjk ? CJK_LINE_HEIGHT : undefined,
-        { continued: this.continued },
+        { continued: this.continued, widths: this.widths },
       );
     } catch (error) {
       if (!(error instanceof ScreenplayLayoutError)) throw error;

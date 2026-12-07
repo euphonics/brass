@@ -20,7 +20,11 @@ import {
   type ExportedTextOptions,
 } from "../export/exportedText";
 import { stripObsidianFrontmatter } from "../export/fountain";
-import { layoutScreenplay, usedHeight } from "../export/screenplayLayout";
+import {
+  layoutScreenplay,
+  usedHeight,
+  type ElementWidths,
+} from "../export/screenplayLayout";
 import type { PageSize, ScreenplayDocument } from "../screenplay/model";
 import type { PageMap, PartPages } from "../screenplay/pageMap";
 import { parseFountain, withoutActionIndent } from "../screenplay/parser";
@@ -67,6 +71,8 @@ export interface PageMapRequest extends PrintedOptions {
   /** Settings that change where lines and pages break. */
   continued: boolean;
   indentAction: boolean;
+  /** Widths of dialogue and wrylies, in characters (#433). */
+  widths?: ElementWidths;
 }
 
 /**
@@ -101,6 +107,7 @@ export function computePageMap(request: PageMapRequest): PageMap | null {
   try {
     layout = layoutScreenplay(printed, request.pageSize, undefined, undefined, {
       continued: request.continued,
+      widths: request.widths,
       onPlace: (line, page, top) => {
         if (!placed.has(line)) placed.set(line, { page, top });
       },

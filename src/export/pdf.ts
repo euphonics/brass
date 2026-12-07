@@ -19,7 +19,11 @@ import { PDFDocument, rgb } from "pdf-lib";
 import type { PDFFont } from "pdf-lib";
 import { emphasisRuns } from "./emphasis";
 import type { PageSize, ScreenplayDocument } from "../screenplay/model";
-import { layoutScreenplay, scriptPageNumber } from "./screenplayLayout";
+import {
+  layoutScreenplay,
+  scriptPageNumber,
+  type ElementWidths,
+} from "./screenplayLayout";
 import type { ScreenplayLayoutBlock } from "./screenplayLayout";
 import { embedScreenplayFonts } from "./pdfFonts";
 import { boldPartOf, normalizePdfBold } from "./pdfStyle";
@@ -32,6 +36,8 @@ export interface PdfExportOptions {
   bold?: Partial<PdfBoldOptions>;
   /** Print (CONT'D) for a speaker who continues (the page only). */
   continued?: boolean;
+  /** Widths of dialogue and wrylies, in characters (#433). */
+  widths?: ElementWidths;
 }
 
 export class UnsupportedPdfTextError extends Error {
@@ -92,7 +98,7 @@ export async function serializePdf(
     options.pageSize,
     undefined,
     undefined,
-    { continued: options.continued === true },
+    { continued: options.continued === true, widths: options.widths },
   );
   const boldParts = normalizePdfBold(options.bold);
   // Each block's lines as styled runs: emphasis marks, and the bold
