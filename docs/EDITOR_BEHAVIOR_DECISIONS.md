@@ -190,6 +190,20 @@ Runs.`; `Jen grabs [&gun|the pistol].` shows `Jen grabs the pistol.`
   `+mary a`). Picking one replaces the `+` and the typed letters with the
   name. Not after a letter, digit or `+` (`C++`, `1+1`). Escape keeps what
   you typed.
+- **Space picks** (#431, 2026-12-06, writer's choice): with the list open
+  and at least one letter typed after the `+`, Space picks the highlighted
+  name and adds a space, like a text expander. A space already after the
+  cursor is stepped over, not doubled. Names and groups with spaces are
+  typed without them (`+maryann`, `+jenandb`, `+j,b`) or picked with the
+  arrow keys; a name in the list matches with or without its spaces. A bare
+  `+` (`1 + 2`) types its space. Setting **Space picks a character**
+  (Suggestions), on by default; off, Space types a space and Tab or Enter
+  picks, as before.
+  - [x] Action `She sees +fi|`, Space: `She sees Fiona |`.
+  - [x] `She sees +maryann|` {Mary Ann listed}, Space: `She sees Mary Ann |`.
+  - [x] `She sees +fi| now`, Space: `She sees Fiona |now`.
+  - [x] `It costs 1 +|`, Space: no pick, `It costs 1 + |`.
+  - [x] Setting off: `+fi|`, Space: `+fi |`.
 - **In every element** (#354, 2026-11-26; was action only): dialogue,
   wrylies, sluglines, cues and transitions too. Sluglines, cues and
   transitions get the name in capitals.
@@ -214,8 +228,9 @@ Runs.`; `Jen grabs [&gun|the pistol].` shows `Jen grabs the pistol.`
   groups stay in view even when many names match.
 - **Loose matching** (#286): spaces and commas needn't be typed
   (`+Jenandb` → `Jen and Blake`), and a name in a list can be just its
-  start (`+j,b` → `Jen, Blake, and George`).
-- **Typing a list** completes it name by name: after "and",
+  start (`+j,b` → `Jen, Blake, and George`). Names too (#431):
+  `+maryann` → `Mary Ann`.
+- **Typing a list** (with Space picks off, #431) completes it name by name: after "and",
   `+Jen, Blake, and H` offers `Jen, Blake, and Helios`; after a comma,
   `+Jen, B` offers `Jen, Blake, and …` with each other scene character,
   then the whole scene.

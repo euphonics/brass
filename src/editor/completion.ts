@@ -627,6 +627,7 @@ export function createScreenplayCompletionExtension(
       typed,
       plugin.settings.recentItemsWeighting,
       limit,
+      true,
     ).map((usage) => mentionText(usage.value, typed, editorSource));
     // Then groups (#255): those the script writes, and pairs and the
     // Oxford-comma list from this scene's speakers.
@@ -2447,6 +2448,44 @@ export function createScreenplayCompletionExtension(
         { key: "Shift-Tab", run: shiftTabPart },
         { key: "Enter", run: enter },
         { key: "Shift-Enter", run: shiftEnter },
+      ]),
+    ),
+    // Space picks from the "+" list, then types the space, like a text
+    // expander (#431). Only while the list is open for a "+" name; any
+    // other list, or none, and Space types a space. O(line).
+    Prec.highest(
+      keymap.of([
+        {
+          key: "Space",
+          run: (view) => {
+            if (!plugin.settings.spacePicksCharacter) return false;
+            const { state } = view;
+            if (completionStatus(state) !== "active") return false;
+            if (state.selection.ranges.length > 1) return false;
+            if (!state.selection.main.empty) return false;
+            const head = state.selection.main.head;
+            const line = state.doc.lineAt(head);
+            const before = line.text.slice(0, head - line.from);
+            const prefix = plugin.settings.characterMentionPrefix;
+            // A bare "+" ("1 + 2") types its space: a letter must follow.
+            const mention = mentionAtEnd(before, prefix);
+            if (mention === null || mention.typed.trim() === "") return false;
+            if (!acceptCompletion(view)) return false;
+            const at = view.state.selection.main.head;
+            const next = view.state.doc.sliceString(at, at + 1);
+            // A space already there: step over it rather than doubling it.
+            view.dispatch(
+              next === " "
+                ? { selection: { anchor: at + 1 } }
+                : {
+                    changes: { from: at, insert: " " },
+                    selection: { anchor: at + 1 },
+                    userEvent: "input.type",
+                  },
+            );
+            return true;
+          },
+        },
       ]),
     ),
     // On a Markdown list line ("- text +z"), Obsidian's own Enter (a new

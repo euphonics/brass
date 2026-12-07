@@ -268,6 +268,8 @@ export interface BrassSettings {
    * start of each name in turn ("+zg" for Zorana and George).
    */
   fuzzyCharacterGroups: boolean;
+  /** Space picks the highlighted name in the "+" list, then a space (#431). */
+  spacePicksCharacter: boolean;
   recentItemsWeighting: number;
   maximumSuggestions: number;
   preferredSceneTypes: string[];
@@ -572,6 +574,7 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   variablePrefix: "$",
   characterMentionPrefix: "+",
   fuzzyCharacterGroups: true,
+  spacePicksCharacter: true,
   recentItemsWeighting: 0.65,
   maximumSuggestions: 8,
   preferredSceneTypes: DEFAULT_SCENE_TYPES,
@@ -1048,7 +1051,12 @@ export const SETTING_SECTIONS: {
   },
   {
     heading: "Character names in action",
-    keys: ["namesInAction", "characterMentionPrefix", "fuzzyCharacterGroups"],
+    keys: [
+      "namesInAction",
+      "characterMentionPrefix",
+      "spacePicksCharacter",
+      "fuzzyCharacterGroups",
+    ],
   },
   {
     heading: "Status bar",
@@ -2891,6 +2899,15 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
+        name: "Space picks a character",
+        desc: "In the + list, Space picks the highlighted name and adds a space, like a text expander, so you can keep typing. For a name or group with spaces, type it without them (+maryann, +jenandb) or use the arrow keys. Off: Space types a space, and Tab or Enter picks.",
+        control: {
+          type: "toggle",
+          key: "spacePicksCharacter",
+          defaultValue: DEFAULT_SETTINGS.spacePicksCharacter,
+        },
+      },
+      {
         name: "Fuzzy group matching",
         desc: "Groups of characters in the + list also match loosely: spaces and commas can be skipped (+jenandb for Jen and Blake), a list can use the start of each name (+j,b), and letters can be the start of each name in turn (+zg for Zorana and George). Off: a group is offered only when it starts with exactly what you typed, and names in a list are typed in full.",
         control: {
@@ -3346,6 +3363,7 @@ export class BrassSettingTab extends PluginSettingTab {
       case "characterMatchCase":
       case "namesInAction":
       case "fuzzyCharacterGroups":
+      case "spacePicksCharacter":
       case "quietCompletrInScripts":
       case "threadsEnabled":
       case "threadAmpersands":

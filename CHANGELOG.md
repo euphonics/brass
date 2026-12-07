@@ -7,6 +7,7 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Added
 
+- **Space picks a character.** In the + list, Space picks the highlighted name and adds a space, so you can keep typing, like a text expander. Type names with spaces without them (+maryann for Mary Ann) or use the arrow keys. Settings → Suggestions → **Space picks a character**, on by default (#431).
 - **Note types.** Settings → Note types: Character, Outline, Boneyard, Research, Beat sheet and One pager, plus any you add. Each has a tab emoji, a tag and a template. A note is a type when its `brass` property says so (`brass: research`) or it has the type's tag. When a note gets a type, Brass can add that type's template: automatically, after asking, or not at all, set apart for empty notes and notes with text. Commands: **Note type: Set type** and **Note type: Add template**.
 - **New action line.** The command **Screenplay: New action line** starts a new paragraph of action under the speech or paragraph you're in, at the left margin, even if you type a name in capitals.
 - **Link the left-off date to your daily note.** Settings → Where you left off → **Link the date to its daily note** turns the marker's date into a link like `[[2026-12-04|December 04, 2026]]`, named the way your Daily notes are. Off by default.

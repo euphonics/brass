@@ -209,8 +209,12 @@ export function rankUsages(
   query: string,
   recentWeight: number,
   limit: number,
+  /** Spaces needn't be typed: "maryann" finds Mary Ann (#431). */
+  looseSpaces = false,
 ): Usage[] {
-  const normalizedQuery = query.trim().toLocaleUpperCase();
+  const squash = (text: string): string =>
+    looseSpaces ? text.replace(/\s+/gu, "") : text;
+  const normalizedQuery = squash(query.trim().toLocaleUpperCase());
   const maxCount = Math.max(1, ...usages.map((usage) => usage.count));
   const maxPosition = Math.max(
     1,
@@ -220,7 +224,7 @@ export function rankUsages(
 
   return usages
     .filter((usage) =>
-      usage.value.toLocaleUpperCase().startsWith(normalizedQuery),
+      squash(usage.value.toLocaleUpperCase()).startsWith(normalizedQuery),
     )
     .map((usage) => ({
       usage,

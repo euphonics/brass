@@ -201,3 +201,19 @@ describe("preferred times and modifiers (#332)", () => {
     ).toEqual(["FLASHBACK", "DREAM", "PRESENT"]);
   });
 });
+
+describe("names without their spaces (#431)", () => {
+  const usages = [
+    { value: "MARY ANN", count: 2, lastUsedPosition: 5 },
+    { value: "MARK", count: 1, lastUsedPosition: 9 },
+  ];
+  it("finds Mary Ann from maryann only when spaces are loose", () => {
+    expect(
+      rankUsages(usages, "maryann", 0, 8, true).map((u) => u.value),
+    ).toEqual(["MARY ANN"]);
+    expect(rankUsages(usages, "maryann", 0, 8)).toEqual([]);
+    expect(
+      rankUsages(usages, "mary a", 0, 8, true).map((u) => u.value),
+    ).toEqual(["MARY ANN"]);
+  });
+});
