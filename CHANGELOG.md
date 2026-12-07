@@ -36,6 +36,7 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Fixed
 
+- **Threads panel in a Characters note.** A note in a folder under a lone script (like `Characters`) now lists the thread's places in the script and the notes beside it, not only its own folder (#430).
 - **Faster switch to reading view.** A long script switches from Script to Reading much faster, and Obsidian stays responsive while it draws: at 500 pages, Brass's blocking work dropped from up to 10 seconds to under half a second (#428).
 - **`---` after dialogue goes to the action margin.** Enter after dialogue starts a character line; a line that can't be a name there (symbols with no letter, like `---`, or Fountain's own marks such as `!` or `~`) now moves to the action margin as you type. `@` still forces a character (#427).
 - **`&&` and `$` work in a script's Characters folder.** A script now covers the notes in the folders right under its own folder (Characters, Boneyard…), and a note whose `screenplays` property links to a script belongs with it (#426).

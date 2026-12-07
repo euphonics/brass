@@ -21,6 +21,7 @@ import {
   Notice,
   Platform,
   TFile,
+  TFolder,
   editorInfoField,
   type App,
   type Editor,
@@ -76,11 +77,26 @@ export function threadScope(
   };
 
   const projects = [projectForFile(app, file)];
-  if (projects[0] === null) {
-    for (const near of linked(file)) projects.push(projectForFile(app, near));
-  }
   let firstPaths: string[] = [];
   const cores: TFile[] = [file];
+  // A note tied to a lone script (its `screenplays` property, its folder or
+  // a Characters folder under the script's, #426): the script and the
+  // script's folder count too (#430).
+  let scriptFolder: TFolder | null = null;
+  if (projects[0] === null) {
+    const script = plugin.scriptForNote(file);
+    if (script !== null) {
+      const project = projectForFile(app, script);
+      if (project !== null) {
+        projects.push(project);
+      } else {
+        cores.push(script);
+        firstPaths = [script.path];
+        scriptFolder = script.parent;
+      }
+    }
+    for (const near of linked(file)) projects.push(projectForFile(app, near));
+  }
   for (const project of projects) {
     if (project === null) continue;
     const parts = project.parts.flatMap((part) =>
@@ -108,7 +124,7 @@ export function threadScope(
   // list reads them: the screenplay's folder, or the note's own. Never the
   // whole vault, for a note at its top.
   const home = projects.find((project) => project !== null);
-  const folder = home ? home.file.parent : file.parent;
+  const folder = home ? home.file.parent : (scriptFolder ?? file.parent);
   if (folder && !folder.isRoot()) {
     for (const note of notesInFolder(folder)) add(note);
   }
