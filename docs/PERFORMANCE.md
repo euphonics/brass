@@ -184,3 +184,21 @@ Measured on the dev PC in Obsidian's worker (median of 9):
 "After it" is the usual case: the layout uses the cleaned and parsed text the
 word count just made. Plain Node took about half as long, so measure worker
 code in Obsidian. The speed check passes with Obsidian's Outline visible.
+
+## Switching a script to reading view (#428, 2026-12-06)
+
+Perf 8x (about 500 pages, 8,000 sections), switching from source to reading
+view with the cursor 30% and 70% of the way down. "Settles" is when the
+reading view stops changing; "blocking" is long tasks (over 50 ms) added up.
+
+| Build                     | Settles (30% / 70%) | Blocking (30% / 70%) |
+| ------------------------- | ------------------- | -------------------- |
+| Before                    | 33.9 s / 34.1 s     | 10.1 s / 7.3 s       |
+| Note split once           | 18.0 s / 27.7 s     | 0.34 s / 2.85 s      |
+| Plus section index, check | 15.1 s / 17.0 s     | 0.46 s / 0.20 s      |
+| Brass off                 | 11.1 s / 11.3 s     | 0.21 s / 0.21 s      |
+
+Reading view runs post-processors once per section, so anything per section
+that looks at the whole note is (sections)². Obsidian's own
+`getSectionInfo` is one of them: it searches the section list with
+`contains`.

@@ -39,22 +39,84 @@ import {
 
 let cached: {
   text: string;
+  /** The note's lines, split once (#428). */
+  lines: string[];
   scan: TextScan;
+  /** Line numbers with a comment in them, for a quick check per line. */
+  commentLines: Set<number>;
   kinds: (LineKind | null)[] | null;
 } | null = null;
 
-function scanOf(text: string): TextScan {
+function cacheFor(text: string): NonNullable<typeof cached> {
   if (cached?.text !== text) {
-    cached = { text, scan: scanText(text.split("\n")), kinds: null };
+    const lines = text.split("\n");
+    const scan = scanText(lines);
+    cached = {
+      text,
+      lines,
+      scan,
+      commentLines: new Set(scan.comments.map(([line]) => line)),
+      kinds: null,
+    };
   }
-  return cached.scan;
+  return cached;
+}
+
+/*
+ * Where a section is in the note (#428). Obsidian's getSectionInfo looks
+ * through every section of the note to find the one asked about, so a long
+ * script cost (sections)² while reading view drew it. Obsidian's renderer
+ * keeps the sections in a list; this indexes that list once per drawing.
+ * Anything unexpected falls back to getSectionInfo.
+ */
+interface RendererSection {
+  el: HTMLElement;
+  start: { line: number };
+  end: { line: number };
+}
+export interface PreviewRenderer {
+  sizerEl?: HTMLElement;
+  sections?: RendererSection[];
+  lastText?: string;
+}
+interface SectionIndex {
+  sections: RendererSection[];
+  length: number;
+  byEl: WeakMap<HTMLElement, RendererSection>;
+}
+const indexes = new WeakMap<PreviewRenderer, SectionIndex>();
+
+function sectionInfo(
+  el: HTMLElement,
+  context: MarkdownPostProcessorContext,
+  renderer: PreviewRenderer | null,
+): { text: string; lineStart: number; lineEnd: number } | null {
+  const sections = renderer?.sections;
+  const text = renderer?.lastText;
+  if (renderer && Array.isArray(sections) && typeof text === "string") {
+    let index = indexes.get(renderer);
+    if (index?.sections !== sections || index.length !== sections.length) {
+      const byEl = new WeakMap<HTMLElement, RendererSection>();
+      for (const section of sections) byEl.set(section.el, section);
+      index = { sections, length: sections.length, byEl };
+      indexes.set(renderer, index);
+    }
+    const section = index.byEl.get(el);
+    if (section && typeof section.start?.line === "number")
+      return { text, lineStart: section.start.line, lineEnd: section.end.line };
+  }
+  return context.getSectionInfo(el);
+}
+
+function scanOf(text: string): TextScan {
+  return cacheFor(text).scan;
 }
 
 /** Each line's screenplay element, for the layout (#416); once per text. */
 function kindsOf(text: string): (LineKind | null)[] {
   scanOf(text);
   if (cached === null) return [];
-  cached.kinds ??= classifyLines(text.split("\n"));
+  cached.kinds ??= classifyLines(cached.lines);
   return cached.kinds;
 }
 
@@ -63,6 +125,8 @@ export interface ReadingOptions {
   plainLinks: boolean;
   /** Lay the script out like the page (#416). */
   layout: boolean;
+  /** Obsidian's reading-view renderer for this note, if found (#428). */
+  renderer?: PreviewRenderer | null;
 }
 
 export function hideInReading(
@@ -89,7 +153,7 @@ export function hideInReading(
       return;
     }
   }
-  const info = context.getSectionInfo(el);
+  const info = sectionInfo(el, context, options.renderer ?? null);
   if (info === null) {
     // No source to go by: headings are still headings.
     if (hidden("heading") && el.querySelector("h1, h2, h3, h4, h5, h6")) {
@@ -97,8 +161,10 @@ export function hideInReading(
     }
     return;
   }
-  const scan = scanOf(info.text);
-  const source = info.text.split("\n").slice(info.lineStart, info.lineEnd + 1);
+  const note = cacheFor(info.text);
+  const scan = note.scan;
+  // Split once per note, not once per paragraph (#428).
+  const source = note.lines.slice(info.lineStart, info.lineEnd + 1);
   const numbers = source.map((_, index) => info.lineStart + index + 1);
   const off = numbers.map((number) => hidden(scan.lines.get(number)));
   const blank = source.map((text) => text.trim() === "");
@@ -125,7 +191,7 @@ export function hideInReading(
     const number = lineNumbers[index] ?? 0;
     kept.push({ nodes: segment.nodes, number, text: lines[index] ?? "" });
     if (!comments) return;
-    if (!scan.comments.some(([line]) => line === number)) return;
+    if (!note.commentLines.has(number)) return;
     removeComment(segment.nodes);
   });
   if (options.layout) layOut(paragraph, kept, kindsOf(info.text));

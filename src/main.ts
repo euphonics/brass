@@ -60,7 +60,7 @@ import { BRASS_ICON, registerBrassIcons } from "./ui/brassIcon";
 import { registerBundledFont } from "./editor/bundledFont";
 import { createHiddenTextExtension, KIND_NAMES } from "./editor/hiddenText";
 import { createBoneyardCloseExtension } from "./editor/boneyardClose";
-import { hideInReading } from "./ui/hiddenTextReading";
+import { hideInReading, type PreviewRenderer } from "./ui/hiddenTextReading";
 import type { HideKind, ShowWay } from "./screenplay/hiddenText";
 import { createPhoneBarExtension, type PhoneButton } from "./editor/phoneBar";
 import {
@@ -335,16 +335,17 @@ export default class BrassPlugin extends Plugin {
     // reading view (#323).
     // What shows in reading view (#407), for scripts only.
     this.registerMarkdownPostProcessor((el, context) => {
-      const file = this.app.vault.getFileByPath(context.sourcePath);
-      if (file === null || !this.isScreenplayFile(file)) return;
       // Live Preview draws callouts and embeds this way too: not those.
       const container = (context as unknown as { containerEl?: HTMLElement })
         .containerEl;
       if (container?.closest(".markdown-source-view")) return;
+      const renderer = this.readingRenderer(container);
+      if (!this.readingIsScript(context.sourcePath, renderer)) return;
       hideInReading(el, context, {
         way: (kind) => this.settings.shownText[kind].reading,
         plainLinks: this.settings.plainLinks.reading,
         layout: this.settings.readingLayout,
+        renderer,
       });
     });
     this.registerMarkdownPostProcessor((el, context) => {
@@ -1433,6 +1434,7 @@ export default class BrassPlugin extends Plugin {
 
   async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
+    this.settingsGeneration += 1;
     // What counts as a script is a setting.
     this.forgetProjects();
     this.pageCounts.settingsChanged();
@@ -1610,6 +1612,70 @@ export default class BrassPlugin extends Plugin {
       banner.remove();
     });
     close.addEventListener("click", () => banner.remove());
+  }
+
+  /** Reading-view renderers by their sizer element (#428). */
+  private readingRenderers = new WeakMap<HTMLElement, PreviewRenderer>();
+  /** Whether a drawing is of a script, once per note text (#428). */
+  private readingScript = new WeakMap<
+    PreviewRenderer,
+    { path: string; text: string; settings: number; script: boolean }
+  >();
+  /** Goes up with every settings save, so cached answers are redone. */
+  private settingsGeneration = 0;
+
+  /**
+   * The reading-view renderer drawing into `container`, from the open tabs
+   * (a handful, once per drawing). Null for anything else, such as an
+   * embed or a hover preview.
+   */
+  private readingRenderer(
+    container: HTMLElement | undefined,
+  ): PreviewRenderer | null {
+    if (!container) return null;
+    const known = this.readingRenderers.get(container);
+    if (known) return known;
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      const renderer = (
+        leaf.view as unknown as { previewMode?: { renderer?: PreviewRenderer } }
+      ).previewMode?.renderer;
+      if (renderer?.sizerEl === container) {
+        this.readingRenderers.set(container, renderer);
+        return renderer;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Whether the note being drawn is a script. Reading view asks once per
+   * section; a long script has thousands, so the answer is kept for the
+   * drawing (the same note text and settings, #428).
+   */
+  private readingIsScript(
+    path: string,
+    renderer: PreviewRenderer | null,
+  ): boolean {
+    const text = renderer?.lastText;
+    const known = renderer ? this.readingScript.get(renderer) : undefined;
+    if (
+      known?.path === path &&
+      known.text === text &&
+      known.settings === this.settingsGeneration
+    ) {
+      return known.script;
+    }
+    const file = this.app.vault.getFileByPath(path);
+    const script = file !== null && this.isScreenplayFile(file);
+    if (renderer && typeof text === "string") {
+      this.readingScript.set(renderer, {
+        path,
+        text,
+        settings: this.settingsGeneration,
+        script,
+      });
+    }
+    return script;
   }
 
   /** Draw open reading views again, after "What shows" changes (#407). */
