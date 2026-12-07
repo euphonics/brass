@@ -21,7 +21,7 @@ import {
   Notice,
   Platform,
   TFile,
-  TFolder,
+  type TFolder,
   editorInfoField,
   type App,
   type Editor,
