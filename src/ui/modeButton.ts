@@ -16,6 +16,7 @@
  */
 
 import { MarkdownView, setIcon, type WorkspaceLeaf } from "obsidian";
+import { EditorView } from "@codemirror/view";
 import type BrassPlugin from "../main";
 
 /*
@@ -150,13 +151,38 @@ export class ModeButtons {
     if (next === "reading") {
       await setMode(leaf, "preview");
     } else {
+      // The line at the top, to keep there (#432): changing the layout
+      // while reading view shows left the editor's line heights stale,
+      // and it came back 4 or 5 lines low in a long script.
+      const top = topLine(view);
       if ((next === "script") !== plugin.isScriptMode()) {
         await plugin.setEditorMode(next === "script");
       }
       if (view.getMode() !== "source") await setMode(leaf, "source");
+      if (top !== null) scrollToLine(view, top);
     }
     this.refresh();
   }
+}
+
+/** The tab's top line (0-based), as Obsidian keeps it; null if unknown. */
+function topLine(view: MarkdownView): number | null {
+  const line = (view as unknown as { scroll?: unknown }).scroll;
+  return typeof line === "number" && Number.isFinite(line) ? line : null;
+}
+
+/** Put note line `line` (0-based) at the top of the editor, measured. */
+function scrollToLine(view: MarkdownView, line: number): void {
+  const cm = (view.editor as unknown as { cm?: EditorView }).cm;
+  if (!cm) return;
+  const doc = cm.state.doc;
+  const number = Math.min(doc.lines, Math.max(1, Math.floor(line) + 1));
+  cm.dispatch({
+    effects: EditorView.scrollIntoView(doc.line(number).from, {
+      y: "start",
+      yMargin: 0,
+    }),
+  });
 }
 
 /** Switch a tab between editing and reading, keeping the rest of its state. */

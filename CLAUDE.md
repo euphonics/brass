@@ -77,7 +77,7 @@ Decisions are made quickly and revised without attachment when testing
 shows something better. That only works because every decision and its
 reason is recorded, so nothing is lost when it changes. Every bug, possible
 bug or improvement idea goes into [docs/ROADMAP.md](docs/ROADMAP.md) as a
-numbered item, unprompted. Typing rules and their test cases live in
+numbered item, unprompted (in the next full pass; see Working rules). Typing rules and their test cases live in
 [docs/EDITOR_BEHAVIOR_DECISIONS.md](docs/EDITOR_BEHAVIOR_DECISIONS.md).
 Both are written in plain English, for people and for AI agents.
 
@@ -96,12 +96,20 @@ than screenshots when testing other apps.
   don't silently override it.
 - **Bug surveys: document first.** When hunting for bugs, test and record
   them in the roadmap. Fix only when asked.
-- **Every typing change:** update EDITOR_BEHAVIOR_DECISIONS.md (rule and
-  test cases), CHANGELOG.md (Unreleased), and the roadmap item's status.
-- **Pipeline: Dev, then Notes and GitHub, then a release.** Test every
-  change in the Dev vault first (`npm run install-vault`). Once it passes
-  there, do these together without asking: `npm run install-notes`, so the
-  writer can check it in their Notes vault, then commit and push.
+- **Day to day: dev, test, Notes. Nothing else** (the writer's rule,
+  2026-12-06, to save time and tokens). For each feature or fix: build it,
+  test it in the Dev vault, then `npm run install-notes` so the writer can
+  check it there. Don't update docs (ROADMAP, CHANGELOG,
+  EDITOR_BEHAVIOR_DECISIONS, PERFORMANCE), commit, push, or watch CI.
+  Leave the work uncommitted, and say in your reply what's waiting.
+- **Full pass, only when the writer asks:** run the checks below, update
+  the docs for everything since the last pass (roadmap items and statuses,
+  EDITOR_BEHAVIOR_DECISIONS rules and test cases for typing changes,
+  CHANGELOG under Unreleased), commit, push, and confirm CI.
+- **Pipeline: Dev, then Notes, then (when asked) GitHub, then a release.**
+  Test every change in the Dev vault first (`npm run install-vault`). Once
+  it passes there, `npm run install-notes` without asking, so the writer
+  can check it in their Notes vault. Commit and push only in a full pass.
   `install-notes` also resets Brass's settings in Notes to the
   defaults every time (the writer's rule, so they always check what a new
   user gets), except the writer's choice of commands in the command palette
