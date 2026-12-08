@@ -18,6 +18,7 @@
 import {
   isMarkdownHeading,
   isSceneHeading,
+  isSceneHeadingWhereItStands,
   isTransitionText,
   looksLikeCharacterCue,
 } from "../screenplay/lines";
@@ -183,6 +184,25 @@ function lineContext(
     indexSource: `${source.slice(0, from)}${source.slice(lineEnd)}`,
     previousLine,
   };
+}
+
+/**
+ * The line `distance` lines above the line starting at `from` in `source`,
+ * or undefined past the top.
+ */
+function lineAbove(
+  source: string,
+  from: number,
+  distance: number,
+): string | undefined {
+  let end = from - 1;
+  for (let step = 1; step < distance; step += 1) {
+    if (end <= 0) return undefined;
+    end = source.lastIndexOf("\n", end - 1);
+    if (end === -1) return undefined;
+  }
+  if (end < 0) return undefined;
+  return source.slice(source.lastIndexOf("\n", end - 1) + 1, end);
 }
 
 /**
@@ -897,9 +917,16 @@ export function getScreenplayCompletionPlan(
       );
   if (modifier) return modifier;
 
-  const scene = characterOnly
-    ? null
-    : scenePlan(before, from, cursorOffset, index, preferences);
+  // A slug-looking line inside a speech (".SICK OF IT." under a wryly) is
+  // dialogue: no slug list there.
+  const scene =
+    characterOnly ||
+    (isSceneHeading(before) &&
+      !isSceneHeadingWhereItStands(before, (distance) =>
+        lineAbove(source, from, distance),
+      ))
+      ? null
+      : scenePlan(before, from, cursorOffset, index, preferences);
   if (scene) return scene;
 
   const parenthetical = characterOnly

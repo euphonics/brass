@@ -38,6 +38,7 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Fixed
 
+- **A `.` under a wryly stays dialogue.** Typing `.` at the start of a line right under a character, wryly or dialogue no longer turns it into a slugline: it isn't put in capitals and the slug list doesn't open (#435).
 - **No jump from Reading back to editing.** In a long script, clicking the view button from Reading to Fountain landed a few lines lower than where you were reading; the line at the top now stays at the top (#432).
 - **Faster switch to reading view.** A long script switches from Script to Reading much faster, and Obsidian stays responsive while it draws: at 500 pages, Brass's blocking work dropped from up to 10 seconds to under half a second (#428).
 - **`---` after dialogue goes to the action margin.** Enter after dialogue starts a character line; a line that can't be a name there (symbols with no letter, like `---`, or Fountain's own marks such as `!` or `~`) now moves to the action margin as you type. `@` still forces a character (#427).

@@ -118,6 +118,34 @@ export function isSceneHeading(line: string): boolean {
   return /^\.(?![.\s])/u.test(text) || SCENE_HEADING.test(text);
 }
 
+/** How far up `isSceneHeadingWhereItStands` looks for its block's start. */
+const BLOCK_LOOKBACK = 200;
+
+/**
+ * Whether a line that reads as a scene heading on its own (".KITCHEN",
+ * "INT. HOUSE") is one where it stands. Not right under a cue, wryly or
+ * dialogue with no blank line between: there it is part of the speech
+ * (".SICK OF IT." under "(beat)" is dialogue). `lineAbove(1)` is the
+ * line right above, `lineAbove(2)` the one above that, undefined past the
+ * top. Only the block above is read (up to the first blank line), so the
+ * cost is the length of the speech, not the note.
+ */
+export function isSceneHeadingWhereItStands(
+  line: string,
+  lineAbove: (distance: number) => string | undefined,
+): boolean {
+  if (!isSceneHeading(line)) return false;
+  const above: string[] = [];
+  for (let distance = 1; distance <= BLOCK_LOOKBACK; distance += 1) {
+    const text = lineAbove(distance);
+    if (text === undefined || text.trim() === "") break;
+    above.unshift(text);
+  }
+  if (above.length === 0) return true;
+  const kinds = classifyLines([...above, line], { frontmatter: false });
+  return kinds[kinds.length - 1] === "scene-heading";
+}
+
 /**
  * Forced transition line: "> CUT TO:". Not centered text ("> THE END <")
  * and not an Obsidian callout ("> [!note]").

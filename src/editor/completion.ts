@@ -20,6 +20,7 @@ import {
   isMarkdownHeading,
   characterCue,
   isSceneHeading,
+  isSceneHeadingWhereItStands,
   isTransitionText,
   looksLikeCharacterCue,
 } from "../screenplay/lines";
@@ -2195,7 +2196,11 @@ export function createScreenplayCompletionExtension(
       // letters that change are replaced, so the cursor stays put.
       if (
         plugin.typingChangeEnabled("uppercaseSluglines") &&
-        isSceneHeading(line.text) &&
+        isSceneHeadingWhereItStands(line.text, (distance) =>
+          line.number - distance >= 1
+            ? tr.newDoc.line(line.number - distance).text
+            : undefined,
+        ) &&
         !inFrontmatter(tr.newDoc, line.number) &&
         !inCodeBlock(tr.newDoc, line.number)
       ) {

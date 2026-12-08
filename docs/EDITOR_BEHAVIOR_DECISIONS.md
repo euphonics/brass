@@ -906,6 +906,15 @@ Test cases:
   - [ ] `.HALL - NIGHT` earlier; type `.HA`, Down, Enter: `.HALL|`.
   - [ ] `.HALL` used bare last; type `.HA`, Enter: `.HALL|`.
   - [ ] `INT. HA`: no "No time" item.
+- **A `.` inside a speech is dialogue** (#435, added 2026-12-08). Right
+  under a character, wryly or dialogue, with no blank line between, a line
+  starting with `.` (or `INT.`) is part of the speech, as Fountain reads it:
+  it isn't uppercased and no slug list opens. After a blank line, or right
+  under action, it's a slugline as before.
+  - [ ] `JEN` / `I'm...` / `(beat)` / `|fucking sick.`, type `.`:
+        `.|fucking sick.` in the dialogue column, lower case, no list.
+  - [ ] `Fine.` / blank / `|`, type `.`: the location list opens; `k` gives
+        `.K`.
 - **Times of day after a location**: the time that location had last
   comes first (`INT. KITCHEN - ` after `INT. KITCHEN - NIGHT` puts NIGHT at
   the top), when it matches what is typed (added 2026-11-21).
