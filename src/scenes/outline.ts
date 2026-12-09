@@ -79,9 +79,15 @@ function synopsisText(synopsis: string): string {
   return synopsis.split("\n").map(outlineText).filter(Boolean).join("\n");
 }
 
-/** "~p. 5", "~p. 1.5". */
-export function pageLabel(page: number): string {
-  return `~p. ${Number(page.toFixed(1))}`;
+/**
+ * "p. 15": the page a row prints on, as on the PDF (page 15.5 is on page
+ * 15). With a scene's length: "p. 10 (2.5 pages)" (#439, #440).
+ */
+export function pageLabel(page: number, length?: number): string {
+  const at = `p. ${Math.max(1, Math.floor(page))}`;
+  if (length === undefined) return at;
+  const pages = Number(Math.max(0, length).toFixed(1));
+  return `${at} (${pages} ${pages === 1 ? "page" : "pages"})`;
 }
 
 /**
@@ -202,18 +208,35 @@ export interface SceneRow {
   title: string;
   synopsis: string;
   page: number;
+  /** A scene's length in pages, once the pages are counted (#440). */
+  length?: number;
 }
 
-/** `rows` of part `part` with their pages; the same array if they match. */
+/**
+ * `rows` of part `part` with their pages, and each scene's length: up to
+ * the next scene, or to the end of the part. The same array if they match.
+ */
 export function rowsWithPages(
   rows: SceneRow[],
   map: PageMap | null,
   part: number,
 ): SceneRow[] {
   if (map === null) return rows;
-  const paged = rows.map((row) => {
-    const page = pageFrom(map, part, row.line);
-    return pageLabel(page) === pageLabel(row.page) ? row : { ...row, page };
+  const pages = rows.map((row) => pageFrom(map, part, row.line));
+  let end = pageFrom(map, part, Number.MAX_SAFE_INTEGER);
+  const lengths: (number | undefined)[] = rows.map(() => undefined);
+  for (let at = rows.length - 1; at >= 0; at -= 1) {
+    if (rows[at]?.kind !== "scene") continue;
+    const page = pages[at] ?? 0;
+    lengths[at] = Math.max(0, end - page);
+    end = page;
+  }
+  const paged = rows.map((row, at) => {
+    const page = pages[at] ?? row.page;
+    const length = lengths[at];
+    return pageLabel(page, length) === pageLabel(row.page, row.length)
+      ? row
+      : { ...row, page, ...(length === undefined ? {} : { length }) };
   });
   return paged.some((row, at) => row !== rows[at]) ? paged : rows;
 }

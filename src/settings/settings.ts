@@ -94,7 +94,6 @@ import {
   normalizeCharacterFolders,
   type CharacterFolders,
 } from "../projects/characterFolders";
-import { DEFAULT_LEFT_OFF_TEXT, leftOffProblem } from "../screenplay/leftOff";
 import { TAB_ICONS, TAB_ICON_SETTINGS } from "../ui/tabIcons";
 import {
   BUILT_IN_TYPES,
@@ -231,14 +230,6 @@ export interface BrassSettings {
   sentenceCaseLines: SentenceCaseLines;
   /** Keep the capitals of the script's character names in them. */
   sentenceCaseKeepNames: boolean;
-  /** The left-off marker's text (#391); see leftOff.ts. */
-  leftOffText: string;
-  /** Go to the marker when a script is opened. */
-  leftOffJump: boolean;
-  /** The marker's date links to its daily note (#419). */
-  leftOffDailyLink: boolean;
-  /** Ask before replacing a marker that's already there (#419). */
-  leftOffAsk: boolean;
   /** Sluglines, pages and synopses in Obsidian's own Outline (#377). */
   outlineScenes: boolean;
   /** Sluglines in Obsidian's Outline; its Brass button (#417). */
@@ -551,10 +542,6 @@ export const DEFAULT_SETTINGS: BrassSettings = {
   sentenceCaseCharacters: true,
   sentenceCaseLines: "no-dialogue",
   sentenceCaseKeepNames: false,
-  leftOffText: DEFAULT_LEFT_OFF_TEXT,
-  leftOffJump: true,
-  leftOffDailyLink: false,
-  leftOffAsk: false,
   outlineScenes: true,
   outlineSluglines: true,
   projectNoteGroups: DEFAULT_NOTE_GROUPS,
@@ -720,12 +707,6 @@ export function migrateSettings(
   }
   for (const key of Object.values(TAB_ICON_SETTINGS)) {
     if (typeof rest[key] !== "string") settings[key] = DEFAULT_SETTINGS[key];
-  }
-  if (
-    typeof rest.leftOffText !== "string" ||
-    leftOffProblem(rest.leftOffText) !== null
-  ) {
-    settings.leftOffText = DEFAULT_LEFT_OFF_TEXT;
   }
   if (typeof rest.projectNoteGroups !== "string") {
     settings.projectNoteGroups = DEFAULT_NOTE_GROUPS;
@@ -1056,10 +1037,6 @@ export const SETTING_SECTIONS: {
       { subsection: "Clean export" },
       CLEAN_EXPORT_KEY,
     ],
-  },
-  {
-    heading: "Where you left off",
-    keys: ["leftOffJump", "leftOffText", "leftOffDailyLink", "leftOffAsk"],
   },
   {
     heading: "Outline",
@@ -2642,44 +2619,6 @@ export class BrassSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "Go to the marker when a script opens",
-        desc: "Opening a script goes to the marker, with the cursor at the end of the text above it. A link, search result or anything else that opens the script at another place still goes there, and going back to a tab that's already open doesn't move the cursor. Add or move the marker with the command Mark where you left off. Each script has one.",
-        control: {
-          type: "toggle",
-          key: "leftOffJump",
-          defaultValue: DEFAULT_SETTINGS.leftOffJump,
-        },
-      },
-      {
-        name: "Marker text",
-        desc: "{{date}} and {{time}} become the date and time. To choose how they look, add a format: {{date:MMMM D, YYYY}} or {{time:HH:mm}} (the same formats as Obsidian's templates). Start the text with = (a synopsis) or // (a comment) to keep it off the printed page. Brass finds a marker by this text, so if you change it, delete your old markers yourself.",
-        control: {
-          type: "text",
-          key: "leftOffText",
-          placeholder: DEFAULT_LEFT_OFF_TEXT,
-          defaultValue: DEFAULT_SETTINGS.leftOffText,
-          validate: (value) => leftOffProblem(value) ?? undefined,
-        },
-      },
-      {
-        name: "Link the date to its daily note",
-        desc: "The marker's date becomes a link to that day's daily note, named the way your Daily notes settings name them: [[2026-12-04|December 04, 2026]]. A {{date}} with its own format shows that format instead.",
-        control: {
-          type: "toggle",
-          key: "leftOffDailyLink",
-          defaultValue: DEFAULT_SETTINGS.leftOffDailyLink,
-        },
-      },
-      {
-        name: "Ask before replacing the marker",
-        desc: "When the script already has a marker, Mark where you left off asks first: delete the old one and add the new one, keep both, or cancel. Off: the marker just moves.",
-        control: {
-          type: "toggle",
-          key: "leftOffAsk",
-          defaultValue: DEFAULT_SETTINGS.leftOffAsk,
-        },
-      },
-      {
         name: "Groups",
         desc: "The Project notes panel sorts a project's notes into these groups, without moving them. One per line: a name, a colon, then tags, folders or both, with commas between them. A note needs only one of them to be in the group. For example, Scenes: #Scene, #Fragments or Places: #Location, Sets. Folders start from the project's folder; start with / to start from the top of your vault. Brass's character pages count as #Character.",
         control: {
@@ -3132,9 +3071,6 @@ export class BrassSettingTab extends PluginSettingTab {
     } else if (isTabIconSetting(key)) {
       if (typeof value !== "string") return;
       this.plugin.settings[key] = value.trim();
-    } else if (key === "leftOffText") {
-      if (typeof value !== "string" || leftOffProblem(value) !== null) return;
-      this.plugin.settings.leftOffText = value.trim();
     } else if (key === "sentenceCaseLines") {
       if (!isSentenceCaseLines(value)) return;
       this.plugin.settings.sentenceCaseLines = value;
@@ -3279,9 +3215,6 @@ export class BrassSettingTab extends PluginSettingTab {
       case "threeWayViewButton":
       case "sentenceCaseCharacters":
       case "sentenceCaseKeepNames":
-      case "leftOffJump":
-      case "leftOffDailyLink":
-      case "leftOffAsk":
       case "outlineScenes":
       case "sceneTypeMatchCase":
       case "characterMatchCase":

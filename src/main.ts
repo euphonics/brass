@@ -178,7 +178,6 @@ import { NoteContext, resolveNoteProperties } from "./ui/noteContext";
 import type { NoteProperties } from "./ui/noteContext";
 import { TabIcons } from "./ui/tabIcons";
 import { ModeButtons } from "./ui/modeButton";
-import { goToLeftOff, LeftOffJump, markLeftOff } from "./commands/leftOff";
 import type { SentenceCaseOptions } from "./editor/sentenceCase";
 import {
   renameCharacterFolders,
@@ -248,7 +247,6 @@ export default class BrassPlugin extends Plugin {
   private statusBarItem: HTMLElement | null = null;
   readonly tabIcons = new TabIcons(this);
   readonly modeButtons = new ModeButtons(this);
-  private readonly leftOffJump = new LeftOffJump(this);
   private refreshTimer: number | null = null;
   private readonly noteContext = new NoteContext<TFile, MarkdownView>();
   /** Set up and not unloaded yet (see claimLiveInstance). */
@@ -340,10 +338,6 @@ export default class BrassPlugin extends Plugin {
       this.tabIcons.refresh();
       this.modeButtons.refresh();
     });
-    // Obsidian is starting: go to the markers in the scripts it reopens.
-    // Already running: Brass was reloaded, so leave them alone (#391).
-    if (this.app.workspace.layoutReady) this.leftOffJump.remember();
-    else this.app.workspace.onLayoutReady(() => this.leftOffJump.check());
     this.register(() => this.restoreCompletr());
     registerFountainCodeBlockProcessor(this);
     registerBrassIcons();
@@ -616,32 +610,6 @@ export default class BrassPlugin extends Plugin {
         const cm = (editor as { cm?: unknown }).cm;
         if (!(cm instanceof EditorView)) return false;
         if (!checking) newActionLine(cm);
-        return true;
-      },
-    });
-    this.addCommand({
-      id: "screenplay-mark-left-off",
-      // "Anchor:" groups them in the palette (#419); the ids stayed, so
-      // assigned hotkeys keep working.
-      name: "Anchor: Mark where you left off",
-      icon: "anchor",
-      editorCheckCallback: (checking, editor, context) => {
-        if (!this.isScreenplayFile(context.file)) return false;
-        const cm = (editor as { cm?: unknown }).cm;
-        if (!(cm instanceof EditorView)) return false;
-        if (!checking) markLeftOff(this, cm);
-        return true;
-      },
-    });
-    this.addCommand({
-      id: "screenplay-go-to-left-off",
-      name: "Anchor: Go to where you left off",
-      icon: "anchor",
-      checkCallback: (checking) => {
-        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-        if (view === null || !this.isScreenplayFile(view.file)) return false;
-        if (!checking && !goToLeftOff(this, view))
-          new Notice("This script has no marker yet. Add one first.");
         return true;
       },
     });
@@ -994,7 +962,6 @@ export default class BrassPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("active-leaf-change", () => {
         this.activeMarkdownView();
-        this.leftOffJump.check();
         this.scheduleRefresh();
         this.scheduleProjectNotes();
         this.obsidianOutline.refresh();
@@ -1017,7 +984,6 @@ export default class BrassPlugin extends Plugin {
         this.tabIcons.refresh();
         this.modeButtons.refresh();
         this.activeMarkdownView();
-        this.leftOffJump.check();
         this.scheduleRefresh();
         this.scheduleProjectNotes();
       }),

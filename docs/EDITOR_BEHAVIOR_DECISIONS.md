@@ -434,6 +434,16 @@ Test cases:
         `  ` / `|` in the dialogue column, no list open; typing `More.`
         there is dialogue.
   - [ ] `She sits.|`, Shift+Enter twice: two empty action lines, as before.
+  - **A name typed after it becomes a character on Enter** (#439, writer's
+    choice 2026-12-08, "Yes, on Enter"): in script mode, Enter at the end of
+    a line in capitals that could be a name, right under a two-space line in
+    a speech, empties the two-space line, so the name starts a new speech.
+    `^` works for dual dialogue. Without Enter, the line stays dialogue.
+  - [ ] `EDGAR` / `I mean, it's not a big deal.|`, Shift+Enter twice,
+        `AMY`, Enter, `Testing.`: `EDGAR` / `I mean, it's not a big deal.`
+        / `` / `AMY` / `Testing.`, a normal character and dialogue.
+  - [ ] Same with `JEN^`: shows as dual dialogue once the cursor leaves.
+  - [ ] Lowercase `and then` there, Enter: stays dialogue.
 - **Enter at the end of a line in the middle of a speech** (a cue, wryly or
   dialogue line with more of the speech right below): with strict on,
   no line is added. A new block there would cut the speech in two. After
@@ -751,6 +761,14 @@ Test cases:
 
 ## Set line to … commands
 
+- **Under a two-space line in a speech** (#437, wish list 2026-12-08):
+  setting a line to action, character, slugline, transition or centered
+  empties the two-space line above, which kept the speech going, so the
+  element holds after the cursor leaves. One undo puts both back. A wryly
+  keeps it.
+  - [ ] `FIONA` / `Hi.` / `  ` / `She lea|ves.` (shown as dialogue), Set
+        line to action: the `  ` line becomes empty and `She leaves.` stays
+        action after the cursor moves away.
 - Every command moves the line to the new element's column at once, even if
   the line already has text or was set to something else before.
 - **Set line to action** on a wryly removes the brackets: `(text)` becomes
@@ -857,6 +875,17 @@ Test cases:
   - [ ] Cursor in BLAKE's dialogue under JEN's speech, run it: `BLAKE ^`,
         cursor still in the dialogue. Run it again: `BLAKE`.
   - [ ] Cursor in the first speech of a scene: a notice, nothing changes.
+
+## Callouts
+
+- **Lines of a callout are left alone** (#438, wish list 2026-12-08). From
+  a `> [!type]` line down through the `>` lines under it, Brass sees no
+  Fountain: no transition layout, no transition list, and Tab and Enter do
+  what Obsidian does (Enter continues the `>`). A `>` line outside a
+  callout is still a transition, and `> THE END <` is still centered.
+  - [ ] `> [!info] Note` / `> > WHAT IF|`: no transition layout or list;
+        Enter gives a new `> ` line.
+  - [ ] `> CUT TO:` on its own: a transition, as before.
 
 ## Automatic capitals while typing
 

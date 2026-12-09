@@ -330,7 +330,12 @@ function transitionPlan(
   cursorOffset: number,
   index: ReturnType<typeof buildScreenplayIndex>,
   preferences: CompletionPreferences,
+  previousLine = "",
 ): ScreenplayCompletionPlan | null {
+  // A ">" line right under another one goes on with a quote or a callout
+  // (#438); a transition stands on its own.
+  const above = previousLine.trim();
+  if (above.startsWith(">") && !above.endsWith("<")) return null;
   const match = /^(\s*)>\s*([^<]*)$/u.exec(before);
   // "> [!note]" is an Obsidian callout, not a transition.
   if (!match || /^\s*\[!/u.test(match[2] ?? "")) return null;
@@ -901,7 +906,14 @@ export function getScreenplayCompletionPlan(
 
   const transition = characterOnly
     ? null
-    : transitionPlan(before, from, cursorOffset, index, preferences);
+    : transitionPlan(
+        before,
+        from,
+        cursorOffset,
+        index,
+        preferences,
+        previousLine,
+      );
   if (transition) return transition;
 
   const modifier = characterOnly

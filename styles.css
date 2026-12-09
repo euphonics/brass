@@ -817,9 +817,44 @@
 }
 
 @media print {
-  .brass-fountain-codeblock .brass-codeblock-label {
+  .brass-fountain-codeblock .brass-codeblock-label,
+  .brass-codeblock-copy {
     display: none;
   }
+}
+
+/* Copy button, shown on hover like other code blocks' (#443). */
+.brass-codeblock-copyable {
+  position: relative;
+}
+
+.brass-codeblock-copy {
+  position: absolute;
+  inset-block-start: var(--size-2-2);
+  inset-inline-end: var(--size-2-2);
+  padding: var(--size-2-1) var(--size-2-3);
+  height: auto;
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  background-color: var(--background-primary-alt);
+  box-shadow: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.brass-codeblock-copyable:hover .brass-codeblock-copy,
+.brass-codeblock-copy:focus-visible {
+  opacity: 1;
+}
+
+/* In live preview, leave the corner to Obsidian's edit button. */
+.cm-embed-block .brass-codeblock-copy {
+  inset-inline-end: calc(var(--size-4-8) + var(--size-2-2));
+}
+
+.cm-embed-block .brass-codeblock-page {
+  cursor: text;
 }
 
 .brass-fountain-codeblock .brass-sp-scene-heading {

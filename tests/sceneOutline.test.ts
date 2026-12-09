@@ -252,9 +252,11 @@ describe("scenes outline (#369)", () => {
     expect(outlineText("**Bold** [&gun|the pistol]")).toBe("Bold the pistol");
   });
 
-  it("shortens whole page numbers", () => {
-    expect(pageLabel(5)).toBe("~p. 5");
-    expect(pageLabel(1.52)).toBe("~p. 1.5");
+  it("shows the page as on the PDF, and a scene's length (#439, #440)", () => {
+    expect(pageLabel(5)).toBe("p. 5");
+    expect(pageLabel(15.5)).toBe("p. 15");
+    expect(pageLabel(10.2, 2.46)).toBe("p. 10 (2.5 pages)");
+    expect(pageLabel(3, 1)).toBe("p. 3 (1 page)");
   });
 });
 

@@ -305,6 +305,23 @@ export function forceElement(
 ): void {
   const { state } = view;
   const line = state.doc.lineAt(state.selection.main.head);
+  // A blank speech line ("  ", Fountain's blank line inside dialogue) right
+  // above keeps this line in the speech, so no other element would hold
+  // once the cursor leaves. Empty it first: the speech ends there (#437).
+  if (element !== "parenthetical" && line.number > 1) {
+    const above = state.doc.line(line.number - 1);
+    if (
+      /^ {2,}$/u.test(above.text) &&
+      shownKind(view, above.number) === "dialogue"
+    ) {
+      view.dispatch({
+        changes: { from: above.from, to: above.to, insert: "" },
+        userEvent: "input",
+      });
+      forceElement(view, element, source, caps);
+      return;
+    }
+  }
   const cased =
     source === undefined &&
     (element === "action" || element === "parenthetical")
@@ -1518,8 +1535,18 @@ export function createScreenplayCompletionExtension(
     if (file === null || !plugin.isScreenplayFile(file)) return false;
     const { selection, doc } = view.state;
     if (selection.ranges.length > 1) return false;
-    const text = doc.lineAt(selection.main.head).text.trim();
+    const line = doc.lineAt(selection.main.head);
+    const text = line.text.trim();
     if (!text.startsWith(">") || /^>\s*\[!/u.test(text)) return false;
+    // In a callout, Obsidian's own Enter goes on with it (#438).
+    if (
+      line.number > 1 &&
+      doc
+        .line(line.number - 1)
+        .text.trim()
+        .startsWith(">")
+    )
+      return false;
     view.dispatch(view.state.replaceSelection("\n"), {
       scrollIntoView: true,
       userEvent: "input",
@@ -1570,6 +1597,7 @@ export function createScreenplayCompletionExtension(
     // Inside a code block, closed or not: Obsidian's own Enter, one line
     // and no screenplay spacing (#358).
     if (inCodeFence(view.state, view.state.selection.main.head)) return false;
+    if (cueUnderBlankSpeechLine(view)) return enter(view);
     // Script mode, the wryly list open on a bare "()": Enter picks the
     // highlighted wryly and goes on, as with a typed one (below). With the
     // list closed, the empty-"()" rules apply.
@@ -1648,6 +1676,35 @@ export function createScreenplayCompletionExtension(
       plugin.settings.smartEnterEnabled,
     );
     return plan !== null && applySmartPlan(view, plan);
+  };
+
+  // Script mode, Enter at the end of a name in capitals ("JEN^") right under
+  // a blank speech line ("  ", Shift+Enter's): the writer is starting a new
+  // speech, so the blank line is emptied and the name becomes a cue. Enter
+  // then goes on from the cue (#437, writer's choice 2026-12-08). True when
+  // the blank line was emptied.
+  const cueUnderBlankSpeechLine = (view: EditorView): boolean => {
+    if (!plugin.isScriptMode()) return false;
+    const file = view.state.field(editorInfoField, false)?.file ?? null;
+    if (file === null || !plugin.isScreenplayFile(file)) return false;
+    const { selection, doc } = view.state;
+    if (selection.ranges.length > 1 || !selection.main.empty) return false;
+    const line = doc.lineAt(selection.main.head);
+    if (line.number < 3 || selection.main.head !== line.to) return false;
+    const above = doc.line(line.number - 1);
+    if (!/^ {2,}$/u.test(above.text)) return false;
+    const text = line.text.trim();
+    if (text.toLocaleUpperCase() !== text || !looksLikeCharacterCue(text))
+      return false;
+    // The blank line belongs to a speech (only checked once the cheap
+    // tests pass; the kinds are cached per document).
+    if (docLineKinds(doc)[above.number - 1] !== "dialogue") return false;
+    if (completionStatus(view.state) !== null) closeCompletion(view);
+    view.dispatch({
+      changes: { from: above.from, to: above.to, insert: "" },
+      userEvent: "input",
+    });
+    return true;
   };
 
   // The cursor right before the ")" that closes a wryly ("(beat|)") or a

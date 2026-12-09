@@ -15,7 +15,11 @@
  * limitations under the License.
  */
 
-import { MarkdownPreviewRenderer } from "obsidian";
+import {
+  MarkdownPreviewRenderer,
+  MarkdownView,
+  type MarkdownPostProcessorContext,
+} from "obsidian";
 import type BrassPlugin from "../main";
 import { classifyLayoutLines } from "./layoutClassifier";
 
@@ -64,12 +68,13 @@ export function registerFountainCodeBlockProcessor(plugin: BrassPlugin): void {
 const OWN_PROCESSOR = Symbol.for("brass.fountainCodeBlock");
 
 function registerProcessor(plugin: BrassPlugin): void {
-  plugin.registerMarkdownCodeBlockProcessor(LANGUAGE, (source, el) => {
+  plugin.registerMarkdownCodeBlockProcessor(LANGUAGE, (source, el, ctx) => {
     if (!plugin.settings.renderFountainCodeBlocks) {
       // Recreate the default code block appearance.
       const pre = el.createEl("pre");
       const code = pre.createEl("code", { cls: "language-fountain" });
       code.setText(source);
+      addCopyButton(el, source);
       return;
     }
 
@@ -95,5 +100,87 @@ function registerProcessor(plugin: BrassPlugin): void {
         div.setText("\u00A0");
       }
     }
+    addCopyButton(el, source);
+    clickToEdit(plugin, page, el, ctx);
   });
+}
+
+/** A Copy button in the corner, like other code blocks have (#443). */
+function addCopyButton(el: HTMLElement, source: string): void {
+  el.addClass("brass-codeblock-copyable");
+  const button = el.createEl("button", {
+    cls: "brass-codeblock-copy",
+    text: "Copy",
+    attr: { "aria-label": "Copy to clipboard", type: "button" },
+  });
+  button.addEventListener("mousedown", (event) => event.stopPropagation());
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    void navigator.clipboard.writeText(source).then(() => {
+      button.setText("Copied!");
+      window.setTimeout(() => button.setText("Copy"), 1500);
+    });
+  });
+}
+
+/**
+ * In live preview, a click on the script puts the cursor on that line of
+ * the code, at the spot clicked, so the block opens for editing (#444).
+ * Reading view and a drag that selects text are left alone.
+ */
+function clickToEdit(
+  plugin: BrassPlugin,
+  page: HTMLElement,
+  el: HTMLElement,
+  ctx: MarkdownPostProcessorContext,
+): void {
+  page.addEventListener("click", (event) => {
+    if (el.closest(".cm-editor") === null) return;
+    const selection = window.getSelection();
+    if (selection !== null && !selection.isCollapsed) return;
+    const info = ctx.getSectionInfo(el);
+    if (info === null) return;
+    const row = (event.target as HTMLElement).closest(
+      ".brass-codeblock-page > div",
+    );
+    if (row === null) return;
+    const index = Array.from(page.children).indexOf(row);
+    if (index < 0) return;
+    const view = plugin.app.workspace
+      .getLeavesOfType("markdown")
+      .map((leaf) => leaf.view)
+      .find(
+        (v): v is MarkdownView =>
+          v instanceof MarkdownView && v.containerEl.contains(el),
+      );
+    if (view === undefined) return;
+    const line = info.lineStart + 1 + index;
+    if (line >= info.lineEnd) return;
+    const text = view.editor.getLine(line);
+    const ch = row.hasClass("brass-codeblock-blank")
+      ? 0
+      : Math.min(text.length, columnAt(event, row));
+    event.preventDefault();
+    event.stopPropagation();
+    view.editor.setCursor({ line, ch });
+    view.editor.focus();
+  });
+}
+
+/** The character offset under the mouse in a row of plain text. */
+function columnAt(event: MouseEvent, row: Element): number {
+  const doc = row.ownerDocument as Document & {
+    caretPositionFromPoint?: (
+      x: number,
+      y: number,
+    ) => { offsetNode: Node; offset: number } | null;
+  };
+  if (doc.caretPositionFromPoint) {
+    const pos = doc.caretPositionFromPoint(event.clientX, event.clientY);
+    if (pos !== null && row.contains(pos.offsetNode)) return pos.offset;
+  }
+  const range = doc.caretRangeFromPoint?.(event.clientX, event.clientY);
+  if (range && row.contains(range.startContainer)) return range.startOffset;
+  return row.textContent?.length ?? 0;
 }

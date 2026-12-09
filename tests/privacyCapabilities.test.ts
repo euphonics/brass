@@ -41,12 +41,13 @@ describe("privacy-sensitive capabilities", () => {
     expect(source).not.toMatch(/clipboard\.read/u);
   });
 
-  it("writes to the clipboard only from Copy configuration", () => {
+  it("writes to the clipboard only from Copy buttons the writer clicks", () => {
     const writers = sourceFiles(sourceRoot).filter((file) =>
       /navigator\.clipboard/u.test(readFileSync(file, "utf8")),
     );
     expect(writers.map((file) => file.split("/").pop())).toEqual([
       "copyConfiguration.ts",
+      "fountainCodeBlock.ts",
     ]);
   });
 });

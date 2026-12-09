@@ -30,6 +30,7 @@ import {
 import { pickOne } from "./linkedNote";
 import { outlineForScript } from "./linkSceneHeadings";
 import { changeNote, openEditor } from "./noteText";
+import { movedNotice } from "../ui/movedNotice";
 
 /*
  * Move selection to the outline, or to the pages (#381). See moveText.ts
@@ -174,8 +175,10 @@ export async function moveSelectionTo(
     return;
   }
   if (changedMeanwhile()) {
-    new Notice(
+    movedNotice(
+      app,
       `The text was added to ${other.basename}, but this note changed meanwhile, so it's still here too.`,
+      other,
       15000,
     );
     return;
@@ -188,10 +191,12 @@ export async function moveSelectionTo(
     })),
   });
   const where = [...new Set(result.moved.map(movedText))];
-  new Notice(
+  movedNotice(
+    app,
     `Moved to ${other.basename}, ${where.slice(0, 3).join("; ")}${
       where.length > 3 ? `; and ${where.length - 3} more` : ""
     }.`,
+    other,
     8000,
   );
 }

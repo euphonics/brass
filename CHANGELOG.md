@@ -7,12 +7,15 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Added
 
+- **Page numbers and scene lengths in the outline.** With sluglines in Obsidian's Outline, each shows the page it prints on and the scene's length: `p. 10 (2.5 pages)` (#440).
+- **Go to note.** The banner after moving text to the boneyard or the outline has a **Go to note** link that opens that note in a new tab (#441).
+- **Copy fountain code blocks.** A Copy button shows when you hover over a fountain code block (#443).
+- **Click into a fountain code block** in live preview to edit it, at the line you clicked (#444).
+
 - **Dialogue and wryly widths.** Settings → Look of the page → **Dialogue width** and **Wryly width** set the longest line, in characters (35 and 25 by default, as in Final Draft and Fade In). Script mode, reading view, the page preview, the PDF and page counts follow.
 - **Space picks a character.** In the + list, Space picks the highlighted name and adds a space, so you can keep typing, like a text expander. Type names with spaces without them (+maryann for Mary Ann) or use the arrow keys. Settings → Suggestions → **Space picks a character**, on by default (#431).
 - **Note types.** Settings → Note types: Character, Outline, Boneyard, Research, Beat sheet and One pager, plus any you add. Each has a tab emoji, a tag and a template. A note is a type when its `brass` property says so (`brass: research`) or it has the type's tag. When a note gets a type, Brass can add that type's template: automatically, after asking, or not at all, set apart for empty notes and notes with text. Commands: **Note type: Set type** and **Note type: Add template**.
 - **New action line.** The command **Screenplay: New action line** starts a new paragraph of action under the speech or paragraph you're in, at the left margin, even if you type a name in capitals.
-- **Link the left-off date to your daily note.** Settings → Where you left off → **Link the date to its daily note** turns the marker's date into a link like `[[2026-12-04|December 04, 2026]]`, named the way your Daily notes are. Off by default.
-- **Ask before replacing the marker.** Settings → Where you left off → **Ask before replacing the marker**: when the script already has a marker, choose to delete the old one, keep both, or cancel. Off by default.
 - **Search in the Brass panel.** A search box under the tab icons narrows Project notes and Placeholders as you type: notes, groups and placeholders whose name holds the text, any case. Groups with a match open. Each tab keeps its own search; Escape clears it (#417).
 - **Sluglines on or off in the outline.** In a script, Obsidian's outline has a Brass button at the top: click it to hide the sluglines and see only your headings, again to bring them back. The logo is in color while sluglines show, gray while they're hidden, and the choice is remembered (#418).
 - **Reading view looks like the page.** A script in reading view uses the screenplay font and the 60-character column, with characters, dialogue and wrylies indented and transitions on the right, like script mode. Settings → Look of the page → Screenplay layout in reading view, on by default (#416).
@@ -25,7 +28,6 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Changed
 
-- **The left-off commands start with "Anchor"**: **Anchor: Mark where you left off** and **Anchor: Go to where you left off**. Hotkeys you gave them still work.
 - **Shift+Enter twice keeps the speech going.** In dialogue, a second Shift+Enter no longer opens the character list: the empty line gets Fountain's two spaces, which keep the speech together, and you keep typing dialogue.
 - **Character notes show 🧍** on their tabs and in Project notes, instead of 🧑.
 - **Pick the tab emoji.** Settings → Look of the page has a box for each kind of note: script, outline, boneyard and character. Leave one empty for the default.
@@ -38,6 +40,10 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 
 ### Fixed
 
+- **Callouts are left alone.** The `>` lines inside a callout no longer show as transitions or open the transition list; Enter continues the callout (#438).
+- **Set line to action holds after Shift+Enter.** A line set to action (or character, slugline, transition, centered) under the two-space line Shift+Enter leaves no longer goes back to dialogue when the cursor leaves (#437).
+- **A name after Shift+Enter becomes a character on Enter.** Type a name in capitals on the line after Shift+Enter in a speech and press Enter: it starts a new speech, with dual dialogue for `^` (#439).
+
 - **A `.` under a wryly stays dialogue.** Typing `.` at the start of a line right under a character, wryly or dialogue no longer turns it into a slugline: it isn't put in capitals and the slug list doesn't open (#435).
 - **No jump from Reading back to editing.** In a long script, clicking the view button from Reading to Fountain landed a few lines lower than where you were reading; the line at the top now stays at the top (#432).
 - **Faster switch to reading view.** A long script switches from Script to Reading much faster, and Obsidian stays responsive while it draws: at 500 pages, Brass's blocking work dropped from up to 10 seconds to under half a second (#428).
@@ -46,6 +52,8 @@ All notable changes to Brass (formerly Scribidian) are documented here. This pro
 - **The outline catches up.** Obsidian's outline sometimes showed a script without its scenes, when it had been hidden behind another sidebar tab or opened with the script: it now redraws when it comes into view or a note opens (#418).
 
 ### Removed
+
+- **Where you left off moved to Arvnfig.** The Anchor commands, going to the marker when a script opens and their settings are now in the companion plugin [Arvnfig](https://github.com/euphonics/arvnfig), in every note; it picks up your settings the first time it loads (#442).
 
 - **Threads moved to Arvnfig.** Threads (`[&name]`) are now drawn by the companion plugin [Arvnfig](https://github.com/euphonics/arvnfig), so they are kept in one place: install it for the 🧵, the `[&` and `&&` list, going from place to place and the Threads panel. Brass's thread drawing, list, commands, Threads tab and thread settings are gone; Arvnfig picks up your thread settings the first time it loads. Brass still leaves threads out of the preview, page count and every export, and Show and hide can still fold or hide them, also where Arvnfig draws them (#434).
 

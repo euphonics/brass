@@ -292,6 +292,11 @@ describe("showing the pages (#385)", () => {
     // Nothing new to show: the same rows, so nothing is drawn again.
     expect(rowsWithPages(paged, map, 0)).toBe(paged);
     expect(rowsWithPages(rows, null, 0)).toBe(rows);
+    // Each scene runs to the next one, the last to the end (#440).
+    const scenes = paged.filter((row) => row.kind === "scene");
+    expect(scenes[0]?.length).toBeCloseTo(late - 1, 5);
+    expect(scenes[1]?.length).toBeCloseTo(map.length + 1 - late, 5);
+    expect(paged.find((row) => row.kind === "heading")?.length).toBeUndefined();
   });
 
   it("shows the PDF's whole pages, and ~ only for an estimate", () => {

@@ -559,7 +559,8 @@ export class ObsidianOutline {
       )
         continue;
       this.decorated.set(item, item.heading);
-      const key = row ? `${pageLabel(row.page)}\n${row.synopsis}` : "";
+      const label = row ? pageLabel(row.page, row.length) : "";
+      const key = row ? `${label}\n${row.synopsis}` : "";
       const extra = innerEl.querySelector<HTMLElement>(`.${EXTRA}`);
       if ((extra?.dataset.key ?? "") !== key) {
         extra?.remove();
@@ -568,7 +569,7 @@ export class ObsidianOutline {
           added.dataset.key = key;
           added.createSpan({
             cls: "brass-outline-page",
-            text: pageLabel(row.page),
+            text: label,
           });
           if (row.synopsis)
             added.createDiv({

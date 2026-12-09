@@ -36,7 +36,8 @@ import {
   setPropertyInEditor,
   siblingPath,
 } from "./linkedNote";
-import { LINKED_DATE_FORMAT } from "../screenplay/leftOff";
+import { LINKED_DATE_FORMAT } from "../vaultPaths";
+import { movedNotice } from "../ui/movedNotice";
 import { dailyNoteFormat } from "../vaultPaths";
 
 /*
@@ -161,7 +162,7 @@ export async function moveToBoneyard(
   await moveBlocks(plugin, file, editor, target, found, source);
   const count =
     found.blocks.length === 1 ? "1 block" : `${found.blocks.length} blocks`;
-  new Notice(`Moved ${count} to ${target.basename}.`);
+  movedNotice(plugin.app, `Moved ${count} to ${target.basename}.`, target);
 }
 
 /**
@@ -188,7 +189,7 @@ export async function moveSelectionToBoneyard(
   const found = findBoneyard(editor.getValue(), { from, to });
   if (found.blocks.length === 0) return;
   await moveBlocks(plugin, file, editor, target, found, source);
-  new Notice(`Moved the selection to ${target.basename}.`);
+  movedNotice(plugin.app, `Moved the selection to ${target.basename}.`, target);
 }
 
 /**

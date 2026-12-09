@@ -40,13 +40,12 @@ export function keptSettings(stored) {
     Object.keys(characterFolders).length > 0
   )
     kept.characterFolders = characterFolders;
-  // Project notes (#380; an empty one is a choice too), sentence case
-  // (#390) and the left-off marker (#391).
+  // Project notes (#380; an empty one is a choice too) and sentence case
+  // (#390). The left-off marker (#391) moved to Arvnfig.
   for (const key of [
     "projectNoteGroups",
     "projectNoteExcludedTags",
     "sentenceCaseLines",
-    "leftOffText",
     "noteTemplateEmpty",
     "noteTemplateText",
   ])
@@ -58,9 +57,6 @@ export function keptSettings(stored) {
   for (const key of [
     "sentenceCaseCharacters",
     "sentenceCaseKeepNames",
-    "leftOffJump",
-    "leftOffDailyLink",
-    "leftOffAsk",
     "outlineSluglines",
   ])
     if (typeof stored[key] === "boolean") kept[key] = stored[key];

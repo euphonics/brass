@@ -22,6 +22,7 @@ import {
   isMarkdownHeading,
   isSceneHeading,
   isTransitionText,
+  continuesCallout,
   looksLikeCharacterCue,
 } from "../screenplay/lines";
 import {
@@ -239,6 +240,7 @@ export function classifySmartTabLine(
   if (/^(?:[-*+]|\d+[.)])\s/u.test(text)) return null;
   // Leave notes, boneyard, tags, synopses and callouts alone.
   if (/^(?:\/\*|\*\/|\[\[|#|=|>\s*\[!)/u.test(text)) return null;
+  if (continuesCallout(lines, index)) return null;
   if (isSceneHeading(text)) return "scene-heading";
   if (isTransitionText(text)) return "transition";
   if (isInDialogueBlock(lines, index)) {

@@ -38,6 +38,9 @@ export function isPathTaken(app: App, path: string): boolean {
   );
 }
 
+/** How a date linked to its daily note reads (#419). */
+export const LINKED_DATE_FORMAT = "MMMM DD, YYYY";
+
 /**
  * The file name format of Obsidian's Daily notes (`YYYY-MM-DD` when it has
  * none), or null when that core plugin is off.

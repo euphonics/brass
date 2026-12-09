@@ -159,6 +159,24 @@ export function isForcedTransition(text: string): boolean {
   );
 }
 
+/**
+ * Whether line `index` (0-based) goes on with an Obsidian callout: a ">"
+ * line with only ">" lines between it and a "> [!type]" line above (#438).
+ * Looks up only through the callout's own lines.
+ */
+export function continuesCallout(
+  lines: readonly string[],
+  index: number,
+): boolean {
+  if (!(lines[index] ?? "").trim().startsWith(">")) return false;
+  for (let at = index - 1; at >= 0; at -= 1) {
+    const text = (lines[at] ?? "").trim();
+    if (!text.startsWith(">")) return false;
+    if (/^>[\s>]*\[!/u.test(text)) return true;
+  }
+  return false;
+}
+
 /** A transition: forced with ">", or all caps and ending in "TO:". */
 export function isTransitionText(text: string): boolean {
   const trimmed = text.trim();
@@ -287,6 +305,8 @@ export function classifyLines(
   let inBoneyard = false;
   let inComment = false;
   let inNote = false;
+  // Inside an Obsidian callout ("> [!note]" and the ">" lines under it).
+  let inCallout = false;
   // An open ``` or ~~~ fence: its marker, and whether it is ```fountain.
   let fence: { marker: string; fountain: boolean } | null = null;
   // The line just before was a fence: the next line starts a block.
@@ -294,6 +314,11 @@ export function classifyLines(
 
   for (let index = firstContentLine; index < lines.length; index += 1) {
     let text = (lines[index] ?? "").trim();
+    // The ">" lines of a callout are Obsidian's, not transitions (#438).
+    if (inCallout) {
+      if (text.startsWith(">")) continue;
+      inCallout = false;
+    }
 
     // Fenced code blocks aren't script: their lines (and the fences) keep
     // Obsidian's look. Only a ```fountain block is laid out, as a script
@@ -462,7 +487,10 @@ export function classifyLines(
       kinds[index] = "note";
       continue;
     }
-    if (/^>\s*\[!/u.test(text)) continue;
+    if (/^>[\s>]*\[!/u.test(text)) {
+      inCallout = true;
+      continue;
+    }
     if (isCenteredText(text)) {
       kinds[index] = "centered";
       continue;
